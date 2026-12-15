@@ -162,7 +162,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 
               {/* Баннер с обложкой: первое «Не делайте» прямо на фото — предупреждение
                   до прокрутки к чек-листу и на любом экране */}
-              <div className="data-surface relative min-h-[240px] overflow-hidden rounded-panel sm:min-h-[300px] lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:min-h-full">
+              <div className="data-surface relative order-3 min-h-[240px] overflow-hidden rounded-panel sm:min-h-[300px] lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:min-h-full">
                 {/* Тематическая обложка протокола — иллюстрация, не «доказательство результата» */}
                 {/* eslint-disable-next-line @next/next/no-img-element -- статичный webp обходится без холодного on-demand optimizer и весит ~20КБ вместо исходных 200КБ */}
                 <img
@@ -174,7 +174,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
                 />
               </div>
 
-              <div className="min-w-0 lg:col-start-1">
+              <div className="min-w-0 order-2 lg:order-none lg:col-start-1">
                 <ShareButton url={url} title={solution.title} text={`${solution.title}: протокол «два пути»`} />
 
                 {/* Mobile path switcher — сразу под заголовком для мгновенного перехода к ответу */}
