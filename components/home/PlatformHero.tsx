@@ -40,6 +40,9 @@ function PlatformHeroContent({ stats }: { stats: HeroStatsData }) {
 
           <div className="mt-7">
             <HeroSearch />
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+              Примеры: «вино на диване», «жир на вытяжке», «белые кроссовки» — ответ появится сразу на этой странице.
+            </p>
             <div className="mt-4">
               <HeroPhotoAssist />
             </div>

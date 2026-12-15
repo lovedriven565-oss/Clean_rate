@@ -23,6 +23,7 @@ const SLUG_COVERS: Record<string, string> = {
   "chernaya-plesen-shvy-vannaya": "/covers/chernaya-plesen-shvy-vannaya.jpg",
   "nalet-chernaya-santehnika": "/covers/nalet-chernaya-santehnika.jpg",
   "zhir-na-kuhonnyh-fasadah": "/covers/zhir-na-kuhonnyh-fasadah.jpg",
+  "gryaz-na-belyh-krossovkah": "/covers/gryaz-na-belyh-krossovkah.jpg",
   "sledy-reziny-kleya-laminat": "/shelves/renovation.jpg",
 };
 

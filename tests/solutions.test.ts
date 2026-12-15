@@ -66,9 +66,9 @@ describe("howToTitle", () => {
 });
 
 describe("solutions graph and data layer", () => {
-  it("loads 25 published solutions with complete protocol data", async () => {
+  it("loads 26 published solutions with complete protocol data", async () => {
     const solutions = await getAllSolutions();
-    assert.equal(solutions.length, 25);
+    assert.equal(solutions.length, 26);
 
     for (const sol of solutions) {
       assert.ok(sol.id, "solution must have an id");
@@ -78,7 +78,10 @@ describe("solutions graph and data layer", () => {
       assert.ok(sol.warnings.length >= 1, `solution ${sol.slug} must have warnings`);
       assert.ok(sol.whenToCallPro.length > 20, `solution ${sol.slug} must have whenToCallPro description`);
       assert.ok(sol.searchKeywords.length >= 3, `solution ${sol.slug} must have searchKeywords`);
-      assert.ok(sol.recommendedProducts && sol.recommendedProducts.length > 0, `solution ${sol.slug} must have recommended products`);
+      assert.ok(
+        (sol.recommendedProducts && sol.recommendedProducts.length > 0) || sol.diyCostNote,
+        `solution ${sol.slug} must have recommended products or an explicit household-cost fallback`,
+      );
     }
   });
 
@@ -170,6 +173,18 @@ describe("solutions graph and data layer", () => {
     }
   });
 
+  it("includes the sneaker protocol with video, household fallback and BY/RU/KZ estimates", async () => {
+    const solution = await getSolutionBySlug("gryaz-na-belyh-krossovkah");
+    assert.ok(solution);
+    assert.equal(solution.problemType, "stain");
+    assert.equal(solution.videoUrl, "https://chistolab.pro/media/gryaz-na-belyh-krossovkah-9x16.mp4");
+    assert.ok(solution.diyCostNote?.includes("мыльная пена"));
+    for (const countryCode of ["BY", "RU", "KZ"] as const) {
+      const estimates = await getPriceEstimates({ solutionId: solution.id, countryCode });
+      assert.equal(estimates.length, 1, `${countryCode} must have one sneaker-cleaning estimate`);
+    }
+  });
+
   it("finds a specific solution by slug with resolved brand recommendations", async () => {
     const solution = await getSolutionBySlug("vino-na-divane");
     assert.ok(solution);
@@ -181,9 +196,10 @@ describe("solutions graph and data layer", () => {
 
   it("returns unique solution slugs for SSG generateStaticParams", async () => {
     const slugs = await getSolutionSlugs();
-    assert.equal(slugs.length, 25);
+    assert.equal(slugs.length, 26);
     assert.ok(slugs.includes("vino-na-divane"));
     assert.ok(slugs.includes("poslestroy-zatirka-plitka"));
+    assert.ok(slugs.includes("gryaz-na-belyh-krossovkah"));
     for (const { slug } of [...STAGE4_PROTOCOLS, ...STAGE5_PROTOCOLS, ...STAGE6_PROTOCOLS]) {
       assert.ok(slugs.includes(slug), `slugs must include ${slug}`);
     }

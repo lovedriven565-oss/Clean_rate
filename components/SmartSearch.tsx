@@ -191,11 +191,16 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
     if (!trimmed) return;
     if (highlightedIndex >= 0 && flatItems[highlightedIndex]) {
       const href = flatItems[highlightedIndex].href;
-      if (ask && href === assistantHref) ask(trimmed);
-      else navigate(href);
+      if (ask && href === assistantHref) {
+        setOpen(false);
+        setHighlightedIndex(-1);
+        ask(trimmed);
+      } else navigate(href);
       return;
     }
     if (ask) {
+      setOpen(false);
+      setHighlightedIndex(-1);
       ask(trimmed);
       return;
     }
@@ -297,7 +302,7 @@ export function SmartSearch({ bare = false, ask, setQuery: setQueryExternal }: {
           onKeyDown={handleKeyDown}
           type="search"
           aria-label="Умный поиск и ИИ-технолог по платформе"
-          placeholder="Опишите задачу или спросите: «вино на диване», «запах в холодильнике»"
+          placeholder="Например: вино на диване"
           className="h-11 min-w-0 flex-1 border-transparent bg-transparent px-0 text-[15px] shadow-none focus:border-transparent"
         />
         {loading && <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />}

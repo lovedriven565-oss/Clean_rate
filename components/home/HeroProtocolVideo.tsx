@@ -101,7 +101,7 @@ export function HeroProtocolVideo() {
       <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-ink/65 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur">
           <span className="size-1.5 rounded-full bg-lime" aria-hidden />
-          ИИ-иллюстрации процесса
+          Иллюстрации процесса
           {isDesktop && motionAllowed && (
             <button
               type="button"

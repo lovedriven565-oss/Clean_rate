@@ -1773,6 +1773,49 @@ export const seedSolutions: SeedSolution[] = [
     relatedCategory: "apartments",
     status: "published",
   },
+  {
+    id: "gryaz-na-belyh-krossovkah",
+    slug: "gryaz-na-belyh-krossovkah",
+    title: "Грязь и серые потёртости на белых кроссовках",
+    problemType: "stain",
+    surface: "other",
+    material: "гладкая кожа / экокожа / текстиль / резиновая подошва",
+    severity: "set",
+    audience: "b2c",
+    diySteps: [
+      {
+        order: 1,
+        instruction: "Выньте шнурки и стельки, затем сухой мягкой щёткой снимите песок и пыль с верха и подошвы.",
+        tip: "Не замачивайте кроссовки в тазу: клей и кожа от лишней воды разрушаются.",
+      },
+      {
+        order: 2,
+        instruction: "Взбейте пену: 2–3 капли жидкого мыла или средства для посуды на 200 мл тёплой воды. Наносите на кроссовок только пену, а не саму воду.",
+      },
+      {
+        order: 3,
+        instruction: "Верх чистите мягкой щёткой или салфеткой круговыми движениями 1–2 минуты. Подошву и резиновый носок можно чистить щёткой чуть жёстче.",
+        tip: "Сначала проверьте пену на скрытом участке возле стельки.",
+      },
+      {
+        order: 4,
+        instruction: "Уберите остатки пены чуть влажной микрофиброй, сразу промокните сухим полотенцем и сушите 8–12 часов при комнатной температуре.",
+      },
+    ],
+    warnings: [
+      "Не стирайте кожаные и клеевые кроссовки в машинке: кожа твердеет, подошва может отклеиться.",
+      "Не используйте хлорку, ацетон и агрессивный растворитель: белая кожа желтеет, а цветные вставки обесцвечиваются.",
+      "Не сушите на батарее, феном или на прямом солнце: клей размягчается, а кожа трескается.",
+      "Не ждите, что чистка уберёт глубокие потёртости и царапины: она снимает грязь, но не восстанавливает заводское покрытие кожи.",
+    ],
+    whenToCallPro: "Если это замша, нубук, дорогая кожа, есть глубокие потёртости, жёлтые разводы после самостоятельной стирки, запах внутри или отклеилась подошва. Мастер подберёт безопасный состав, почистит и правильно высушит пару.",
+    diyCostNote: "0 – 15 BYN / ≈0 – 400 ₽ (мыльная пена, мягкая щётка, микрофибра)",
+    proTimeNote: "1 – 2 дня с сушкой",
+    searchKeywords: ["как почистить белые кроссовки", "грязь на кроссовках", "отмыть белую подошву", "чистка кроссовок дома", "белые кеды пожелтели", "почистить кожаные кроссовки"],
+    relatedCategory: "apartments",
+    videoUrl: "https://chistolab.pro/media/gryaz-na-belyh-krossovkah-9x16.mp4",
+    status: "published",
+  },
 ];
 
 export const seedSolutionProducts: SeedSolutionProduct[] = [
@@ -2067,6 +2110,11 @@ export const seedPriceEstimates: SeedPriceEstimate[] = [
   { id: "pe-73", solutionId: "mel-flomaster-na-oboyah", countryCode: "BY", city: "Минск", currency: "BYN", priceMin: 40, priceMax: 90, unit: "стена", note: "Удаление следов мела и маркера с обоев с проверкой покрытия" },
   { id: "pe-74", solutionId: "mel-flomaster-na-oboyah", countryCode: "RU", city: "Москва", currency: "RUB", priceMin: 1500, priceMax: 3500, unit: "стена", note: "Вывод маркера и мела со стен и обоев" },
   { id: "pe-75", solutionId: "mel-flomaster-na-oboyah", countryCode: "KZ", city: "Алматы", currency: "KZT", priceMin: 8000, priceMax: 18000, unit: "стена", note: "Чистка обоев от детских рисунков" },
+
+  // Решение 26: gryaz-na-belyh-krossovkah
+  { id: "pe-76", solutionId: "gryaz-na-belyh-krossovkah", countryCode: "BY", city: "Минск", currency: "BYN", priceMin: 25, priceMax: 60, unit: "пара", note: "Ручная чистка кроссовок с сушкой" },
+  { id: "pe-77", solutionId: "gryaz-na-belyh-krossovkah", countryCode: "RU", city: "Москва", currency: "RUB", priceMin: 900, priceMax: 2200, unit: "пара", note: "Профессиональная чистка обуви" },
+  { id: "pe-78", solutionId: "gryaz-na-belyh-krossovkah", countryCode: "KZ", city: "Алматы", currency: "KZT", priceMin: 4500, priceMax: 11000, unit: "пара", note: "Химчистка кроссовок" },
 
   // Сметы по категориям для быстрого вывода
   { id: "pe-cat-1", categoryId: "apartments", countryCode: "BY", city: "Минск", currency: "BYN", priceMin: 80, priceMax: 200, unit: "уборку", note: "Поддерживающая уборка 1–3-комнатной квартиры" },

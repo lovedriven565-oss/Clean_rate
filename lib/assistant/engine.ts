@@ -470,6 +470,14 @@ export function buildVerdict(solution: Solution, context?: AssistantContext): As
     };
   }
 
+  if (solution.severity === "set") {
+    return {
+      recommendation: "caution",
+      badge: "Загрязнение уже въелось · Действуйте без спешки и без абразива",
+      summary: `Застарелое загрязнение обычно требует точной выдержки состава и одного-двух бережных повторов. Не усиливайте химию и не трите силой: если после протокола остаётся след — остановитесь и оцените вариант с мастером.`,
+    };
+  }
+
   return {
     recommendation: "diy",
     badge: "Высокий шанс вывести дома по протоколу",

@@ -33,10 +33,13 @@ export function ConsentBanner() {
       <div className="container flex flex-col items-start gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden />
-          <p className="text-sm leading-6 text-muted-foreground">
-            Мы используем обезличенную статистику без cookies и идентификаторов.
-            Внешние счётчики (Яндекс Метрика, Cloudflare Web Analytics, Google Tag
-            Manager) включаются только с вашего согласия.{" "}
+          <p className="text-xs leading-5 text-muted-foreground sm:text-sm sm:leading-6">
+            <span className="sm:hidden">Внешние счётчики включаются только с вашего согласия. </span>
+            <span className="hidden sm:inline">
+              Мы используем обезличенную статистику без cookies и идентификаторов.
+              Внешние счётчики (Яндекс Метрика, Cloudflare Web Analytics, Google Tag
+              Manager) включаются только с вашего согласия.{" "}
+            </span>
             <Link href="/privacy" className="font-semibold text-teal hover:underline">
               Подробнее
             </Link>
