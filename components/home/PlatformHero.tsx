@@ -1,15 +1,15 @@
-import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { HeroStats, type HeroStatsData } from "@/components/home/HeroStats";
 import { HeroAnswerSlot, HeroAnswerStatus, HeroAssistantProvider, HeroPhotoAssist } from "@/components/home/HeroAssistant";
 import { HeroSearch } from "@/components/home/HeroSearch";
+import { HeroProtocolVideo } from "@/components/home/HeroProtocolVideo";
 
 /**
  * Первый экран — светлая карточка: H1, умный поиск (тот же, что в шапке на
  * других страницах — на главной шапочный поиск скрыт, поэтому здесь он обязателен)
  * и два быстрых пути. По Enter поиск уходит ИИ-технологу, ответ разворачивается
  * в правой колонке (на мобильных — под полем) без ухода со страницы.
- * Серверный компонент: SmartSearch — единственный клиентский островок, HeroStats получает урезанные DTO.
+ * Серверный компонент: интерактивные островки — поиск, ответ ИИ и desktop-видео; HeroStats получает урезанные DTO.
  */
 export function PlatformHero({ stats }: { stats: HeroStatsData }) {
   return (
@@ -64,14 +64,7 @@ function PlatformHeroContent({ stats }: { stats: HeroStatsData }) {
         </div>
 
         <HeroAnswerSlot>
-          <Image
-            src="/lovable/hero.jpg"
-            alt="Профессиональная химия ChistoLab"
-            fill
-            priority
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover"
-          />
+          <HeroProtocolVideo />
         </HeroAnswerSlot>
       </div>
 

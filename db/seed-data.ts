@@ -1365,6 +1365,7 @@ export const seedSolutions: SeedSolution[] = [
     proTimeNote: "1 – 3 часа (с заменой герметика)",
     searchKeywords: ["плесень в ванной", "черные швы плитки", "плесень на силиконе", "грибок в швах", "почистить затирку в ванной"],
     relatedCategory: "deep-cleaning",
+    videoUrl: "https://chistolab.pro/media/chernaya-plesen-shvy-vannaya-9x16.mp4",
     status: "published",
   },
   {
@@ -1405,6 +1406,7 @@ export const seedSolutions: SeedSolution[] = [
     proTimeNote: "30 – 60 минут",
     searchKeywords: ["налет на черном смесителе", "черная сантехника", "матовый смеситель налет", "известковый налет кран", "белые разводы на смесителе"],
     relatedCategory: "deep-cleaning",
+    videoUrl: "https://chistolab.pro/media/nalet-chernaya-santehnika-9x16.mp4",
     status: "published",
   },
   {
@@ -1692,6 +1694,7 @@ export const seedSolutions: SeedSolution[] = [
     proTimeNote: "1 – 2 часа на кухню",
     searchKeywords: ["жир на кухонных фасадах", "копоть на кухне", "жирные пятна на мебели", "как отмыть кухню от жира", "жир на плите фасад"],
     relatedCategory: "deep-cleaning",
+    videoUrl: "https://chistolab.pro/media/zhir-na-kuhonnyh-fasadah-9x16.mp4",
     status: "published",
   },
   {

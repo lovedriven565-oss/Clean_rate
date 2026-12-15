@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-15 — Главная усилена ИИ-видеоразборами без обещания лабораторных тестов
+
+- **Медиа в R2 `chisyolab`:** добавлены четыре сжатых mp4 без аудио и водяных знаков — вертикальные `chernaya-plesen-shvy-vannaya-9x16.mp4` (1.30 MB), `nalet-chernaya-santehnika-9x16.mp4` (1.81 MB), `zhir-na-kuhonnyh-fasadah-9x16.mp4` (1.19 MB) и hero-нарезка `hero-protocols-loop.mp4` (2.51 MB). Все отдаются через `/media/...` с Range/206.
+- **Hero:** статичное изображение заменено на `HeroProtocolVideo` — немую desktop-only нарезку процесса с poster fallback, отключением при reduced-motion/Save-Data, pause вне viewport и явной маркировкой «ИИ-иллюстрации процесса». На мобильных mp4 не запрашивается.
+- **Видеолаборатория:** видеокарточки честно помечены «Видео · иллюстрация»; карточки без видео получили отдельную иконку протокола вместо ложного Play. На мобильных блок стал горизонтальной snap-лентой вместо мелкой сетки.
+- **Контент:** `videoUrl` подключён к трём безопасным протоколам (`chernaya-plesen-shvy-vannaya`, `nalet-chernaya-santehnika`, `zhir-na-kuhonnyh-fasadah`); вирусный ролик с вытяжкой/сковородой не использован как доказательство протокола из-за технологически misleading-сценария. Для StoryPlayer добавлены poster, muted autoplay, playsInline и metadata preload.
+- **D1:** подготовлен идемпотентный draft `db/manual-seeds/seed-stage11.sql` с тремя точечными UPDATE; прод-D1 не изменялся до явного подтверждения владельца.
+- Проверки: typecheck 0, lint 0, тесты 252/252, build 174/174. Ручная браузерная проверка desktop/mobile: hero и лента отображаются, mp4 на mobile не загружается, модальный плеер протокола воспроизводит вертикальное видео.
+
+---
+
 ## 2026-11-27 — Спринт 0: химический граф, идемпотентный stage10 и сжатие видео
 
 - **`db/seed-data.ts`:** исправлены 4 химические нестыковки в `solution_products`. Для `vino-na-divane` и `chay-na-obivke` основным стал `Prochem Neutral Pro-Spotter` (pH 7.5), а `Prochem Stain Pro` переведён в `alternative` с обязательным тестом и кислотным ополаскиванием. Для `vodny-kamen-dushevaya` основным стал кислотный `Grass Gloss Gel` (pH 2–3), `Kiehl Sanikal-eco` оставлен для лёгкого мыльного налёта. Для `mel-flomaster-na-oboyah` `Grass Antigraffiti` убран из связки для обоев; деликатный вариант — `Prochem Ink Solv` точечно после теста, `Kiehl Tablefit` ограничен твёрдыми моющимися поверхностями.

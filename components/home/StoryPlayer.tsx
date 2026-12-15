@@ -175,7 +175,16 @@ function StoryBody({
               className="absolute inset-0 h-full w-full"
             />
           ) : (
-            <video src={videoSource.url} controls autoPlay={!reduce} className="absolute inset-0 h-full w-full object-cover" />
+            <video
+              src={videoSource.url}
+              poster={solutionCover(solution)}
+              controls
+              autoPlay={!reduce}
+              muted
+              playsInline
+              preload="metadata"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
           )}
         </div>
       ) : (

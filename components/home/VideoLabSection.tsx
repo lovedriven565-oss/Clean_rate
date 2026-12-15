@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { ArrowUpRight, Play, Star } from "lucide-react";
+import { ArrowUpRight, ListOrdered, Play, Star } from "lucide-react";
 import { BrandMark } from "@/components/ads/BrandMark";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { formatMarketCurrency, pluralize } from "@/lib/format";
@@ -48,7 +48,7 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
             Видеолаборатория: разборы протоколов
           </h2>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
-            Короткие разборы протоколов: шаги, ошибки и подходящие средства. Видео добавляем по мере съёмки.
+            Короткие разборы протоколов: шаги, ошибки и подходящие средства. Видео — визуальные иллюстрации процесса, а не лабораторное испытание: состав, pH и время выдержки смотрите в протоколе.
           </p>
         </div>
         <Link href="/solutions" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal hover:underline">
@@ -57,12 +57,12 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
         </Link>
       </div>
 
-      <ul className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="no-scrollbar -mx-4 mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5">
         {items.map((solution) => {
           const product = products.find((p) => p.solutionSlug === solution.slug);
           const price = product?.price !== undefined ? displayPrice(product.price, market.currency) : null;
           return (
-            <li key={solution.id}>
+            <li key={solution.id} className="w-[68vw] max-w-[280px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:shrink">
               <button
                 type="button"
                 onClick={() => setOpenSlug(solution.slug)}
@@ -83,15 +83,19 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
                     {solution.videoUrl ? (
                       <>
                         <Play className="size-3 fill-white" aria-hidden />
-                        Видео
+                        Видео · иллюстрация
                       </>
                     ) : (
                       `Пошаговый разбор · ${pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])}`
                     )}
                   </span>
 
-                  <span className="absolute bottom-3 right-3 grid size-11 place-items-center rounded-full bg-lime text-ink shadow-lg transition-transform group-hover:scale-110">
-                    <Play className="size-4 fill-ink" aria-hidden />
+                  <span className={`absolute bottom-3 right-3 grid size-11 place-items-center rounded-full shadow-lg transition-transform group-hover:scale-110 ${solution.videoUrl ? "bg-lime text-ink" : "border border-white/25 bg-ink/65 text-white backdrop-blur"}`}>
+                    {solution.videoUrl ? (
+                      <Play className="size-4 fill-ink" aria-hidden />
+                    ) : (
+                      <ListOrdered className="size-4" aria-hidden />
+                    )}
                   </span>
                   <span className="absolute inset-x-0 bottom-0 p-3.5 pr-16 text-ink-foreground">
                     <span className="line-clamp-3 block text-[13px] font-bold leading-snug">
