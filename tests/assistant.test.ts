@@ -228,6 +228,22 @@ describe("assistant consultant", () => {
     assert.equal(switched.solution?.slug, "flomaster-ruchka-na-divane");
   });
 
+  it("does not present the wet sneaker protocol as instructions for suede or nubuck", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как почистить замшевые кроссовки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "gryaz-na-belyh-krossovkah");
+    assert.equal(answer.verdict.recommendation, "pro");
+    assert.equal(answer.steps.length, 0);
+    assert.match(answer.firstAid ?? "", /не мочите замшу/i);
+    assert.ok(answer.warnings.some((warning) => /влажный протокол не подходит/i.test(warning)));
+    assert.doesNotMatch(answer.text, /Взбейте пену/);
+  });
+
   it("drops products that fail the safety gate, keeps verified ones", () => {
     const acidOnMarble: ProductSafetyProfile = {
       id: "p-acid",
