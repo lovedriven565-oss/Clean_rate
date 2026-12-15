@@ -11,8 +11,8 @@
 - **Hero:** статичное изображение заменено на `HeroProtocolVideo` — немую desktop-only нарезку процесса с poster fallback, отключением при reduced-motion/Save-Data, pause вне viewport и явной маркировкой «ИИ-иллюстрации процесса». На мобильных mp4 не запрашивается.
 - **Видеолаборатория:** видеокарточки честно помечены «Видео · иллюстрация»; карточки без видео получили отдельную иконку протокола вместо ложного Play. На мобильных блок стал горизонтальной snap-лентой вместо мелкой сетки.
 - **Контент:** `videoUrl` подключён к трём безопасным протоколам (`chernaya-plesen-shvy-vannaya`, `nalet-chernaya-santehnika`, `zhir-na-kuhonnyh-fasadah`); вирусный ролик с вытяжкой/сковородой не использован как доказательство протокола из-за технологически misleading-сценария. Для StoryPlayer добавлены poster, muted autoplay, playsInline и metadata preload.
-- **D1:** подготовлен идемпотентный draft `db/manual-seeds/seed-stage11.sql` с тремя точечными UPDATE; прод-D1 не изменялся до явного подтверждения владельца.
-- Проверки: typecheck 0, lint 0, тесты 252/252, build 174/174. Ручная браузерная проверка desktop/mobile: hero и лента отображаются, mp4 на mobile не загружается, модальный плеер протокола воспроизводит вертикальное видео.
+- **D1:** `db/manual-seeds/seed-stage11.sql` применён к прод-D1 после подтверждения владельца и backup `/home/ubuntu/backups/chistolab/prod-d1-stage11-backup-20261215-170553.sql`: 3 queries / 3 rows written, seed зарегистрирован в `d1_migrations`. Verify: все три `video_url` присутствуют в прод-D1.
+- Проверки: typecheck 0, lint 0, тесты 252/252, build 174/174. Ручная браузерная проверка desktop/mobile: hero и лента отображаются, mp4 на mobile не загружается, кнопка pause/play останавливает фоновое видео, модальный плеер протокола воспроизводит вертикальное видео.
 
 ---
 
