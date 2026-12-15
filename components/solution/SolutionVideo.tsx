@@ -178,7 +178,15 @@ function VideoQuickGuide({ solution }: { solution: Solution }) {
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-teal font-data text-[11px] font-bold text-teal-foreground">
               {String(step.order).padStart(2, "0")}
             </span>
-            <p className="pt-0.5 text-sm leading-6 text-foreground">{step.instruction}</p>
+            <div className="min-w-0 pt-0.5">
+              <p className="text-sm leading-6 text-foreground">{step.instruction}</p>
+              {step.tip && (
+                <p className="mt-1 flex gap-1.5 text-xs leading-5 text-muted-foreground">
+                  <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal" aria-hidden />
+                  <span>{step.tip}</span>
+                </p>
+              )}
+            </div>
           </li>
         ))}
       </ol>
