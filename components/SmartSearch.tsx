@@ -111,6 +111,7 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
   const [error, setError] = useState(false);
   const [open, setOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const suppressSuggestionsRef = useRef(false);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -129,13 +130,13 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
         if (!response.ok) throw new Error("search failed");
         const data: SearchResponse = await response.json();
         setResult(data);
-        setOpen(true);
+        if (!suppressSuggestionsRef.current) setOpen(true);
         setHighlightedIndex(-1);
       } catch {
         if (!controller.signal.aborted) {
           setResult(null);
           setError(true);
-          setOpen(true); // иначе сообщение об ошибке недостижимо — панель не откроется
+          if (!suppressSuggestionsRef.current) setOpen(true); // иначе сообщение об ошибке недостижимо — панель не откроется
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -174,6 +175,7 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
   ];
 
   function handleQueryChange(value: string) {
+    suppressSuggestionsRef.current = false;
     setQueryExternal?.(value);
     setQuery(value);
     if (!value.trim()) {
@@ -192,6 +194,7 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
     if (highlightedIndex >= 0 && flatItems[highlightedIndex]) {
       const href = flatItems[highlightedIndex].href;
       if (ask && href === assistantHref) {
+        suppressSuggestionsRef.current = true;
         setOpen(false);
         setHighlightedIndex(-1);
         ask(trimmed);
@@ -199,6 +202,7 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
       return;
     }
     if (ask) {
+      suppressSuggestionsRef.current = true;
       setOpen(false);
       setHighlightedIndex(-1);
       ask(trimmed);
