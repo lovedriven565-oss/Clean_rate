@@ -30,6 +30,7 @@ import {
   solutionSummary,
 } from "@/lib/solutions/meta";
 import { buildSolutionFaq, buildSolutionJsonLd, serializeJsonLd } from "@/lib/solutions/structured-data";
+import { SOLUTION_METHODOLOGY_URL, SOLUTION_SOURCE_LABELS } from "@/lib/solutions/editorial";
 
 export async function generateStaticParams() {
   const slugs = await getSolutionSlugs();
@@ -181,9 +182,30 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
                 ` Актуализировано ${new Date(solution.dateModified).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}`}
             </p>
             {solution.sources && solution.sources.length > 0 && (
-              <p className="mt-1.5">
-                <span className="font-semibold text-foreground">Источники:</span> {solution.sources.join("; ")}.
-              </p>
+              <div className="mt-1.5">
+                <span className="font-semibold text-foreground">Источники:</span>
+                <ul className="mt-1 space-y-1">
+                  {solution.sources.map((source) => {
+                    const label = SOLUTION_SOURCE_LABELS[source] ?? source.replace(/^https?:\/\//, "").split("/")[0];
+                    const isUrl = /^https?:\/\//.test(source);
+                    return (
+                      <li key={source}>
+                        {source === SOLUTION_METHODOLOGY_URL ? (
+                          <Link href="/solutions/methodology" className="text-teal underline-offset-2 hover:underline">
+                            {label}
+                          </Link>
+                        ) : isUrl ? (
+                          <a href={source} target="_blank" rel="noopener noreferrer" className="text-teal underline-offset-2 hover:underline">
+                            {label}
+                          </a>
+                        ) : (
+                          <span>{source}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
           </div>
 

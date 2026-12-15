@@ -54,19 +54,26 @@ import {
   initScoreInputs,
 } from "./fallback";
 import { mapBrandRow, mapCompanyRow, parseJsonArray, parseJsonGeneric, type CompanyRow } from "./mappers";
-import { SOLUTION_DEFAULT_SOURCES, SOLUTION_REVIEWER, SOLUTION_SEED_DATE } from "@/lib/solutions/editorial";
+import { getSolutionDefaultSources, SOLUTION_REVIEWER, SOLUTION_SEED_DATE } from "@/lib/solutions/editorial";
 
 /** E-E-A-T поля решения: проверяющий и источники с честными дефолтами редакции. */
 function mapSolutionEditorial(row: {
+  slug: string;
+  surface: string;
+  problemType: string;
   reviewedBy: string | null;
   sources: string | null;
   createdAt: Date | number | null;
   updatedAt: Date | number | null;
 }): Pick<Solution, "reviewedBy" | "sources" | "datePublished" | "dateModified"> {
-  const sources = parseJsonArray(row.sources);
+  const storedSources = parseJsonArray(row.sources);
+  const hasLegacyGenericSources = storedSources.some((source) => source.startsWith("Технические карты и рекомендации производителей"));
+  const sources = storedSources.length > 0 && !hasLegacyGenericSources
+    ? storedSources
+    : getSolutionDefaultSources(row);
   return {
     reviewedBy: row.reviewedBy ?? SOLUTION_REVIEWER,
-    sources: sources.length > 0 ? sources : SOLUTION_DEFAULT_SOURCES,
+    sources,
     datePublished: row.createdAt ? new Date(row.createdAt).toISOString() : undefined,
     dateModified: row.updatedAt ? new Date(row.updatedAt).toISOString() : undefined,
   };

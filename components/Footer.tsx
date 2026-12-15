@@ -10,6 +10,7 @@ const columns = [
     title: "Платформа",
     links: [
       { href: "/solutions", label: "Решения задач" },
+      { href: "/solutions/methodology", label: "Как проверяются инструкции" },
       { href: "/rating", label: "Рейтинг компаний" },
       { href: "/assistant", label: "ИИ-консультант" },
       { href: "/brands", label: "Бренды и решения" },
