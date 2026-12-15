@@ -1,9 +1,14 @@
 "use client";
 
-import * as LucideIcons from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
+  AppWindow,
+  Building2,
   Check,
+  HardHat,
+  Home,
+  Sofa,
+  Sparkles,
   ListFilter,
   MapPin,
   Search,
@@ -26,8 +31,17 @@ const sortOptions: { key: SortKey; label: string }[] = [
   { key: "experience", label: "По опыту" },
 ];
 
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  Home,
+  Building2,
+  Sofa,
+  AppWindow,
+  HardHat,
+  Sparkles,
+};
+
 function categoryIcon(name: string): LucideIcon {
-  return (LucideIcons as unknown as Record<string, LucideIcon>)[name] ?? LucideIcons.Sparkles;
+  return CATEGORY_ICONS[name] ?? Sparkles;
 }
 
 interface RatingToolbarProps {

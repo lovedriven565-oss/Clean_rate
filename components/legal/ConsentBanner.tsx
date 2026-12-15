@@ -14,7 +14,13 @@ export function ConsentBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    queueMicrotask(() => setVisible(readConsent() === null));
+    const show = () => setVisible(readConsent() === null);
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(show, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = globalThis.setTimeout(show, 1200);
+    return () => globalThis.clearTimeout(id);
   }, []);
 
   if (!visible) return null;
@@ -28,13 +34,13 @@ export function ConsentBanner() {
     <div
       role="dialog"
       aria-label="Согласие на аналитику"
-      className="fixed inset-x-0 bottom-0 z-[70] border-t border-border bg-card/95 shadow-[0_-12px_32px_hsl(var(--shadow-tint)/0.12)] backdrop-blur-lg"
+      className="fixed inset-x-0 bottom-0 z-[70] border-t border-border bg-card shadow-[0_-8px_24px_hsl(var(--shadow-tint)/0.10)]"
     >
       <div className="container flex flex-col items-start gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden />
           <p className="text-xs leading-5 text-muted-foreground sm:text-sm sm:leading-6">
-            <span className="sm:hidden">Внешние счётчики включаются только с вашего согласия. </span>
+            <span className="sm:hidden">Счётчики — только с согласия. </span>
             <span className="hidden sm:inline">
               Мы используем обезличенную статистику без cookies и идентификаторов.
               Внешние счётчики (Яндекс Метрика, Cloudflare Web Analytics, Google Tag

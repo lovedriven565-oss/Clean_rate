@@ -54,3 +54,8 @@ const TYPE_COVERS: Partial<Record<Solution["problemType"], string>> = {
 export function solutionCover(s: Pick<Solution, "slug" | "problemType" | "surface">): string {
   return SLUG_COVERS[s.slug] ?? SURFACE_COVERS[s.surface] ?? TYPE_COVERS[s.problemType] ?? "/covers/uborka-ofisa-posle-korporativa.jpg";
 }
+
+/** Webp-производная 640px для LCP/превью; исходный jpg остаётся canonical-архивом. */
+export function solutionCoverWebp(s: Pick<Solution, "slug" | "problemType" | "surface">): string {
+  return solutionCover(s).replace(/\.jpg$/, "-640.webp");
+}

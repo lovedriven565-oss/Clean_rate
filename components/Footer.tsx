@@ -49,7 +49,7 @@ export async function Footer() {
     <footer className="border-t border-border bg-cta text-cta-foreground">
       <div className="container grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)] lg:py-18">
         <div className="flex flex-col items-start gap-5">
-          <Link href="/" className="font-display font-bold tracking-tight text-cta-foreground">
+          <Link href="/" prefetch={false} className="font-display font-bold tracking-tight text-cta-foreground">
             <BrandLogo />
           </Link>
           <p className="max-w-sm text-sm leading-6 text-cta-foreground/70">
@@ -57,6 +57,7 @@ export async function Footer() {
           </p>
           <Link
             href="/for-partners"
+            prefetch={false}
             className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-brand-foreground transition-transform hover:-translate-y-0.5"
           >
             Стать частью платформы
@@ -70,7 +71,7 @@ export async function Footer() {
             <ul className="flex flex-col gap-3 text-sm text-cta-foreground/75">
               {column.links.map((link, i) => (
                 <li key={`${link.href}-${link.label}-${i}`}>
-                  <Link href={link.href} className="transition-colors hover:text-cta-foreground">
+                  <Link href={link.href} prefetch={false} className="transition-colors hover:text-cta-foreground">
                     {link.label}
                   </Link>
                 </li>
@@ -91,7 +92,7 @@ export async function Footer() {
                   <ul className="grid grid-cols-1 gap-2 text-sm text-cta-foreground/70 sm:grid-cols-2">
                     {city.links.map((link) => (
                       <li key={link.href}>
-                        <Link href={link.href} className="transition-colors hover:text-cta-foreground">
+                        <Link href={link.href} prefetch={false} className="transition-colors hover:text-cta-foreground">
                           {link.label}
                         </Link>
                       </li>

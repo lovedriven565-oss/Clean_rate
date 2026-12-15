@@ -1,17 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { usePathname, useRouter } from "next/navigation";
 import { CompanyTable } from "@/components/CompanyTable";
 import { RatingToolbar, type SortKey } from "@/components/RatingToolbar";
 import { RatingEmptyState } from "@/components/RatingEmptyState";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { AdCreative } from "@/components/ads/AdCreative";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { calculateOrganicScore, calculateRelevanceScore, splitSponsors } from "@/lib/rating";
 import { formatMarketCurrency } from "@/lib/format";
-import { ENABLED_MARKETS, openCities, type Market } from "@/lib/markets";
+import { type Market } from "@/lib/markets";
 import type { Category, CategoryId, Company, EligibleAd } from "@/lib/types";
 
 /** Строит 3-4 порога цены из реальных данных рынка, чтобы не хардкодить суммы в валютах */
@@ -33,27 +31,40 @@ interface RatingContentProps {
 
 const SORT_KEYS: SortKey[] = ["relevance", "rating", "reviews", "price", "experience"];
 
-type ParamsReader = Pick<URLSearchParams, "get">;
+// Партнёрский креатив нужен только после выбора категории; не входит в первичный бандл рейтинга.
+const LazyAdCreative = dynamic(() => import("@/components/ads/AdCreative").then((module) => module.AdCreative), { ssr: false });
 
-function RatingView({ companies, categories, categoryAds, searchParams }: RatingContentProps & { searchParams: ParamsReader }) {
+function RatingView({ companies, categories, categoryAds }: RatingContentProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { market } = useRegion();
 
-  const categoryParam = searchParams.get("category");
-  const initialCategory = categories.some((category) => category.id === categoryParam)
-    ? (categoryParam as CategoryId)
-    : "all";
-  const sortParam = searchParams.get("sort");
-  const cityParam = searchParams.get("city");
-  const [query, setQuery] = useState(searchParams.get("q") ?? "");
-  const [activeCategory, setActiveCategory] = useState<CategoryId | "all">(initialCategory);
-  const [activeCity, setActiveCity] = useState<string>(cityParam ?? "all");
-  const [sortKey, setSortKey] = useState<SortKey>(
-    sortParam && SORT_KEYS.includes(sortParam as SortKey) ? (sortParam as SortKey) : "relevance"
-  );
-  const [verifiedOnly, setVerifiedOnly] = useState(searchParams.get("verified") === "1");
+  const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState<CategoryId | "all">("all");
+  const [activeCity, setActiveCity] = useState<string>("all");
+  const [sortKey, setSortKey] = useState<SortKey>("relevance");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [priceMax, setPriceMax] = useState<number | "all">("all");
+
+  // Начальные фильтры читаем после монтирования, а не через useSearchParams:
+  // иначе весь каталог дважды рендерится в Suspense fallback и снова при гидратации.
+  useEffect(() => {
+    const id = globalThis.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const categoryParam = params.get("category");
+      const sortParam = params.get("sort");
+      const cityParam = params.get("city");
+      const queryParam = params.get("q");
+      if (queryParam) setQuery(queryParam);
+      if (categoryParam && categories.some((category) => category.id === categoryParam)) {
+        setActiveCategory(categoryParam as CategoryId);
+      }
+      if (cityParam) setActiveCity(cityParam);
+      if (sortParam && SORT_KEYS.includes(sortParam as SortKey)) setSortKey(sortParam as SortKey);
+      if (params.get("verified") === "1") setVerifiedOnly(true);
+    }, 0);
+    return () => globalThis.clearTimeout(id);
+  }, [categories]);
 
   // Компании только рынка текущего региона (BY/RU/KZ) — так /rating остаётся согласован
   // с переключателем региона в шапке и на страницах решений (ProPanel).
@@ -139,41 +150,7 @@ function RatingView({ companies, categories, categoryAds, searchParams }: Rating
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <main id="content" className="flex-1">
-        <section className="bg-fresh relative overflow-hidden border-b border-border">
-          <div className="container relative py-12 sm:py-18">
-            <Breadcrumbs items={[{ label: "Главная", href: "/" }, { label: "Рейтинг компаний" }]} />
-            <span className="mt-4 block text-xs font-bold uppercase tracking-[0.2em] text-teal">Открытая методология</span>
-            <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <h1 className="max-w-3xl font-display text-3xl font-bold tracking-[-0.04em] text-foreground sm:text-5xl">
-                  Рейтинг клининговых компаний
-                </h1>
-                <p className="mt-4 max-w-2xl text-muted-foreground">
-                  Органическая оценка не зависит от оплаты. Источник рейтинга и коммерческая маркировка показываются отдельно.
-                </p>
-              </div>
-              <Link href="/rating/methodology" className="inline-flex shrink-0 items-center justify-center rounded-full border border-teal/25 bg-card/80 px-5 py-2.5 text-sm font-semibold text-teal hover:bg-teal/5">
-                Как рассчитывается рейтинг
-              </Link>
-            </div>
-            <nav aria-label="Рейтинги по городам" className="mt-8 flex flex-wrap gap-2">
-              {ENABLED_MARKETS.flatMap((m) =>
-                openCities(m).map((city) => (
-                  <Link
-                    key={city.slug}
-                    href={`/${city.slug}`}
-                    className="inline-flex min-h-11 items-center rounded-full border border-border bg-card/80 px-4 text-sm font-semibold text-foreground transition-colors hover:border-teal/40"
-                  >
-                    Компании в {city.nameIn}
-                  </Link>
-                ))
-              )}
-            </nav>
-          </div>
-        </section>
-
+    <>
         <RatingToolbar
           categories={categories}
           query={query}
@@ -196,7 +173,7 @@ function RatingView({ companies, categories, categoryAds, searchParams }: Rating
         />
 
         <section className="container py-8 sm:py-12">
-          {categoryAd && <AdCreative key={categoryAd.campaignId} ad={categoryAd} className="mb-6" />}
+          {categoryAd && <LazyAdCreative key={categoryAd.campaignId} ad={categoryAd} className="mb-6" />}
 
           {filtered.length === 0 ? (
             <RatingEmptyState
@@ -220,27 +197,10 @@ function RatingView({ companies, categories, categoryAds, searchParams }: Rating
             </>
           )}
         </section>
-      </main>
-    </div>
+    </>
   );
 }
 
-function RatingWithSearchParams(props: RatingContentProps) {
-  const searchParams = useSearchParams();
-  return <RatingView {...props} searchParams={searchParams} />;
-}
-
-const EMPTY_PARAMS: ParamsReader = new URLSearchParams();
-
-/**
- * useSearchParams на статической странице уводит ближайший Suspense в клиентский рендер.
- * Поэтому fallback — тот же список без фильтров: H1 и органический порядок компаний попадают
- * в SSR-HTML (индексация), а высота страницы совпадает с гидратированной версией (нет CLS).
- */
 export function RatingContent(props: RatingContentProps) {
-  return (
-    <Suspense fallback={<RatingView {...props} searchParams={EMPTY_PARAMS} />}>
-      <RatingWithSearchParams {...props} />
-    </Suspense>
-  );
+  return <RatingView {...props} />;
 }

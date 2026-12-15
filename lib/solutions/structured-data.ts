@@ -2,7 +2,7 @@ import type { PriceEstimate, Solution } from "@/lib/types";
 import { formatMarketCurrency } from "@/lib/format";
 import { isCountryCode, getMarket } from "@/lib/markets";
 import { ORGANIZATION_ID, absoluteUrl } from "@/lib/site";
-import { solutionCover } from "./covers";
+import { solutionCoverWebp } from "./covers";
 import { SEVERITY_LABELS, SURFACE_LABELS, solutionSummary } from "./meta";
 import { parseVideoSource } from "./video";
 
@@ -79,7 +79,7 @@ export function buildSolutionJsonLd(
     "@id": `${url}#howto`,
     name: solution.title,
     description: solution.whenToCallPro,
-    image: [absoluteUrl(solutionCover(solution))],
+    image: [absoluteUrl(solutionCoverWebp(solution))],
     author: { "@id": ORGANIZATION_ID },
     publisher: { "@id": ORGANIZATION_ID },
     ...(solution.reviewedBy
@@ -137,7 +137,7 @@ export function buildSolutionJsonLd(
       "@id": `${url}#video`,
       name: `Видеоразбор: ${solution.title}`,
       description: solutionSummary(solution, 160),
-      thumbnailUrl: [absoluteUrl(solutionCover(solution))],
+      thumbnailUrl: [absoluteUrl(solutionCoverWebp(solution))],
       ...(videoSource.kind === "iframe"
         ? { embedUrl: videoSource.embedUrl }
         : { contentUrl: videoSource.url }),

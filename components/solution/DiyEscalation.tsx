@@ -1,7 +1,5 @@
 "use client";
 
-import { motion } from "motion/react";
-import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { ArrowDown, MessageCircle, ShieldCheck } from "lucide-react";
 import { PhoneButton } from "@/components/PhoneButton";
 import { useRegion } from "@/components/providers/RegionProvider";
@@ -23,7 +21,6 @@ export function DiyEscalation({
   estimates: PriceEstimate[];
   companies: Company[];
 }) {
-  const reduce = usePrefersReducedMotion();
   const { market, city, resolved } = useRegion();
   const offer = buildEscalation(solution, estimates, companies, {
     countryCode: market.countryCode,
@@ -40,12 +37,8 @@ export function DiyEscalation({
   );
 
   return (
-    <motion.aside
+    <aside
       aria-labelledby="diy-escalation-title"
-      initial={reduce ? false : { opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.4 }}
-      transition={{ type: "spring", stiffness: 140, damping: 20 }}
       className="no-print relative isolate mt-8 overflow-hidden rounded-panel border border-lime/35 bg-lime/[0.07] p-5 sm:p-6"
     >
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 -z-10 size-56 rounded-full bg-lime/20 blur-3xl" />
@@ -111,6 +104,6 @@ export function DiyEscalation({
           )}
         </div>
       </div>
-    </motion.aside>
+    </aside>
   );
 }

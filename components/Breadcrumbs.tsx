@@ -14,7 +14,7 @@ export function Breadcrumbs({ items, className }: { items: BreadcrumbItem[]; cla
           <li key={`${item.label}-${index}`} className="flex min-w-0 items-center gap-2">
             {index > 0 && <span aria-hidden>/</span>}
             {item.href ? (
-              <Link href={item.href} className="hover:text-foreground">
+              <Link href={item.href} prefetch={false} className="hover:text-foreground">
                 {item.label}
               </Link>
             ) : (
