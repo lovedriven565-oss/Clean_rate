@@ -797,7 +797,7 @@ export interface SeedSolution {
   diyCostNote?: string;
   proTimeNote?: string;
   searchKeywords: string[];
-  relatedCategory?: CategoryId;
+  relatedCategory?: CategoryId | null;
   /** Короткий видеоразбор протокола (YouTube Shorts / VK Клипы / Rutube / mp4) */
   videoUrl?: string;
   status: "draft" | "published" | "archived";
@@ -1811,7 +1811,7 @@ export const seedSolutions: SeedSolution[] = [
     diyCostNote: "0 – 15 BYN / ≈0 – 400 ₽ (мыльная пена, мягкая щётка, микрофибра)",
     proTimeNote: "1 – 2 дня с сушкой",
     searchKeywords: ["как почистить белые кроссовки", "грязь на кроссовках", "отмыть белую подошву", "чистка кроссовок дома", "белые кеды пожелтели", "почистить кожаные кроссовки"],
-    relatedCategory: "apartments",
+    relatedCategory: null,
     videoUrl: "https://chistolab.pro/media/gryaz-na-belyh-krossovkah-9x16.mp4",
     status: "published",
   },

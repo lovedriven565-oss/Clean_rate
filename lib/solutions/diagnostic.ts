@@ -217,8 +217,10 @@ export function externalRating(
   return { value: baseRating, count: reviewCount, source: source === "google" ? "Google" : "Яндекс" };
 }
 
-export const covers = (company: Company, solution?: Pick<Solution, "relatedCategory">) =>
-  !solution?.relatedCategory || company.categories.includes(solution.relatedCategory);
+export const covers = (company: Company, solution?: Pick<Solution, "relatedCategory">) => {
+  if (solution?.relatedCategory === null) return false;
+  return !solution?.relatedCategory || company.categories.includes(solution.relatedCategory);
+};
 
 /**
  * Органический порядок «по доверию»: релевантность категории, проверенный профиль,
@@ -268,6 +270,7 @@ export function buildProCompanies(
 ): ProCompanies {
   const cities = options.cities ?? [DIAGNOSTIC_CONTEXT.city];
   const inRegion = list.filter((c) => cities.includes(c.city));
+  if (solution.relatedCategory === null) return { sponsor: null, organic: [] };
   // В РФ платных размещений без erid нет — спонсорский слот отключён, promoted идут в органику.
   const sponsor = options.countryCode?.toUpperCase() === "RU" ? null : pickSponsor(inRegion, solution, cities);
   const organic = rankOrganicCompanies(inRegion, solution)

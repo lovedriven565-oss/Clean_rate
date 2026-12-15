@@ -109,7 +109,7 @@ export interface AssistantSolutionSummary {
   material?: string;
   problemType: SolutionProblemType;
   severity: SolutionSeverity;
-  relatedCategory?: CategoryId;
+  relatedCategory?: CategoryId | null;
   diyCostNote?: string;
   proTimeNote?: string;
   whenToCallPro: string;

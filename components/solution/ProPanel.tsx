@@ -86,10 +86,18 @@ export function ProPanel({
         </ul>
       ) : (
         <div className="mt-3 rounded-control border border-dashed border-border bg-card/60 p-5 text-sm leading-6 text-muted-foreground">
-          В {resolved ? city.nameIn : "вашем городе"} компании ещё подключаются к платформе.{" "}
-          <Link href="/for-partners" className="font-semibold text-teal">
-            Разместить компанию
-          </Link>
+          {solution.relatedCategory === null ? (
+            <>
+              Для этой задачи мы пока не подменяем мастеров соседними категориями: нужна именно чистка обуви или другая профильная услуга. Уточняйте у компании такую услугу до заказа.
+            </>
+          ) : (
+            <>
+              В {resolved ? city.nameIn : "вашем городе"} компании ещё подключаются к платформе.{" "}
+              <Link href="/for-partners" className="font-semibold text-teal">
+                Разместить компанию
+              </Link>
+            </>
+          )}
         </div>
       )}
 

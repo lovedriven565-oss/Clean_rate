@@ -152,7 +152,7 @@ export async function GET(request: Request) {
     categoryId:
       classification.target?.kind === "category"
         ? classification.target.slug
-        : topSolution?.relatedCategory,
+        : (topSolution?.relatedCategory ?? undefined),
   });
 
   const response: SearchResponse = {

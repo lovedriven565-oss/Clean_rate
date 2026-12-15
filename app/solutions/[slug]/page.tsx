@@ -65,7 +65,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
   const related = relatedSolutions(solution, allSolutions);
   const faq = buildSolutionFaq(solution, estimates);
   const url = absoluteUrl(`/solutions/${solution.slug}`);
-  const adContext = { solutionSlug: solution.slug, surface: solution.surface, categoryId: solution.relatedCategory };
+  const adContext = { solutionSlug: solution.slug, surface: solution.surface, categoryId: solution.relatedCategory ?? undefined };
   const jsonLd = buildSolutionJsonLd(solution, url, faq, [
     { name: "Главная", url: absoluteUrl("/") },
     { name: "Решения", url: absoluteUrl("/solutions") },

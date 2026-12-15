@@ -26,6 +26,7 @@ const solutions = getFallbackSolutions();
 const companies = getFallbackCompanies();
 const estimates = getFallbackPriceEstimates({ countryCode: "BY" });
 const wine = solutions.find((s) => s.slug === "vino-na-divane")!;
+const sneakers = solutions.find((s) => s.slug === "gryaz-na-belyh-krossovkah")!;
 // В seed спонсоров нет (размещение только по договору) — спонсорский слот проверяем на фикстуре.
 const withSponsor = companies.map((c) => (c.slug === "spectrclean" ? { ...c, promoted: true } : c));
 
@@ -305,6 +306,14 @@ describe("pro companies", () => {
     const foreign = buildProCompanies(withSponsor.map((c) => ({ ...c, city: "Брест" })), wine);
     assert.equal(foreign.sponsor, null);
     assert.deepEqual(foreign.organic, []);
+  });
+
+  it("does not substitute unrelated cleaners when a solution has no matching service vertical", () => {
+    assert.equal(sneakers.relatedCategory, null);
+    const result = buildProCompanies(withSponsor, sneakers, { limit: 20 });
+    assert.equal(result.sponsor, null);
+    assert.deepEqual(result.organic, []);
+    assert.equal(buildEscalation(sneakers, estimates, withSponsor).company, null);
   });
 
   it("escalation bridge offers the city price and the first organic master with a contact, never the sponsor", () => {
