@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Pause, Play } from "lucide-react";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -15,9 +15,11 @@ const POSTER_SRC = "/covers/hero-protocols-poster.jpg";
  */
 export function HeroProtocolVideo() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const userPausedRef = useRef(false);
   const [isDesktop, setIsDesktop] = useState(false);
   const [motionAllowed, setMotionAllowed] = useState(false);
   const [canPlay, setCanPlay] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
     const desktop = window.matchMedia(DESKTOP_QUERY);
@@ -45,7 +47,7 @@ export function HeroProtocolVideo() {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          void video.play().catch(() => undefined);
+          if (!userPausedRef.current) void video.play().catch(() => undefined);
         } else {
           video.pause();
         }
@@ -56,6 +58,19 @@ export function HeroProtocolVideo() {
     observer.observe(video);
     return () => observer.disconnect();
   }, [isDesktop, motionAllowed]);
+
+  const togglePlayback = () => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (video.paused) {
+      userPausedRef.current = false;
+      void video.play().catch(() => undefined);
+    } else {
+      userPausedRef.current = true;
+      video.pause();
+    }
+  };
 
   return (
     <>
@@ -78,6 +93,8 @@ export function HeroProtocolVideo() {
           aria-hidden
           tabIndex={-1}
           onCanPlay={() => setCanPlay(true)}
+          onPlay={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
         />
       )}
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-ink/10" />
@@ -85,6 +102,16 @@ export function HeroProtocolVideo() {
         <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-ink/65 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur">
           <span className="size-1.5 rounded-full bg-lime" aria-hidden />
           ИИ-иллюстрации процесса
+          {isDesktop && motionAllowed && (
+            <button
+              type="button"
+              onClick={togglePlayback}
+              aria-label={isPlaying ? "Пауза фонового видео" : "Воспроизвести фоновое видео"}
+              className="ml-1 grid size-6 place-items-center rounded-full bg-white/12 text-white transition-colors hover:bg-white/20"
+            >
+              {isPlaying ? <Pause className="size-3" aria-hidden /> : <Play className="size-3 fill-white" aria-hidden />}
+            </button>
+          )}
         </span>
         <a
           href="#videolab"
