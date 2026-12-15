@@ -244,6 +244,35 @@ describe("assistant consultant", () => {
     assert.doesNotMatch(answer.text, /Взбейте пену/);
   });
 
+  it("does not mix blocked suede care with dried-stain instructions from the wet protocol", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как почистить замшевые кроссовки",
+      context: { timing: "dried" },
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.steps.length, 0);
+    assert.ok(!answer.warnings.some((warning) => /размягчите загрязнение составом/i.test(warning)));
+    assert.ok(!answer.text.includes("составом из шага"));
+  });
+
+  it("keeps suede-material warnings surface-aware instead of routing upholstery to shoe cleaning", async () => {
+    const answer = await consult({
+      env: null,
+      query: "вино на диване",
+      context: { material: "Кожа / замша / нубук" },
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "vino-na-divane");
+    assert.equal(answer.steps.length, 0);
+    assert.match(answer.text, /обивку|химчистке кожи и замши/i);
+    assert.doesNotMatch(answer.text, /чистку обуви/i);
+  });
+
   it("drops products that fail the safety gate, keeps verified ones", () => {
     const acidOnMarble: ProductSafetyProfile = {
       id: "p-acid",
