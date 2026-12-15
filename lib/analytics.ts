@@ -1,3 +1,5 @@
+import { classifyAcquisition, type AcquisitionMetadata } from "@/lib/analytics/acquisition";
+
 export type ClickType = "phone" | "website" | "telegram";
 export type AnalyticsEntityType = "company" | "brand" | "supplier" | "product" | "page";
 export type AnalyticsEventType = "impression" | "view" | "phone" | "website" | "telegram" | "lead" | "download" | "share" | "feedback";
@@ -48,6 +50,15 @@ function ym(method: string, ...args: unknown[]) {
  */
 let currentPageViewId: string | undefined;
 let currentPageViewPath: string | undefined;
+let acquisitionMetadata: AcquisitionMetadata | undefined;
+
+function getAcquisitionMetadata(): AcquisitionMetadata | undefined {
+  if (typeof window === "undefined") return undefined;
+  if (!acquisitionMetadata) {
+    acquisitionMetadata = classifyAcquisition(window.location.href, document.referrer || undefined);
+  }
+  return acquisitionMetadata;
+}
 
 function newId(): string {
   return typeof crypto !== "undefined" && crypto.randomUUID
@@ -91,11 +102,13 @@ export function trackEvent(payload: AnalyticsPayload) {
     reachGoal(payload.eventType, { entityType: payload.entityType, entityId: payload.entityId });
   }
 
+  const metadata = { ...getAcquisitionMetadata(), ...payload.metadata };
   const body = JSON.stringify({
     ...payload,
     eventId: newId(),
     pageViewId: currentPageViewId,
     path: payload.path ?? window.location.pathname,
+    metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
   });
 
   const endpoint = payload.eventType === "impression" ? "/api/analytics/impression" : "/api/analytics/click";

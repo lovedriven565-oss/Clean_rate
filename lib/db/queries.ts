@@ -885,6 +885,106 @@ export async function getDemandSignals(windowDays: number, now = Date.now()): Pr
   }
 }
 
+export interface AcquisitionStats {
+  channel: string;
+  source: string;
+  medium: string;
+  views: number;
+  contacts: number;
+}
+
+export interface AcquisitionLandingStats {
+  channel: string;
+  landingPath: string;
+  views: number;
+  contacts: number;
+}
+
+/**
+ * Источники первого захода без cookies/visitor-ID. metadata пишется клиентом
+ * только в машинных allowlisted-ключах; полный referrer и query не сохраняются.
+ */
+export async function getAcquisitionStats(windowDays = 30, now = Date.now()): Promise<AcquisitionStats[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const start = now - windowDays * 24 * 60 * 60 * 1000;
+
+  try {
+    const rows = await db
+      .prepare(
+        `SELECT json_extract(metadata, '$.acquisitionChannel') AS channel,
+                COALESCE(json_extract(metadata, '$.acquisitionSource'), '—') AS source,
+                COALESCE(json_extract(metadata, '$.acquisitionMedium'), '—') AS medium,
+                event_type AS eventType,
+                COUNT(*) AS count
+         FROM analytics_events
+         WHERE occurred_at >= ? AND metadata IS NOT NULL
+           AND json_extract(metadata, '$.acquisitionChannel') IS NOT NULL
+         GROUP BY channel, source, medium, event_type`
+      )
+      .bind(start)
+      .all<{ channel: string; source: string; medium: string; eventType: string; count: number }>();
+
+    const byAcquisition = new Map<string, AcquisitionStats>();
+    for (const row of rows.results) {
+      const key = [row.channel, row.source, row.medium].join("|");
+      const entry =
+        byAcquisition.get(key) ??
+        { channel: row.channel, source: row.source, medium: row.medium, views: 0, contacts: 0 };
+      const count = Number(row.count);
+      if (row.eventType === "view") entry.views += count;
+      else if (["phone", "telegram", "website", "lead"].includes(row.eventType)) entry.contacts += count;
+      byAcquisition.set(key, entry);
+    }
+    return [...byAcquisition.values()].sort((a, b) => b.views - a.views || b.contacts - a.contacts);
+  } catch (err) {
+    reportDbError("[db:acquisition_stats_error]", err);
+    return [];
+  }
+}
+
+/** Топ посадочных страниц по каналам — какие страницы реально приносят входы. */
+export async function getAcquisitionLandingStats(windowDays = 30, now = Date.now()): Promise<AcquisitionLandingStats[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const start = now - windowDays * 24 * 60 * 60 * 1000;
+
+  try {
+    const rows = await db
+      .prepare(
+        `SELECT json_extract(metadata, '$.acquisitionChannel') AS channel,
+                json_extract(metadata, '$.landingPath') AS landingPath,
+                event_type AS eventType,
+                COUNT(*) AS count
+         FROM analytics_events
+         WHERE occurred_at >= ? AND metadata IS NOT NULL
+           AND json_extract(metadata, '$.acquisitionChannel') IS NOT NULL
+           AND json_extract(metadata, '$.landingPath') IS NOT NULL
+         GROUP BY channel, landingPath, event_type`
+      )
+      .bind(start)
+      .all<{ channel: string; landingPath: string; eventType: string; count: number }>();
+
+    const byLanding = new Map<string, AcquisitionLandingStats>();
+    for (const row of rows.results) {
+      const key = [row.channel, row.landingPath].join("|");
+      const entry =
+        byLanding.get(key) ??
+        { channel: row.channel, landingPath: row.landingPath, views: 0, contacts: 0 };
+      const count = Number(row.count);
+      if (row.eventType === "view") entry.views += count;
+      else if (["phone", "telegram", "website", "lead"].includes(row.eventType)) entry.contacts += count;
+      byLanding.set(key, entry);
+    }
+    return [...byLanding.values()]
+      .sort((a, b) => b.views - a.views || b.contacts - a.contacts)
+      .slice(0, 20);
+  } catch (err) {
+    reportDbError("[db:acquisition_landing_stats_error]", err);
+    return [];
+  }
+}
+
 export interface CompanyEventStats {
   companyId: string;
   views: number;
