@@ -135,7 +135,7 @@ export function buildDemandRadar(input: {
         if (event.period === "current") topic.views += event.count;
         else topic.previousViews += event.count;
         topics.set(slug, topic);
-        bumpCategory(solution.relatedCategory, event.period, event.count);
+        bumpCategory(solution.relatedCategory ?? undefined, event.period, event.count);
       } else if (section === "companies" && slug) {
         for (const id of companyCategories.get(slug) ?? []) bumpCategory(id, event.period, event.count);
       } else if (slug) {

@@ -321,7 +321,7 @@ export function RescueCalculator({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() =>
-                    trackClick({ companyId: company.id, categoryId: solution.relatedCategory, clickType: "telegram" })
+                    trackClick({ companyId: company.id, categoryId: solution.relatedCategory ?? undefined, clickType: "telegram" })
                   }
                   className="inline-flex h-10 items-center gap-2 rounded-full bg-lime px-4 text-xs font-semibold text-ink shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.98] sm:text-sm"
                 >

@@ -111,6 +111,7 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
   const [error, setError] = useState(false);
   const [open, setOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const suppressSuggestionsRef = useRef(false);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -129,13 +130,13 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
         if (!response.ok) throw new Error("search failed");
         const data: SearchResponse = await response.json();
         setResult(data);
-        setOpen(true);
+        if (!suppressSuggestionsRef.current) setOpen(true);
         setHighlightedIndex(-1);
       } catch {
         if (!controller.signal.aborted) {
           setResult(null);
           setError(true);
-          setOpen(true); // иначе сообщение об ошибке недостижимо — панель не откроется
+          if (!suppressSuggestionsRef.current) setOpen(true); // иначе сообщение об ошибке недостижимо — панель не откроется
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -174,6 +175,7 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
   ];
 
   function handleQueryChange(value: string) {
+    suppressSuggestionsRef.current = false;
     setQueryExternal?.(value);
     setQuery(value);
     if (!value.trim()) {
@@ -191,11 +193,18 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
     if (!trimmed) return;
     if (highlightedIndex >= 0 && flatItems[highlightedIndex]) {
       const href = flatItems[highlightedIndex].href;
-      if (ask && href === assistantHref) ask(trimmed);
-      else navigate(href);
+      if (ask && href === assistantHref) {
+        suppressSuggestionsRef.current = true;
+        setOpen(false);
+        setHighlightedIndex(-1);
+        ask(trimmed);
+      } else navigate(href);
       return;
     }
     if (ask) {
+      suppressSuggestionsRef.current = true;
+      setOpen(false);
+      setHighlightedIndex(-1);
       ask(trimmed);
       return;
     }
@@ -297,7 +306,7 @@ export function SmartSearch({ bare = false, ask, setQuery: setQueryExternal }: {
           onKeyDown={handleKeyDown}
           type="search"
           aria-label="Умный поиск и ИИ-технолог по платформе"
-          placeholder="Опишите задачу или спросите: «вино на диване», «запах в холодильнике»"
+          placeholder="Например: вино на диване"
           className="h-11 min-w-0 flex-1 border-transparent bg-transparent px-0 text-[15px] shadow-none focus:border-transparent"
         />
         {loading && <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />}

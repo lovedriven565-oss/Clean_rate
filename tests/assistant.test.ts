@@ -158,21 +158,21 @@ describe("assistant consultant", () => {
         return {
           response: JSON.stringify({
             isCleaningTopic: true,
-            title: "Мойка натяжного потолка без разводов",
+            title: "Дезинфекция инкубатора для страусиных яиц",
             surface: "other",
-            material: "ПВХ-плёнка натяжного потолка",
+            material: "пластиковый и металлический корпус инкубатора",
             problemType: "general",
             relatedCategory: "apartments",
             recommendation: "diy",
             badge: "Можно помыть дома мягкой микрофиброй",
-            summary: "Главное — не давить на полотно и не использовать абразивы и ацетон.",
-            text: "Натяжной потолок из ПВХ моют мягкой фланелью со спиртовым раствором без нажима.",
+            summary: "Главное — не допускать попадания влаги в мотор и датчики.",
+            text: "Инкубатор разбирают по инструкции, моют лотки и корпус, затем обеззараживают и полностью просушивают.",
             steps: [
-              { order: 1, instruction: "Снимите кольца и украшения с рук, чтобы не проколоть полотно.", tip: "Двигайтесь вдоль сварного шва." },
-              { order: 2, instruction: "Нанесите нейтральный мыльный или спиртовой спрей на микрофибру и протрите без давления." },
+              { order: 1, instruction: "Отключите инкубатор от сети и выньте лотки, решётки и съёмные датчики.", tip: "Не допускайте попадания влаги в мотор и электронику." },
+              { order: 2, instruction: "Промойте съёмные части тёплой водой с мягким моющим средством и высушите перед дезинфекцией." },
             ],
-            warnings: ["Не используйте ацетон, соду и жёсткие щётки — ПВХ-плёнка расползётся или помутнеет."],
-            whenToCallPro: "Потолок выше 3,5 метров или сильный жировой нагар по всей площади кухни.",
+            warnings: ["Не заливайте корпус водой и не используйте агрессивный хлор рядом с электроникой."],
+            whenToCallPro: "Если есть запах горелого, повреждение проводки или встроенные датчики не снимаются.",
             diyCostNote: "5 – 15 BYN",
             proTimeNote: "1 – 2 часа",
           }),
@@ -182,7 +182,7 @@ describe("assistant consultant", () => {
 
     const answer = await consult({
       env: { AI: ai },
-      query: "как почистить замшевые кроссовки от дорожной соли",
+      query: "как обеззаразить инкубатор для страусиных яиц",
       solutions,
       keywords,
       safetyMap: emptySafety,
@@ -190,9 +190,9 @@ describe("assistant consultant", () => {
     });
     assert.equal(answer.mode, "answer");
     assert.equal(answer.solution?.isCustom, true);
-    assert.equal(answer.solution?.title, "Мойка натяжного потолка без разводов");
+    assert.equal(answer.solution?.title, "Дезинфекция инкубатора для страусиных яиц");
     assert.equal(answer.steps.length, 2);
-    assert.match(answer.steps[0].tip ?? "", /сварного шва/);
+    assert.match(answer.steps[0].tip ?? "", /электронику/);
     assert.equal(answer.warnings.length, 2);
     assert.match(answer.warnings[0], /не проверен специалистом/);
     assert.equal(answer.verdict.recommendation, "caution");
@@ -226,6 +226,51 @@ describe("assistant consultant", () => {
       safetyMap: emptySafety,
     });
     assert.equal(switched.solution?.slug, "flomaster-ruchka-na-divane");
+  });
+
+  it("does not present the wet sneaker protocol as instructions for suede or nubuck", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как почистить замшевые кроссовки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "gryaz-na-belyh-krossovkah");
+    assert.equal(answer.verdict.recommendation, "pro");
+    assert.equal(answer.steps.length, 0);
+    assert.match(answer.firstAid ?? "", /не мочите замшу/i);
+    assert.ok(answer.warnings.some((warning) => /влажный протокол не подходит/i.test(warning)));
+    assert.doesNotMatch(answer.text, /Взбейте пену/);
+  });
+
+  it("does not mix blocked suede care with dried-stain instructions from the wet protocol", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как почистить замшевые кроссовки",
+      context: { timing: "dried" },
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.steps.length, 0);
+    assert.ok(!answer.warnings.some((warning) => /размягчите загрязнение составом/i.test(warning)));
+    assert.ok(!answer.text.includes("составом из шага"));
+  });
+
+  it("keeps suede-material warnings surface-aware instead of routing upholstery to shoe cleaning", async () => {
+    const answer = await consult({
+      env: null,
+      query: "вино на диване",
+      context: { material: "Кожа / замша / нубук" },
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "vino-na-divane");
+    assert.equal(answer.steps.length, 0);
+    assert.match(answer.text, /обивку|химчистке кожи и замши/i);
+    assert.doesNotMatch(answer.text, /чистку обуви/i);
   });
 
   it("drops products that fail the safety gate, keeps verified ones", () => {

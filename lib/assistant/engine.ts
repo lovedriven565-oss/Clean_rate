@@ -109,7 +109,7 @@ export interface AssistantSolutionSummary {
   material?: string;
   problemType: SolutionProblemType;
   severity: SolutionSeverity;
-  relatedCategory?: CategoryId;
+  relatedCategory?: CategoryId | null;
   diyCostNote?: string;
   proTimeNote?: string;
   whenToCallPro: string;
@@ -177,6 +177,33 @@ const SURFACE_MATERIAL_OPTIONS: Record<SolutionSurface, string[]> = {
 };
 
 const DELICATE_MATERIAL_RE = /велюр|флок|кож|замш|нубук|шерст|шелк|шёлк|мрамор|камен|ламинат|паркет|алюмин|глянц|черн|pvd|акрил|эмал/i;
+const SUEDE_MATERIAL_RE = /замш|нубук/i;
+
+function inferMaterialFromQuery(query: string): string | undefined {
+  if (SUEDE_MATERIAL_RE.test(query)) return "Замша / нубук";
+  return undefined;
+}
+
+function isUnsupportedSuedeMaterial(solution: Solution, context?: AssistantContext): boolean {
+  const requestedMaterial = context?.material ?? "";
+  return SUEDE_MATERIAL_RE.test(requestedMaterial) && !SUEDE_MATERIAL_RE.test(solution.material ?? "");
+}
+
+function buildUnsupportedSuedeAnswer(query: string, solution: Solution, context?: AssistantContext): string {
+  const material = context?.material ?? "замша / нубук";
+  const isShoes = /кроссовк|кеды|кед\b|обув/i.test([solution.title, ...(solution.searchKeywords ?? [])].join(" "));
+  const safeMinimum = isShoes
+    ? "До обращения к мастеру безопасен только сухой минимум: уберите пыль специальной щёткой для замши без смачивания и не трите пятно. Жирные пятна, разводы после воды и запах внутри лучше отдать в чистку обуви."
+    : solution.surface === "upholstery"
+      ? "До обращения к мастеру безопасен только сухой минимум: не мочите обивку, не трите пятно и аккуратно уберите сухую пыль мягкой салфеткой или щёткой для замши. Пятна, разводы после воды и запах лучше доверить мастеру по химчистке кожи и замши."
+      : "До обращения к мастеру безопасен только сухой минимум: не мочите материал, не трите пятно и аккуратно уберите сухую пыль мягкой салфеткой или щёткой для замши. Влажную чистку должен подбирать профильный мастер после осмотра.";
+
+  return [
+    `Запрос «${query}» касается деликатной группы материалов (${material}), где замша и нубук требуют отдельного сухого ухода. Протокол «${solution.title}» создан для: ${solution.material}.`,
+    "Поэтому влажные шаги из этого протокола не показываем: если материал действительно замша или нубук, вода и мыльная пена оставляют разводы, залипают ворс и могут дать жёсткие пятна.",
+    safeMinimum,
+  ].join("\n\n");
+}
 
 export function getMaterialOptions(surface: SolutionSurface): string[] {
   return SURFACE_MATERIAL_OPTIONS[surface] ?? SURFACE_MATERIAL_OPTIONS.other;
@@ -467,6 +494,14 @@ export function buildVerdict(solution: Solution, context?: AssistantContext): As
       recommendation: "caution",
       badge: "Сложная задача · Оцените масштаб перед началом",
       summary: `${solution.whenToCallPro}`,
+    };
+  }
+
+  if (solution.severity === "set") {
+    return {
+      recommendation: "caution",
+      badge: "Загрязнение уже въелось · Действуйте без спешки и без абразива",
+      summary: `Застарелое загрязнение обычно требует точной выдержки состава и одного-двух бережных повторов. Не усиливайте химию и не трите силой: если после протокола остаётся след — остановитесь и оцените вариант с мастером.`,
     };
   }
 
@@ -887,6 +922,10 @@ export async function consult(params: {
 }): Promise<AssistantAnswer> {
   const { env, solutions, keywords, safetyMap, context, estimates } = params;
   const query = params.query.trim();
+  const inferredMaterial = context?.material ? undefined : inferMaterialFromQuery(query);
+  const effectiveContext: AssistantContext | undefined = inferredMaterial
+    ? { ...(context ?? {}), material: inferredMaterial }
+    : context;
   const pool = buildKnowledgePool(solutions);
 
   const { solutions: retrieved, confidence } = await retrieveSolutions(env, query, solutions, keywords);
@@ -905,7 +944,7 @@ export async function consult(params: {
     // Если точного протокола в базе нет, но подключён Cloudflare Workers AI —
     // генерируем полноценный индивидуальный протокол по законам химической безопасности ChistoLab!
     if (env?.AI && query.length >= 3) {
-      const openAnswer = await generateOpenExpertAnswer(env.AI, query, context, pool);
+      const openAnswer = await generateOpenExpertAnswer(env.AI, query, effectiveContext, pool);
       if (openAnswer) {
         return openAnswer;
       }
@@ -944,11 +983,27 @@ export async function consult(params: {
     };
   }
 
-  const products = filterSafeProducts(context?.material ? { ...primary, material: context.material } : primary, safetyMap);
-  const warnings = buildContextualWarnings(primary, context);
-  const verdict = buildVerdict(primary, context);
-  const orderedSteps = [...primary.diySteps].sort((a, b) => a.order - b.order);
-  const firstAid = orderedSteps[0]?.instruction;
+  const unsupportedSuedeMaterial = isUnsupportedSuedeMaterial(primary, effectiveContext);
+  const products = unsupportedSuedeMaterial
+    ? []
+    : filterSafeProducts(effectiveContext?.material ? { ...primary, material: effectiveContext.material } : primary, safetyMap);
+  const warnings = unsupportedSuedeMaterial
+    ? [
+        "Для замши и нубука этот влажный протокол не подходит: вода и мыльная пена оставляют разводы и залипают ворс.",
+        ...primary.warnings,
+      ]
+    : buildContextualWarnings(primary, effectiveContext);
+  const verdict = unsupportedSuedeMaterial
+    ? {
+        recommendation: "pro" as const,
+        badge: "Замша или нубук · Влажный протокол не подходит",
+        summary: primary.whenToCallPro,
+      }
+    : buildVerdict(primary, effectiveContext);
+  const orderedSteps = unsupportedSuedeMaterial ? [] : [...primary.diySteps].sort((a, b) => a.order - b.order);
+  const firstAid = unsupportedSuedeMaterial
+    ? "Не мочите замшу или нубук водой и мыльной пеной: до мастера допустима только бережная сухая чистка специальной щёткой."
+    : orderedSteps[0]?.instruction;
 
   const extraRelated =
     ordered.length > 1
@@ -989,14 +1044,14 @@ export async function consult(params: {
     confidence,
   };
 
-  if (env?.AI) {
+  if (env?.AI && !unsupportedSuedeMaterial) {
     try {
       const estimateSummary = formatEstimateSummaryForPrompt(
         primary,
         estimates,
-        context?.countryCode ?? "BY"
+        effectiveContext?.countryCode ?? "BY"
       );
-      const userPrompt = buildGroundedPrompt(query, primary, products, context, estimateSummary);
+      const userPrompt = buildGroundedPrompt(query, primary, products, effectiveContext, estimateSummary);
       const text = await runChatCompletionWithFallback(
         env.AI,
         [
@@ -1015,6 +1070,8 @@ export async function consult(params: {
   return {
     ...base,
     mode: "protocol",
-    text: buildProtocolAnswer(query, primary, products, context),
+    text: unsupportedSuedeMaterial
+      ? buildUnsupportedSuedeAnswer(query, primary, effectiveContext)
+      : buildProtocolAnswer(query, primary, products, effectiveContext),
   };
 }

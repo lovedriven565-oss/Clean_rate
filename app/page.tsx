@@ -157,11 +157,11 @@ export default async function Home() {
           {/* Первый экран: светлый hero + 4 реальные цифры */}
           <PlatformHero stats={stats} />
 
+          {/* Разборы протоколов 9:16 — сразу после hero, чтобы короткое видео было видно без длинного скролла */}
+          <VideoLabSection solutions={cardSolutions} products={shelf} />
+
           {/* Спасатель пятен: диагностика проблема → поверхность → протокол */}
           <StainRescue solutions={cardSolutions} products={shelf} estimates={estimates} />
-
-          {/* Разборы протоколов 9:16 */}
-          <VideoLabSection solutions={cardSolutions} products={shelf} />
 
           {/* Клинеры города по видам работ: цены, спонсор + органика */}
           <CleanersByServiceSection companies={cardCompanies} estimates={estimates} />

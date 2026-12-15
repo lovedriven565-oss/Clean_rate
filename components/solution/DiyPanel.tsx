@@ -58,11 +58,11 @@ export function DiyPanel({
       {/* «Не делайте» первым: предупреждения важнее самих шагов протокола */}
       <WarningList warnings={solution.warnings} className="mt-6" />
 
+      {/* Видео-иллюстрация и краткий разбор рядом с запретами — до калькулятора и текстового чек-листа */}
+      <SolutionVideo solution={solution} brands={brands} />
+
       {/* Интерактивный калькулятор: Спасти самому или вызвать мастера за 10 секунд */}
       <RescueCalculator solution={solution} estimates={estimates} companies={companies} />
-
-      {/* Видеоразбор или интерактивный Сторис-разбор протокола */}
-      <SolutionVideo solution={solution} brands={brands} />
 
       <div id="diy-steps" className="scroll-mt-32">
         <DiyChecklist slug={solution.slug} steps={solution.diySteps} />

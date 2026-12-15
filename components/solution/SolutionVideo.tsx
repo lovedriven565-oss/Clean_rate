@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
+import { trackEvent } from "@/lib/analytics";
+import { pluralize } from "@/lib/format";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import {
   ArrowUpRight,
@@ -15,6 +17,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { solutionCover } from "@/lib/solutions/covers";
 import { SURFACE_LABELS } from "@/lib/solutions/meta";
 import { parseVideoSource } from "@/lib/solutions/video";
 import type { Brand, Solution } from "@/lib/types";
@@ -75,25 +78,40 @@ export function SolutionVideo({
   const effectiveTitle = title ?? solution?.title ?? "Протокол чистоты";
   const source = parseVideoSource(effectiveUrl);
 
+  const trackVideo = (step: "play" | "complete") => {
+    if (!solution) return;
+    trackEvent({
+      entityType: "page",
+      entityId: `/solutions/${solution.slug}`,
+      eventType: "view",
+      metadata: { placement: "solution.video", solutionId: solution.slug, step },
+    });
+  };
+
   if (source) {
-    return (
-      <figure className="mt-6">
-        <figcaption className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Play className="h-3.5 w-3.5 text-teal" />
-          Видеоразбор протокола
+    const videoFigure = (
+      <figure className={solution ? undefined : "mt-6"}>
+        <figcaption className="mb-3">
+          <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Play className="h-3.5 w-3.5 text-teal" />
+            Иллюстрация процесса
+          </span>
+          <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+            Точный состав, время и запреты смотрите в шагах рядом.
+          </span>
         </figcaption>
         <div
           className={cn(
             "data-surface relative overflow-hidden rounded-panel",
             source.vertical
-              ? "mx-auto aspect-[9/16] w-full max-w-[320px]"
+              ? "mx-auto aspect-[9/16] w-full max-w-[320px] xl:mx-0"
               : "aspect-video w-full"
           )}
         >
           {source.kind === "iframe" ? (
             <iframe
               src={source.embedUrl}
-              title={`Видеоразбор: ${effectiveTitle}`}
+              title={`Иллюстрация процесса: ${effectiveTitle}`}
               loading="lazy"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
@@ -102,8 +120,13 @@ export function SolutionVideo({
           ) : (
             <video
               src={source.url}
+              poster={solution ? solutionCover(solution) : undefined}
               controls
+              muted
+              playsInline
               preload="metadata"
+              onPlay={() => trackVideo("play")}
+              onEnded={() => trackVideo("complete")}
               className="absolute inset-0 h-full w-full object-cover"
             >
               Ваш браузер не поддерживает воспроизведение видео.
@@ -112,6 +135,15 @@ export function SolutionVideo({
         </div>
       </figure>
     );
+
+    if (!solution) return videoFigure;
+
+    return (
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(180px,220px)_minmax(0,1fr)] xl:items-start">
+        {videoFigure}
+        <VideoQuickGuide solution={solution} />
+      </div>
+    );
   }
 
   if (!solution) return null;
@@ -119,7 +151,60 @@ export function SolutionVideo({
   return <ProtocolStoryPlayer solution={solution} brands={brands} />;
 }
 
-function ProtocolStoryPlayer({ solution, brands }: { solution: Solution; brands: Brand[] }) {
+function VideoQuickGuide({ solution }: { solution: Solution }) {
+  const previewSteps = solution.diySteps.slice(0, 3);
+  const hiddenCount = Math.max(0, solution.diySteps.length - previewSteps.length);
+
+  return (
+    <aside className="data-surface rounded-panel p-5" aria-label="Как повторить процесс по протоколу">
+      <p className="inline-flex items-center gap-2 font-data text-[11px] font-bold uppercase tracking-[0.14em] text-teal">
+        <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+        Как повторить правильно
+      </p>
+
+      {solution.warnings[0] && (
+        <div className="mt-4 rounded-control border border-danger/20 bg-danger/10 p-3">
+          <p className="flex items-center gap-1.5 font-data text-[11px] font-bold uppercase tracking-[0.12em] text-danger">
+            <Ban className="h-3.5 w-3.5" aria-hidden />
+            Главный запрет
+          </p>
+          <p className="mt-1.5 text-sm font-semibold leading-6 text-foreground">{solution.warnings[0]}</p>
+        </div>
+      )}
+
+      <ol className="mt-4 space-y-3">
+        {previewSteps.map((step) => (
+          <li key={step.order} className="flex gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-teal font-data text-[11px] font-bold text-teal-foreground">
+              {String(step.order).padStart(2, "0")}
+            </span>
+            <div className="min-w-0 pt-0.5">
+              <p className="text-sm leading-6 text-foreground">{step.instruction}</p>
+              {step.tip && (
+                <p className="mt-1 flex gap-1.5 text-xs leading-5 text-muted-foreground">
+                  <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal" aria-hidden />
+                  <span>{step.tip}</span>
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-4 border-t border-border/70 pt-4">
+        <a href="#diy-steps" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-teal hover:underline">
+          Полный чек-лист{hiddenCount ? ` · ещё ${hiddenCount} ${pluralize(hiddenCount, ["шаг", "шага", "шагов"])}` : ""}
+          <ArrowUpRight className="h-4 w-4" aria-hidden />
+        </a>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          Там можно отмечать выполненные шаги и распечатать инструкцию.
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+function ProtocolStoryPlayer({ solution, brands, embedded = false }: { solution: Solution; brands: Brand[]; embedded?: boolean }) {
   const reduce = usePrefersReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -204,7 +289,7 @@ function ProtocolStoryPlayer({ solution, brands }: { solution: Solution; brands:
 
   return (
     <figure
-      className="no-print mt-6"
+      className={cn("no-print", !embedded && "mt-6")}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onPointerDown={pauseUnlessToggle}

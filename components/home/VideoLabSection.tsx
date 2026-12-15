@@ -4,11 +4,10 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { ArrowUpRight, Play, Star } from "lucide-react";
-import { BrandMark } from "@/components/ads/BrandMark";
+import { ArrowUpRight, ListOrdered, Play } from "lucide-react";
 import { useRegion } from "@/components/providers/RegionProvider";
-import { formatMarketCurrency, pluralize } from "@/lib/format";
-import { displayPrice, type ShelfProduct } from "@/lib/products/zone-shelf";
+import { pluralize } from "@/lib/format";
+import type { ShelfProduct } from "@/lib/products/zone-shelf";
 import { solutionCover } from "@/lib/solutions/covers";
 import { howToTitle } from "@/lib/solutions/meta";
 import type { Solution } from "@/lib/types";
@@ -16,13 +15,13 @@ import type { Solution } from "@/lib/types";
 // Сторис-плеер выделен из первоначального бандла: грузится по первому открытию.
 const StoryModal = dynamic(() => import("./StoryPlayer"), { ssr: false });
 
-const CARD_LIMIT = 5;
+const CARD_LIMIT = 6;
 
 /**
  * «Видеолаборатория»: вертикальные карточки 9:16 с разборами протоколов.
  * По клику — сторис-плеер 9:16 в модалке: таймлайн «Не делайте» → шаги →
  * карточка протестированного средства с кнопкой покупки. Если у протокола есть
- * videoUrl, вместо слайдов встраивается сам ролик (YouTube/VK/Rutube/mp4).
+ * videoUrl, ролик показывается рядом с шагами и не заменяет инструкцию.
  */
 export function VideoLabSection({ solutions, products }: { solutions: Solution[]; products: ShelfProduct[] }) {
   const { market } = useRegion();
@@ -45,10 +44,10 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
         <div>
           <p className="font-data text-[11px] font-bold uppercase tracking-[0.16em] text-teal">ChistoLab / Video</p>
           <h2 id="videolab-title" className="mt-2 max-w-xl text-balance font-display text-3xl font-bold tracking-[-0.03em] text-foreground sm:text-4xl">
-            Видеолаборатория: разборы протоколов
+            Видеоразборы: посмотрите и повторите
           </h2>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
-            Короткие разборы протоколов: шаги, ошибки и подходящие средства. Видео добавляем по мере съёмки.
+            Короткое видео и шаги рядом: что сделать, чего не делать и когда звать мастера. Ролики — иллюстрации процесса; точный состав и время смотрите в протоколе.
           </p>
         </div>
         <Link href="/solutions" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal hover:underline">
@@ -57,12 +56,10 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
         </Link>
       </div>
 
-      <ul className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="no-scrollbar -mx-4 mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
         {items.map((solution) => {
-          const product = products.find((p) => p.solutionSlug === solution.slug);
-          const price = product?.price !== undefined ? displayPrice(product.price, market.currency) : null;
           return (
-            <li key={solution.id}>
+            <li key={solution.id} className="w-[68vw] max-w-[280px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:shrink">
               <button
                 type="button"
                 onClick={() => setOpenSlug(solution.slug)}
@@ -83,15 +80,19 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
                     {solution.videoUrl ? (
                       <>
                         <Play className="size-3 fill-white" aria-hidden />
-                        Видео
+                        Видео · иллюстрация
                       </>
                     ) : (
                       `Пошаговый разбор · ${pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])}`
                     )}
                   </span>
 
-                  <span className="absolute bottom-3 right-3 grid size-11 place-items-center rounded-full bg-lime text-ink shadow-lg transition-transform group-hover:scale-110">
-                    <Play className="size-4 fill-ink" aria-hidden />
+                  <span className={`absolute bottom-3 right-3 grid size-11 place-items-center rounded-full shadow-lg transition-transform group-hover:scale-110 ${solution.videoUrl ? "bg-lime text-ink" : "border border-white/25 bg-ink/65 text-white backdrop-blur"}`}>
+                    {solution.videoUrl ? (
+                      <Play className="size-4 fill-ink" aria-hidden />
+                    ) : (
+                      <ListOrdered className="size-4" aria-hidden />
+                    )}
                   </span>
                   <span className="absolute inset-x-0 bottom-0 p-3.5 pr-16 text-ink-foreground">
                     <span className="line-clamp-3 block text-[13px] font-bold leading-snug">
@@ -100,37 +101,13 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
                   </span>
                 </span>
 
-                {/* Товарная плашка под видео — протестированное средство */}
-                <span className="flex w-full items-center gap-3 border-t border-border bg-card p-3">
-                  {product ? (
-                    <>
-                      <BrandMark name={product.brandName ?? product.name} size="sm" className="size-11 shrink-0 rounded-control" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-foreground">{product.name}</span>
-                        <span className="mt-0.5 flex items-center gap-1.5 font-data text-[11px] text-muted-foreground">
-                          {product.rating !== undefined && (
-                            <span className="inline-flex items-center gap-0.5 font-bold text-foreground">
-                              <Star className="size-3 fill-star text-star" aria-hidden />
-                              {product.rating.toFixed(1)}
-                            </span>
-                          )}
-                          {price && <span>{formatMarketCurrency(price.value, market.currency)}</span>}
-                        </span>
-                      </span>
-                      <span className="shrink-0 rounded-control bg-ink px-2.5 py-1.5 text-[11px] font-semibold text-ink-foreground">
-                        Смотреть
-                      </span>
-                    </>
-                  ) : (
-                    <span className="flex w-full items-center justify-between gap-2">
-                      <span className="font-data text-[11px] text-muted-foreground">
-                        {pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])} · протокол
-                      </span>
-                      <span className="shrink-0 rounded-control bg-ink px-2.5 py-1.5 text-[11px] font-semibold text-ink-foreground">
-                        Смотреть
-                      </span>
-                    </span>
-                  )}
+                <span className="flex w-full items-center justify-between gap-2 border-t border-border bg-card p-3">
+                  <span className="font-data text-[11px] text-muted-foreground">
+                    {pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])} · протокол
+                  </span>
+                  <span className="shrink-0 rounded-control bg-ink px-2.5 py-1.5 text-[11px] font-semibold text-ink-foreground">
+                    Открыть
+                  </span>
                 </span>
               </button>
             </li>

@@ -194,7 +194,8 @@ export interface Solution {
   diyCostNote?: string;
   proTimeNote?: string;
   searchKeywords: string[];
-  relatedCategory?: CategoryId;
+  /** Категория каталога мастеров; null — подходящей сервисной вертикали в каталоге пока нет, подменять её соседней нельзя. */
+  relatedCategory?: CategoryId | null;
   /** Короткий видеоразбор протокола (YouTube Shorts / VK Клипы / Rutube / mp4) — слот в DiyPanel. */
   videoUrl?: string;
   status: "draft" | "published" | "archived";
