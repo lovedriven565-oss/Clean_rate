@@ -16,7 +16,7 @@ import {
 import { trackEvent } from "@/lib/analytics";
 import { formatMarketCurrency } from "@/lib/format";
 import { displayPrice, isBrandSiteLink, type ShelfProduct } from "@/lib/products/zone-shelf";
-import { solutionCover } from "@/lib/solutions/covers";
+import { solutionCoverWebp } from "@/lib/solutions/covers";
 import { howToTitle } from "@/lib/solutions/meta";
 import { parseVideoSource } from "@/lib/solutions/video";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
@@ -179,7 +179,7 @@ function StoryBody({
           ) : (
             <video
               src={videoSource.url}
-              poster={solutionCover(solution)}
+              poster={solutionCoverWebp(solution)}
               controls
               autoPlay={!reduce}
               muted
@@ -213,7 +213,7 @@ function StoryBody({
       )}
 
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <Image src={solutionCover(solution)} alt="" fill sizes="520px" className="object-cover opacity-20" />
+        <Image src={solutionCoverWebp(solution)} alt="" fill unoptimized sizes="520px" className="object-cover opacity-20" />
         <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-ink/60 via-ink/88 to-ink" />
 
         {slides.length > 0 && (

@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { ViewTransition } from "react";
 import { Golos_Text, JetBrains_Mono } from "next/font/google";
 import { ExternalAnalytics } from "@/components/analytics/ExternalAnalytics";
 import { PageViewTracker } from "@/components/analytics/PageViewTracker";
@@ -64,7 +63,7 @@ export default function RootLayout({
           К содержимому
         </a>
         <RegionProvider>
-          <ViewTransition>{children}</ViewTransition>
+          {children}
         </RegionProvider>
         <PageViewTracker />
         <ExternalAnalytics />

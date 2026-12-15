@@ -8,7 +8,7 @@ import { ArrowUpRight, ListOrdered, Play } from "lucide-react";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { pluralize } from "@/lib/format";
 import type { ShelfProduct } from "@/lib/products/zone-shelf";
-import { solutionCover } from "@/lib/solutions/covers";
+import { solutionCoverWebp } from "@/lib/solutions/covers";
 import { howToTitle } from "@/lib/solutions/meta";
 import type { Solution } from "@/lib/types";
 
@@ -68,9 +68,11 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
               >
                 <span className="relative block aspect-[9/16] w-full bg-ink">
                   <Image
-                    src={solutionCover(solution)}
+                    src={solutionCoverWebp(solution)}
                     alt={howToTitle(solution)}
                     fill
+                    unoptimized
+                    fetchPriority="low"
                     sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
                     className="object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
                   />
@@ -115,13 +117,15 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
         })}
       </ul>
 
-      <StoryModal
-        solution={active}
-        product={testedProduct}
-        currency={market.currency}
-        countryCode={market.countryCode}
-        onClose={() => setOpenSlug(null)}
-      />
+      {active && (
+        <StoryModal
+          solution={active}
+          product={testedProduct}
+          currency={market.currency}
+          countryCode={market.countryCode}
+          onClose={() => setOpenSlug(null)}
+        />
+      )}
     </section>
   );
 }

@@ -46,7 +46,7 @@ export function ConsentBanner() {
               Внешние счётчики (Яндекс Метрика, Cloudflare Web Analytics, Google Tag
               Manager) включаются только с вашего согласия.{" "}
             </span>
-            <Link href="/privacy" className="font-semibold text-teal hover:underline">
+            <Link href="/privacy" prefetch={false} className="font-semibold text-teal hover:underline">
               Подробнее
             </Link>
           </p>
