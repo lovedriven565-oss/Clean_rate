@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { Loader2, X } from "lucide-react";
 import { useAssistantConsult } from "@/lib/assistant/useAssistantConsult";
 import type { AssistantAnswer, AssistantTiming } from "@/lib/assistant/engine";
-import { PhotoAssist } from "@/components/assistant/PhotoAssist";
 import { trackEvent } from "@/lib/analytics";
 
 export interface HeroAskContext {
@@ -119,10 +118,14 @@ export function useHeroAssistant(): HeroAssistantValue {
   return value;
 }
 
+// Тяжёлая фото-бета (Turnstile/canvas) грузится только при включённом публичном флаге.
+const LazyPhotoAssist = dynamic(() => import("@/components/assistant/PhotoAssist").then((module) => module.PhotoAssist), { ssr: false });
+
 /** Фото-подсказка в hero: рендерится только при NEXT_PUBLIC_PHOTO_BETA="1". */
 export function HeroPhotoAssist() {
   const { applyPhotoAnswer, context } = useHeroAssistant();
-  return <PhotoAssist onAnswer={applyPhotoAnswer} timing={context.timing} />;
+  if (process.env.NEXT_PUBLIC_PHOTO_BETA !== "1") return null;
+  return <LazyPhotoAssist onAnswer={applyPhotoAnswer} timing={context.timing} />;
 }
 
 // Карточка ответа тяжёлая (протоколы, чипы, ссылки) — грузим только при первом запросе,

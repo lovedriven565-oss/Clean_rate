@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useMotionValueEvent, useScroll } from "motion/react";
+import { useEffect, useState } from "react";
 import { MessageCircle, Phone } from "lucide-react";
 import { trackClick } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -39,12 +38,16 @@ export function StickyCallBar({
   placement,
 }: StickyCallBarProps) {
   const [visible, setVisible] = useState(false);
-  const { scrollY } = useScroll();
 
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    const next = latest > showAfter;
-    setVisible((prev) => (prev !== next ? next : prev));
-  });
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > showAfter;
+      setVisible((prev) => (prev !== next ? next : prev));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [showAfter]);
 
   const hasDirectContact = Boolean(phone || telegramUrl);
   if (!hasDirectContact && !fallbackHref) return null;
@@ -52,7 +55,7 @@ export function StickyCallBar({
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_hsl(var(--shadow-tint)/0.08)] backdrop-blur-lg transition-transform duration-200 lg:hidden",
+        "fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_hsl(var(--shadow-tint)/0.08)] transition-transform duration-200 lg:hidden",
         visible ? "translate-y-0" : "translate-y-full pointer-events-none"
       )}
       role="region"

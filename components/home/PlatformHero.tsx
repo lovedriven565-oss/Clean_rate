@@ -27,7 +27,7 @@ function PlatformHeroContent({ stats }: { stats: HeroStatsData }) {
           <p className="font-data text-[11px] font-bold uppercase tracking-[0.16em] text-teal">
             ChistoLab · протоколы и клинеры
           </p>
-          <h1 className="mt-4 max-w-xl text-balance font-display text-4xl font-bold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-5xl lg:text-[3.4rem]">
+          <h1 className="mt-4 max-w-xl font-display text-4xl font-bold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-5xl lg:text-[3.4rem]">
             Уберите любое пятно —
             <br />
             <span className="text-teal">сами или с мастером</span>

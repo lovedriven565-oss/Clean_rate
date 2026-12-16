@@ -10,6 +10,8 @@ import {
   getAllCategories,
   getAllCompanies,
   getAllSolutions,
+  getAcquisitionLandingStats,
+  getAcquisitionStats,
   getBrandLeads,
   getCompanyEventStats,
   getDemandSignals,
@@ -43,6 +45,17 @@ const LEAD_ROLE_LABELS: Record<string, string> = {
   other: "Другое",
 };
 
+const ACQUISITION_CHANNEL_LABELS: Record<string, string> = {
+  organic_search: "Поиск",
+  paid_search: "Платный поиск",
+  social: "Соцсети",
+  referral: "Переходы",
+  email: "Email",
+  campaign: "Кампании",
+  direct: "Прямые",
+  internal: "Внутренние",
+};
+
 function formatDate(date?: Date | null): string {
   if (!date) return "—";
   return date.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit" });
@@ -51,7 +64,7 @@ function formatDate(date?: Date | null): string {
 export default async function AdminPage() {
   if (!isAdminAllowed(await headers())) notFound();
 
-  const [brandLeads, partnerLeads, solutions, campaigns, brands, keywords, categories, companies, signals, companyStats, placementStats] =
+  const [brandLeads, partnerLeads, solutions, campaigns, brands, keywords, categories, companies, signals, companyStats, placementStats, acquisitionStats, acquisitionLandingStats] =
     await Promise.all([
       getBrandLeads(),
       getPartnerLeads(),
@@ -64,6 +77,8 @@ export default async function AdminPage() {
       getDemandSignals(DEMAND_WINDOW_DAYS),
       getCompanyEventStats(DEMAND_WINDOW_DAYS),
       getPlacementStats(DEMAND_WINDOW_DAYS),
+      getAcquisitionStats(DEMAND_WINDOW_DAYS),
+      getAcquisitionLandingStats(DEMAND_WINDOW_DAYS),
     ]);
   const brandName = new Map(brands.map((b) => [b.id, b.name]));
   const radar = buildDemandRadar({ keywords, solutions, categories, companies, ...signals });
@@ -316,6 +331,67 @@ export default async function AdminPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="font-display text-lg font-semibold">Источники трафика ({DEMAND_WINDOW_DAYS} дн)</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Zero-PII атрибуция первого захода: только канал, hostname источника и безопасные UTM-ярлыки; полный referrer и query не сохраняются.
+        </p>
+        <div className="mt-3 grid gap-4 lg:grid-cols-2">
+          <div className="overflow-x-auto rounded-panel border border-border">
+            <table className="w-full min-w-[480px] text-left text-sm">
+              <thead className="bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2">Канал</th>
+                  <th className="px-3 py-2">Источник</th>
+                  <th className="px-3 py-2">Medium</th>
+                  <th className="px-3 py-2 text-right">Входы</th>
+                  <th className="px-3 py-2 text-right">Контакты</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {acquisitionStats.length === 0 && (
+                  <tr><td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">Атрибутированных входов пока нет</td></tr>
+                )}
+                {acquisitionStats.map((stat) => (
+                  <tr key={`${stat.channel}-${stat.source}-${stat.medium}`}>
+                    <td className="px-3 py-2">{ACQUISITION_CHANNEL_LABELS[stat.channel] ?? stat.channel}</td>
+                    <td className="px-3 py-2 font-mono text-xs">{stat.source}</td>
+                    <td className="px-3 py-2 font-mono text-xs">{stat.medium}</td>
+                    <td className="px-3 py-2 text-right font-data text-xs tabular-nums">{stat.views}</td>
+                    <td className="px-3 py-2 text-right font-data text-xs font-semibold tabular-nums">{stat.contacts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="overflow-x-auto rounded-panel border border-border">
+            <table className="w-full min-w-[480px] text-left text-sm">
+              <thead className="bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2">Посадочная</th>
+                  <th className="px-3 py-2">Канал</th>
+                  <th className="px-3 py-2 text-right">Входы</th>
+                  <th className="px-3 py-2 text-right">Контакты</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {acquisitionLandingStats.length === 0 && (
+                  <tr><td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">Посадочных страниц с атрибуцией пока нет</td></tr>
+                )}
+                {acquisitionLandingStats.map((stat) => (
+                  <tr key={`${stat.channel}-${stat.landingPath}`}>
+                    <td className="px-3 py-2 font-mono text-xs">{stat.landingPath}</td>
+                    <td className="px-3 py-2">{ACQUISITION_CHANNEL_LABELS[stat.channel] ?? stat.channel}</td>
+                    <td className="px-3 py-2 text-right font-data text-xs tabular-nums">{stat.views}</td>
+                    <td className="px-3 py-2 text-right font-data text-xs font-semibold tabular-nums">{stat.contacts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 

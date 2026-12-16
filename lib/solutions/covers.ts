@@ -25,6 +25,11 @@ const SLUG_COVERS: Record<string, string> = {
   "zhir-na-kuhonnyh-fasadah": "/covers/zhir-na-kuhonnyh-fasadah.jpg",
   "gryaz-na-belyh-krossovkah": "/covers/gryaz-na-belyh-krossovkah.jpg",
   "sledy-reziny-kleya-laminat": "/shelves/renovation.jpg",
+  "zapah-v-stiralnoy-mashine": "/shelves/bathroom.jpg",
+  "zapah-v-holodilnike": "/shelves/kitchen.jpg",
+  "zhir-v-duhovom-shkafu": "/shelves/kitchen.jpg",
+  "zhir-i-zapah-v-mikrovolnovke": "/shelves/kitchen.jpg",
+  "nakip-v-chaynike": "/shelves/kitchen.jpg",
 };
 
 const SURFACE_COVERS: Partial<Record<Solution["surface"], string>> = {
@@ -48,4 +53,9 @@ const TYPE_COVERS: Partial<Record<Solution["problemType"], string>> = {
 /** Обложка решения: сначала точная по slug, затем по поверхности (точнее), затем по типу проблемы. */
 export function solutionCover(s: Pick<Solution, "slug" | "problemType" | "surface">): string {
   return SLUG_COVERS[s.slug] ?? SURFACE_COVERS[s.surface] ?? TYPE_COVERS[s.problemType] ?? "/covers/uborka-ofisa-posle-korporativa.jpg";
+}
+
+/** Webp-производная 640px для LCP/превью; исходный jpg остаётся canonical-архивом. */
+export function solutionCoverWebp(s: Pick<Solution, "slug" | "problemType" | "surface">): string {
+  return solutionCover(s).replace(/\.jpg$/, "-640.webp");
 }

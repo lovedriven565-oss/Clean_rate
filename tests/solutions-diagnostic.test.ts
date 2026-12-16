@@ -113,7 +113,7 @@ describe("diagnostic: surfaces and problems", () => {
 describe("diagnostic: selection", () => {
   it("combination without a protocol yields null solution and no protocols", () => {
     assert.deepEqual(findProtocols(solutions, "facade", "stain"), []);
-    assert.deepEqual(findProtocols(solutions, "kitchen", "odor"), []);
+    assert.deepEqual(findProtocols(solutions, "kitchen", "postrenovation"), []);
     const resolved = resolveSelection([], {});
     assert.equal(resolved.solution, null);
     assert.equal(resolved.surface, null);
@@ -129,7 +129,7 @@ describe("diagnostic: selection", () => {
   });
 
   it("invalid problem for a surface falls back to the first available problem", () => {
-    const resolved = resolveSelection(solutions, { surface: "kitchen", problem: "odor" });
+    const resolved = resolveSelection(solutions, { surface: "kitchen", problem: "postrenovation" });
     assert.equal(resolved.problem, "stain");
     assert.equal(resolved.solution!.surface, "kitchen");
   });

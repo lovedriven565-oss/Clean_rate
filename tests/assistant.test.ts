@@ -101,7 +101,7 @@ describe("assistant consultant", () => {
       keywords,
       safetyMap: emptySafety,
     });
-    assert.equal(fridge.solution?.id, "guide-zapah-i-moika-holodilnika");
+    assert.equal(fridge.solution?.id, "zapah-v-holodilnike");
     assert.match(fridge.text, /дренаж/i);
 
     const oven = await consult({
@@ -111,7 +111,7 @@ describe("assistant consultant", () => {
       keywords,
       safetyMap: emptySafety,
     });
-    assert.equal(oven.solution?.id, "guide-chistka-duhovki-mikrovolnovki");
+    assert.equal(oven.solution?.id, "zhir-v-duhovom-shkafu");
   });
 
   it("honestly reports a gap and offers fallback protocols when nothing matches", async () => {

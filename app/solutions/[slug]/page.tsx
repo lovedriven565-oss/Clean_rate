@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronDown, Hand, ShieldAlert, Sparkles } from "lucide-react";
@@ -19,7 +18,7 @@ import {
   getSolutionBySlug,
   getSolutionSlugs,
 } from "@/lib/db/queries";
-import { solutionCover } from "@/lib/solutions/covers";
+import { solutionCoverWebp } from "@/lib/solutions/covers";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 import {
   AUDIENCE_LABELS,
@@ -30,6 +29,60 @@ import {
   solutionSummary,
 } from "@/lib/solutions/meta";
 import { buildSolutionFaq, buildSolutionJsonLd, serializeJsonLd } from "@/lib/solutions/structured-data";
+import { buildProCompanies } from "@/lib/solutions/diagnostic";
+import { ENABLED_MARKETS } from "@/lib/markets";
+import type { Company } from "@/lib/types";
+import { SOLUTION_METHODOLOGY_URL, SOLUTION_SOURCE_LABELS } from "@/lib/solutions/editorial";
+
+function toProCompany(c: Company): Company {
+  return {
+    id: c.id,
+    slug: c.slug,
+    name: c.name,
+    categories: c.categories,
+    city: c.city,
+    verified: c.verified,
+    promoted: c.promoted,
+    baseRating: c.baseRating,
+    reviewCount: c.reviewCount,
+    ratingSource: c.ratingSource,
+    description: "",
+    tags: [],
+    phone: c.phone,
+    telegramUrl: c.telegramUrl,
+    experienceYears: c.experienceYears,
+  };
+}
+
+/** ProPanel и DIY-эскалации достаточно лидеров каждого открытого рынка; полная база компаний не сериализуется в RSC-пayload дважды. */
+function proCompanyCandidates(companies: Company[], solution: Parameters<typeof buildProCompanies>[1]): Company[] {
+  const byId = new Map<string, Company>();
+  for (const market of ENABLED_MARKETS) {
+    const { sponsor, organic } = buildProCompanies(companies, solution, {
+      cities: market.cities.map((city) => city.name),
+      countryCode: market.countryCode,
+      limit: 5,
+    });
+    for (const company of [sponsor, ...organic]) {
+      if (company) byId.set(company.id, toProCompany(company));
+    }
+  }
+  return [...byId.values()];
+}
+
+
+function toProPanelSolution(solution: Parameters<typeof buildProCompanies>[1]): Parameters<typeof buildProCompanies>[1] {
+  return {
+    ...solution,
+    diySteps: [],
+    warnings: [],
+    searchKeywords: [],
+    recommendedProducts: [],
+    videoUrl: undefined,
+    reviewedBy: undefined,
+    sources: undefined,
+  };
+}
 
 export async function generateStaticParams() {
   const slugs = await getSolutionSlugs();
@@ -66,6 +119,8 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
   const faq = buildSolutionFaq(solution, estimates);
   const url = absoluteUrl(`/solutions/${solution.slug}`);
   const adContext = { solutionSlug: solution.slug, surface: solution.surface, categoryId: solution.relatedCategory ?? undefined };
+  const proCompanies = proCompanyCandidates(companies, solution);
+  const proPanelSolution = toProPanelSolution(solution);
   const jsonLd = buildSolutionJsonLd(solution, url, faq, [
     { name: "Главная", url: absoluteUrl("/") },
     { name: "Решения", url: absoluteUrl("/solutions") },
@@ -107,19 +162,19 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 
               {/* Баннер с обложкой: первое «Не делайте» прямо на фото — предупреждение
                   до прокрутки к чек-листу и на любом экране */}
-              <div className="data-surface relative min-h-[240px] overflow-hidden rounded-panel sm:min-h-[300px] lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:min-h-full">
+              <div className="data-surface relative order-3 min-h-[240px] overflow-hidden rounded-panel sm:min-h-[300px] lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:min-h-full">
                 {/* Тематическая обложка протокола — иллюстрация, не «доказательство результата» */}
-                <Image
-                  src={solutionCover(solution)}
+                {/* eslint-disable-next-line @next/next/no-img-element -- статичный webp обходится без холодного on-demand optimizer и весит ~20КБ вместо исходных 200КБ */}
+                <img
+                  src={solutionCoverWebp(solution)}
                   alt={`${solution.title} — тематическая обложка протокола`}
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 560px, 100vw"
-                  className="object-cover"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full object-cover"
                 />
               </div>
 
-              <div className="min-w-0 lg:col-start-1">
+              <div className="min-w-0 order-2 lg:order-none lg:col-start-1">
                 <ShareButton url={url} title={solution.title} text={`${solution.title}: протокол «два пути»`} />
 
                 {/* Mobile path switcher — сразу под заголовком для мгновенного перехода к ответу */}
@@ -145,13 +200,13 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
         </section>
 
         {/* Two paths */}
-        <section className="container py-10 sm:py-14">
+        <section className="container py-10 sm:py-14 [content-visibility:auto] [contain-intrinsic-size:auto_1600px]">
           <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
             <DiyPanel
               solution={solution}
               brands={brands}
               estimates={estimates}
-              companies={companies}
+              companies={proCompanies}
               dealerSlot={
                 <AdPlacement
                   placement="dealer.local_partner"
@@ -162,7 +217,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
               }
             />
             <div className="lg:sticky lg:top-24">
-              <ProPanel solution={solution} companies={companies} estimates={estimates} />
+              <ProPanel solution={proPanelSolution} companies={proCompanies} estimates={estimates} />
             </div>
           </div>
 
@@ -181,9 +236,30 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
                 ` Актуализировано ${new Date(solution.dateModified).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}`}
             </p>
             {solution.sources && solution.sources.length > 0 && (
-              <p className="mt-1.5">
-                <span className="font-semibold text-foreground">Источники:</span> {solution.sources.join("; ")}.
-              </p>
+              <div className="mt-1.5">
+                <span className="font-semibold text-foreground">Источники:</span>
+                <ul className="mt-1 space-y-1">
+                  {solution.sources.map((source) => {
+                    const label = SOLUTION_SOURCE_LABELS[source] ?? source.replace(/^https?:\/\//, "").split("/")[0];
+                    const isUrl = /^https?:\/\//.test(source);
+                    return (
+                      <li key={source}>
+                        {source === SOLUTION_METHODOLOGY_URL ? (
+                          <Link href="/solutions/methodology" className="text-teal underline-offset-2 hover:underline">
+                            {label}
+                          </Link>
+                        ) : isUrl ? (
+                          <a href={source} target="_blank" rel="noopener noreferrer" className="text-teal underline-offset-2 hover:underline">
+                            {label}
+                          </a>
+                        ) : (
+                          <span>{source}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
           </div>
 
@@ -193,7 +269,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="scroll-mt-32 border-y border-border bg-muted/35 py-14 sm:py-20">
+        <section id="faq" className="scroll-mt-32 border-y border-border bg-muted/35 py-14 sm:py-20 [content-visibility:auto] [contain-intrinsic-size:auto_900px]">
           <div className="container grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
               <span className="text-sm font-semibold text-teal">Частые вопросы</span>

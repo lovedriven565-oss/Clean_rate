@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { formatEstimate, pickEstimate } from "@/lib/solutions/diagnostic";
-import { solutionCover } from "@/lib/solutions/covers";
+import { solutionCoverWebp } from "@/lib/solutions/covers";
 import { howToTitle } from "@/lib/solutions/meta";
 import { pluralize } from "@/lib/format";
 import { scrollBehavior } from "@/lib/utils";
@@ -72,9 +72,11 @@ export function TaskRibbon({ solutions, estimates }: { solutions: Solution[]; es
               <Link href={`/solutions/${solution.slug}`} className="group block">
                 <div className="relative aspect-[3/4] overflow-hidden rounded-panel bg-muted shadow-sm ring-1 ring-inset ring-border">
                   <Image
-                    src={solutionCover(solution)}
+                    src={solutionCoverWebp(solution)}
                     alt={howToTitle(solution)}
                     fill
+                    unoptimized
+                    fetchPriority="low"
                     sizes="(min-width: 1024px) 240px, (min-width: 640px) 216px, 184px"
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />

@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Loader2, Menu, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Menu, Sparkles, X } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { NavSearch } from "@/components/NavSearch";
 import { RegionSelector } from "@/components/RegionSelector";
 import { useRegion } from "@/components/providers/RegionProvider";
-import { SearchSuggestions, useSmartSearch } from "@/components/SmartSearch";
-import { Input } from "@/components/ui/primitives";
 import { isAdVisibleInCountry } from "@/lib/ads/presentation";
 import { cn } from "@/lib/utils";
 import type { CountryCode } from "@/lib/markets";
@@ -20,6 +19,11 @@ import type { EligibleAd } from "@/lib/types";
  * второй этаж — полоса разделов платформы (на десктопе). Консультант доступен
  * и из поиска («Спросить ИИ-консультанта»), и отдельной кнопкой.
  */
+
+// Десктопная строка поиска — отдельный client-chunk; серверная разметка сохраняется,
+// но тяжёлая логика подсказок не входит в основной бандл шапки.
+const LazyHeaderSearch = dynamic(() => import("@/components/HeaderSearch").then((module) => module.HeaderSearch));
+
 const navLinks = [
   { href: "/solutions", label: "Как убрать", match: ["/solutions"] },
   { href: "/#videolab", label: "Видеоразборы", match: [] },
@@ -88,11 +92,11 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
       {/* Первый этаж: логотип, широкий поиск, регион, ИИ-технолог, CTA */}
       <div className="glass border-x-0 border-t-0">
         <div className="container flex h-16 items-center justify-between gap-3">
-          <Link href="/" className="group flex min-w-0 shrink-0 items-center text-foreground" onClick={() => setOpen(false)}>
+          <Link href="/" prefetch={false} className="group flex min-w-0 shrink-0 items-center text-foreground" onClick={() => setOpen(false)}>
             <BrandLogo markClassName="transition-transform group-hover:scale-105" />
           </Link>
 
-          {pathname !== "/" && <HeaderSearch />}
+          {pathname !== "/" && <LazyHeaderSearch />}
 
           <div className="flex items-center gap-2">
             <div className="lg:hidden">
@@ -101,6 +105,7 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
             <RegionSelector className="hidden md:inline-flex" />
             <Link
               href="/assistant"
+              prefetch={false}
               aria-current={pathname === "/assistant" ? "page" : undefined}
               aria-label="ИИ-технолог"
               className="inline-flex h-11 items-center gap-1.5 rounded-control bg-ink px-3.5 text-xs font-semibold text-ink-foreground transition-transform hover:-translate-y-0.5 active:scale-[0.98] sm:px-4"
@@ -110,6 +115,7 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
             </Link>
             <Link
               href="/for-partners"
+              prefetch={false}
               aria-current={pathname === "/for-partners" ? "page" : undefined}
               className="hidden h-11 items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-teal xl:inline-flex"
             >
@@ -143,6 +149,7 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 tabIndex={compact ? -1 : undefined}
                 onPointerEnter={() => setHovered(link.href)}
@@ -181,6 +188,7 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
                 <Link
                   key={link.href}
                   href={link.href}
+                  prefetch={false}
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
@@ -194,6 +202,7 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
             })}
             <Link
               href="/for-partners"
+              prefetch={false}
               onClick={() => setOpen(false)}
               className="mt-3 inline-flex h-13 items-center justify-center gap-2 rounded-control bg-lime px-4 text-base font-semibold text-ink"
             >
@@ -204,58 +213,5 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
         </nav>
       )}
     </header>
-  );
-}
-
-/**
- * Широкая строка поиска в шапке (десктоп ≥lg): та же логика и подсказки, что у
- * SmartSearch на главной, но без чипов — инпут + кнопка «Найти».
- */
-function HeaderSearch() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const search = useSmartSearch();
-  const { query, loading, open, setOpen, handleQueryChange, handleSubmit, handleKeyDown } = search;
-
-  useEffect(() => {
-    function onClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, [setOpen]);
-
-  return (
-    <div ref={containerRef} className="relative mx-4 hidden min-w-0 max-w-xl flex-1 lg:block">
-      <form onSubmit={handleSubmit} role="search" className="flex w-full items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            ref={inputRef}
-            value={query}
-            onChange={(event) => handleQueryChange(event.target.value)}
-            onFocus={() => query.trim() && setOpen(true)}
-            onKeyDown={handleKeyDown}
-            type="search"
-            aria-label="Поиск по платформе"
-            placeholder="Вино на диване, обезжириватель, клинер…"
-            className="h-11 rounded-control pl-10 pr-4"
-          />
-          {loading && (
-            <Loader2 className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden />
-          )}
-        </div>
-        <button
-          type="submit"
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-control bg-ink px-5 text-sm font-semibold text-ink-foreground transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
-        >
-          Найти
-        </button>
-      </form>
-
-      {open && query.trim() && <SearchSuggestions search={search} className="shadow-xl" />}
-    </div>
   );
 }

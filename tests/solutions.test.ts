@@ -51,6 +51,19 @@ const STAGE6_PROTOCOLS: {
   { slug: "mel-flomaster-na-oboyah", surface: "wall", problemType: "stain", sampleKeyword: "мел на обоях" },
 ];
 
+const STAGE7_PROTOCOLS: {
+  slug: string;
+  surface: SolutionSurface;
+  problemType: SolutionProblemType;
+  sampleKeyword: string;
+}[] = [
+  { slug: "zapah-v-stiralnoy-mashine", surface: "other", problemType: "odor", sampleKeyword: "запах в стиральной машине" },
+  { slug: "zapah-v-holodilnike", surface: "kitchen", problemType: "odor", sampleKeyword: "запах в холодильнике" },
+  { slug: "zhir-v-duhovom-shkafu", surface: "kitchen", problemType: "stain", sampleKeyword: "как отмыть духовку от жира" },
+  { slug: "zhir-i-zapah-v-mikrovolnovke", surface: "kitchen", problemType: "stain", sampleKeyword: "как отмыть микроволновку" },
+  { slug: "nakip-v-chaynike", surface: "kitchen", problemType: "scale", sampleKeyword: "как убрать накипь в чайнике" },
+];
+
 describe("howToTitle", () => {
   it("turns a noun phrase into a search-style «Как убрать …» question", () => {
     assert.equal(
@@ -66,9 +79,9 @@ describe("howToTitle", () => {
 });
 
 describe("solutions graph and data layer", () => {
-  it("loads 26 published solutions with complete protocol data", async () => {
+  it("loads 31 published solutions with complete protocol data", async () => {
     const solutions = await getAllSolutions();
-    assert.equal(solutions.length, 26);
+    assert.equal(solutions.length, 31);
 
     for (const sol of solutions) {
       assert.ok(sol.id, "solution must have an id");
@@ -173,6 +186,28 @@ describe("solutions graph and data layer", () => {
     }
   });
 
+  it("includes stage-7 appliance protocols with practical household steps, BY/RU/KZ estimates and intent routing", async () => {
+    const keywords = await getIntentKeywords();
+
+    for (const expected of STAGE7_PROTOCOLS) {
+      const solution = await getSolutionBySlug(expected.slug);
+      assert.ok(solution, `missing protocol ${expected.slug}`);
+      assert.equal(solution.surface, expected.surface);
+      assert.equal(solution.problemType, expected.problemType);
+      assert.ok(solution.diySteps.length >= 4, `${expected.slug} must have detailed household steps`);
+      assert.ok(solution.warnings.length >= 3, `${expected.slug} must warn about unsafe cleaning`);
+      assert.ok(solution.diyCostNote, `${expected.slug} must have household cost fallback`);
+
+      const estimates = await getPriceEstimates({ solutionId: expected.slug });
+      const countries = estimates.map((e) => e.countryCode).sort();
+      assert.deepEqual(countries, ["BY", "KZ", "RU"], `${expected.slug} must have BY, RU, KZ estimates`);
+
+      const classified = classifyIntent(expected.sampleKeyword, keywords);
+      assert.equal(classified.target?.kind, "solution");
+      assert.equal(classified.target?.slug, expected.slug);
+    }
+  });
+
   it("includes the sneaker protocol with video, household fallback and BY/RU/KZ estimates", async () => {
     const solution = await getSolutionBySlug("gryaz-na-belyh-krossovkah");
     assert.ok(solution);
@@ -196,7 +231,7 @@ describe("solutions graph and data layer", () => {
 
   it("returns unique solution slugs for SSG generateStaticParams", async () => {
     const slugs = await getSolutionSlugs();
-    assert.equal(slugs.length, 26);
+    assert.equal(slugs.length, 31);
     assert.ok(slugs.includes("vino-na-divane"));
     assert.ok(slugs.includes("poslestroy-zatirka-plitka"));
     assert.ok(slugs.includes("gryaz-na-belyh-krossovkah"));

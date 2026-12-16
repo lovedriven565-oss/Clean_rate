@@ -37,6 +37,11 @@ const METADATA_ALLOWLIST = new Set([
   "step",
   "variant",
   "role",
+  "acquisitionChannel",
+  "acquisitionSource",
+  "acquisitionMedium",
+  "acquisitionCampaign",
+  "landingPath",
 ]);
 
 export type AnalyticsMetadata = Record<string, string | number | boolean>;
@@ -70,6 +75,20 @@ export function sanitizeMetadata(raw?: Record<string, unknown>): AnalyticsMetada
     else if (typeof value === "number" && Number.isFinite(value)) clean[key] = value;
     else if (typeof value === "boolean") clean[key] = value;
   }
+
+  for (const key of ["acquisitionChannel", "acquisitionSource", "acquisitionMedium", "acquisitionCampaign"] as const) {
+    const value = clean[key];
+    if (typeof value !== "string") continue;
+    const normalized = value.toLowerCase().replace(/[^a-z0-9а-яё._-]/gi, "").slice(0, 80);
+    if (normalized) clean[key] = normalized;
+    else delete clean[key];
+  }
+  if (typeof clean.landingPath === "string") {
+    const landingPath = sanitizePath(clean.landingPath);
+    if (landingPath) clean.landingPath = landingPath;
+    else delete clean.landingPath;
+  }
+
   return Object.keys(clean).length > 0 ? clean : undefined;
 }
 

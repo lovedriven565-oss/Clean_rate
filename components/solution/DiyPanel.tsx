@@ -6,10 +6,42 @@ import type { Brand, Company, PriceEstimate, Solution } from "@/lib/types";
 import { SURFACE_LABELS } from "@/lib/solutions/meta";
 import { cn } from "@/lib/utils";
 import { DiyChecklist } from "./DiyChecklist";
-import { DiyEscalation } from "./DiyEscalation";
-import { RescueCalculator } from "./RescueCalculator";
-import { SolutionVideo } from "./SolutionVideo";
+import { DeferredDiyEscalation, DeferredRescueCalculator, DeferredSolutionVideo } from "./DeferredActionIslands";
 import { WarningList } from "./WarningList";
+
+
+function stepPlaceholders(total: number, shown: number) {
+  return Array.from({ length: Math.max(0, total - shown) }, (_, index) => ({ order: shown + index + 1, instruction: "" }));
+}
+
+/** Калькулятору и эскалации не нужны шаги/источники: уменьшаем дублирование протокола в RSC-пayload каждого островка. */
+function toActionSolution(solution: Solution): Solution {
+  return {
+    ...solution,
+    diySteps: [],
+    warnings: [],
+    searchKeywords: [],
+    recommendedProducts: [],
+    videoUrl: undefined,
+    reviewedBy: undefined,
+    sources: undefined,
+  };
+}
+
+/** Для готового mp4 плееру нужны только первые 3 шага краткого гайда; полный сторис-плеер сохраняет полный протокол. */
+function toVideoSolution(solution: Solution): Solution {
+  if (!solution.videoUrl) return solution;
+  const shown = Math.min(3, solution.diySteps.length);
+  return {
+    ...solution,
+    diySteps: [...solution.diySteps.slice(0, shown), ...stepPlaceholders(solution.diySteps.length, shown)],
+    warnings: solution.warnings.slice(0, 1),
+    searchKeywords: [],
+    recommendedProducts: [],
+    reviewedBy: undefined,
+    sources: undefined,
+  };
+}
 
 export function DiyPanel({
   solution,
@@ -30,6 +62,8 @@ export function DiyPanel({
   const alternatives = products.filter((p) => p.role === "alternative");
   const brandBySlugOrId = (id?: string) => brands.find((b) => b.id === id || b.slug === id);
   const surfaceTarget = solution.material ?? SURFACE_LABELS[solution.surface].toLowerCase();
+  const actionSolution = toActionSolution(solution);
+  const videoSolution = toVideoSolution(solution);
 
   return (
     <section
@@ -59,17 +93,17 @@ export function DiyPanel({
       <WarningList warnings={solution.warnings} className="mt-6" />
 
       {/* Видео-иллюстрация и краткий разбор рядом с запретами — до калькулятора и текстового чек-листа */}
-      <SolutionVideo solution={solution} brands={brands} />
+      <DeferredSolutionVideo solution={videoSolution} brands={videoSolution.videoUrl ? [] : brands} />
 
       {/* Интерактивный калькулятор: Спасти самому или вызвать мастера за 10 секунд */}
-      <RescueCalculator solution={solution} estimates={estimates} companies={companies} />
+      <DeferredRescueCalculator solution={actionSolution} estimates={estimates} companies={companies} />
 
       <div id="diy-steps" className="scroll-mt-32">
         <DiyChecklist slug={solution.slug} steps={solution.diySteps} />
       </div>
 
       {/* Мостик к мастеру сразу после шагов: момент, когда читатель решает, справится ли сам */}
-      <DiyEscalation solution={solution} estimates={estimates} companies={companies} />
+      <DeferredDiyEscalation solution={actionSolution} estimates={estimates} companies={companies} />
 
       {solution.diyCostNote && (
         <p className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground sm:hidden">

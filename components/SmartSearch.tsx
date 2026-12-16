@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Briefcase, Home, Loader2, Search, Sparkles, Wrench } from "lucide-react";
-import { AdCreative } from "@/components/ads/AdCreative";
 import { Input } from "@/components/ui/primitives";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { cn } from "@/lib/utils";
@@ -79,6 +79,9 @@ export const TRIAGE_CHIPS: { value: AssistantTiming; label: string; defaultQuery
 ];
 
 const DEBOUNCE_MS = 200;
+
+// Рекламный креатив нужен только после ответа поискового API; не входит в первоначальный бандл поиска.
+const LazyAdCreative = dynamic(() => import("@/components/ads/AdCreative").then((module) => module.AdCreative), { ssr: false });
 
 export function routeForIntent(intent: SearchIntent, query: string): string {
   if (intent === "b2b") return `/rating?q=${encodeURIComponent(query)}&intent=b2b`;
@@ -501,7 +504,7 @@ export function SearchSuggestions({ search, ask, className }: { search: ReturnTy
 
       {result?.sponsoredAd && (
         <div className="mt-1 px-1 pb-1">
-          <AdCreative ad={result.sponsoredAd} />
+          <LazyAdCreative ad={result.sponsoredAd} />
         </div>
       )}
 

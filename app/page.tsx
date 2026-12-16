@@ -46,6 +46,41 @@ function toCardSolution(s: Solution): Solution {
   };
 }
 
+function stepPlaceholders(total: number, shown = 0) {
+  return Array.from({ length: Math.max(0, total - shown) }, (_, index) => ({
+    order: shown + index + 1,
+    instruction: "",
+  }));
+}
+
+/** Для «Спасателя пятен» нужны только первые 3 шага и первый запрет; остальное заменяем пустыми маркерами, сохраняя счётчик. */
+function toRescueSolution(s: Solution): Solution {
+  const firstSteps = s.diySteps.slice(0, 3);
+  return {
+    ...toCardSolution(s),
+    diySteps: [...firstSteps, ...stepPlaceholders(s.diySteps.length, firstSteps.length)],
+    warnings: s.warnings.slice(0, 1),
+  };
+}
+
+/** Видеолента показывает максимум 6 карточек; модалке нужны шаги, но не поисковые слова и длинные редакционные поля. */
+function toVideoLabSolution(s: Solution): Solution {
+  return {
+    ...toCardSolution(s),
+    diySteps: s.diySteps,
+    warnings: s.warnings.slice(0, 1),
+  };
+}
+
+/** Нижней ленте нужны только карточка, slug и количество шагов; тексты шагов заменяем пустыми маркерами. */
+function toRibbonSolution(s: Solution): Solution {
+  return {
+    ...toCardSolution(s),
+    diySteps: stepPlaceholders(s.diySteps.length),
+    warnings: [],
+  };
+}
+
 function toCardCompany(c: Company): Company {
   return {
     id: c.id,
@@ -99,7 +134,14 @@ export default async function Home() {
   const published = solutions.filter((s) => s.status === "published");
   const shelf = buildShelfProducts(seedAffiliateProducts, seedProducts, seedSolutionProducts, brands);
   // Компактные проекции — для секций, которым не нужны полные протоколы/профили.
-  const cardSolutions = published.map(toCardSolution);
+  // Важно не сериализовать одну и ту же базу в каждый клиентский островок: RSC-payload
+  // дублируется в HTML и напрямую влияет на TBT мобильной главной.
+  const rescueSolutions = published.map(toRescueSolution);
+  const videoLabSolutions = [
+    ...published.filter((solution) => solution.videoUrl),
+    ...published.filter((solution) => !solution.videoUrl),
+  ].slice(0, 6).map(toVideoLabSolution);
+  const ribbonSolutions = published.slice(0, 8).map(toRibbonSolution);
   const cardCompanies = companies.map(toCardCompany);
 
   // Урезанные DTO для hero: только числа — вся интерактивность на клиенте.
@@ -158,10 +200,10 @@ export default async function Home() {
           <PlatformHero stats={stats} />
 
           {/* Разборы протоколов 9:16 — сразу после hero, чтобы короткое видео было видно без длинного скролла */}
-          <VideoLabSection solutions={cardSolutions} products={shelf} />
+          <VideoLabSection solutions={videoLabSolutions} products={shelf} />
 
           {/* Спасатель пятен: диагностика проблема → поверхность → протокол */}
-          <StainRescue solutions={cardSolutions} products={shelf} estimates={estimates} />
+          <StainRescue solutions={rescueSolutions} products={shelf} estimates={estimates} />
 
           {/* Клинеры города по видам работ: цены, спонсор + органика */}
           <CleanersByServiceSection companies={cardCompanies} estimates={estimates} />
@@ -172,7 +214,7 @@ export default async function Home() {
           </div>
 
           {/* Лента всех протоколов — каталог и SEO-вес внизу страницы */}
-          <TaskRibbon solutions={cardSolutions} estimates={estimates} />
+          <TaskRibbon solutions={ribbonSolutions} estimates={estimates} />
 
           <div className="container space-y-16 py-14 sm:space-y-20 sm:py-20">
             {/* Строка доверия */}
