@@ -26,6 +26,7 @@ import {
   SEVERITY_LABELS,
   SURFACE_LABELS,
   relatedSolutions,
+  solutionMetaTitle,
   solutionSummary,
 } from "@/lib/solutions/meta";
 import { buildSolutionFaq, buildSolutionJsonLd, serializeJsonLd } from "@/lib/solutions/structured-data";
@@ -93,7 +94,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const solution = await getSolutionBySlug(slug);
   if (!solution) return {};
-  const title = `${solution.title}: убрать самому или вызвать мастера`;
+  const title = solutionMetaTitle(solution);
   const description = `${solutionSummary(solution, 120)} Пошаговый протокол, чего нельзя делать, и смета мастера в вашем городе.`;
   return {
     title,

@@ -21,6 +21,8 @@ export const SAMSUNG_FRIDGE_CARE_URL = "https://www.samsung.com/sa_en/support/ho
 export const BOSCH_OVEN_CARE_URL = "https://www.bosch-home.com/us/owner-support/get-support/support-selfhelp-ovens-cleaning-cleaning-your-oven-with-vinegar";
 export const SAMSUNG_MICROWAVE_CARE_URL = "https://www.samsung.com/us/support/answer/ANS10004814/";
 export const DELONGHI_KETTLE_CARE_URL = "https://www.delonghi.com/en-gb/faqs/How-do-I-descale-my-kettle/a/17333";
+export const CANADA_GOOSE_CARE_URL = "https://www.canadagoose.com/en-ca/pages/product-care";
+export const EPA_HUMIDIFIER_URL = "https://www.epa.gov/indoor-air-quality-iaq/use-and-care-home-humidifiers";
 
 /**
  * Базовые проверяемые источники. Это не доказательство результата на каждом
@@ -66,6 +68,12 @@ export function getSolutionDefaultSources(context: EditorialContext): string[] {
   if (slug === "nakip-v-chaynike") {
     return uniqueSources([SOLUTION_METHODOLOGY_URL, DELONGHI_KETTLE_CARE_URL]);
   }
+  if (slug.startsWith("sol-na-") || slug === "razvody-na-puhovike-posle-stirki") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, CANADA_GOOSE_CARE_URL]);
+  }
+  if (slug.includes("uvlazhnitel")) {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, EPA_HUMIDIFIER_URL]);
+  }
   if (slug.includes("plesen") || slug.includes("syrosti")) {
     return uniqueSources([SOLUTION_METHODOLOGY_URL, EPA_MOLD_URL, CDC_BLEACH_URL]);
   }
@@ -106,6 +114,8 @@ export const SOLUTION_SOURCE_LABELS: Record<string, string> = {
   [BOSCH_OVEN_CARE_URL]: "Bosch: очистка духовки тёплым мыльным раствором и правила self-clean",
   [SAMSUNG_MICROWAVE_CARE_URL]: "Samsung: паровая очистка микроволновки водой с лимоном",
   [DELONGHI_KETTLE_CARE_URL]: "De’Longhi: регулярная декальцинация чайника уксусным раствором",
+  [CANADA_GOOSE_CARE_URL]: "Canada Goose: уход за обувью, кожей, замшей и пуховыми изделиями",
+  [EPA_HUMIDIFIER_URL]: "EPA: ежедневная смена воды, очистка увлажнителя и вода с низкой минерализацией",
 };
 
 /**

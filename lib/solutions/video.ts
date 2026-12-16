@@ -88,6 +88,19 @@ export function parseVideoSource(raw: string | null | undefined): VideoSource | 
   return null;
 }
 
+/** Медиа нашего домена отдаём относительным путём: локальная проверка и прод используют один и тот же Worker route. */
+export function sameSiteMediaPath(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if ((parsed.hostname === "chistolab.pro" || parsed.hostname === "www.chistolab.pro") && parsed.pathname.startsWith("/media/")) {
+      return parsed.pathname;
+    }
+  } catch {
+    // Невалидный URL отдаём как есть: браузер просто не сможет его загрузить.
+  }
+  return url;
+}
+
 /** Вертикальность файлового ролика определяем по имени: 9x16 / 9:16 / vertical / portrait. */
 function isVerticalFile(pathname: string): boolean {
   return /9x16|9:16|vertical|portrait/i.test(pathname);

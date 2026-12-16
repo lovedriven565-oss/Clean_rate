@@ -1,6 +1,6 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Play } from "lucide-react";
 import { HeroStats, type HeroStatsData } from "@/components/home/HeroStats";
-import { HeroAnswerSlot, HeroAnswerStatus, HeroAssistantProvider, HeroPhotoAssist } from "@/components/home/HeroAssistant";
+import { HeroAnswerSlot, HeroAnswerStatus, HeroAssistantProvider, HeroMobileAnswerSlot, HeroPhotoAssist } from "@/components/home/HeroAssistant";
 import { HeroSearch } from "@/components/home/HeroSearch";
 import { HeroProtocolVideo } from "@/components/home/HeroProtocolVideo";
 
@@ -28,7 +28,7 @@ function PlatformHeroContent({ stats }: { stats: HeroStatsData }) {
             ChistoLab · протоколы и клинеры
           </p>
           <h1 className="mt-4 max-w-xl font-display text-4xl font-bold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-5xl lg:text-[3.4rem]">
-            Уберите любое пятно —
+            Уберите любое пятно —{" "}
             <br />
             <span className="text-teal">сами или с мастером</span>
           </h1>
@@ -41,19 +41,21 @@ function PlatformHeroContent({ stats }: { stats: HeroStatsData }) {
           <div className="mt-7">
             <HeroSearch />
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              Примеры: «вино на диване», «жир на вытяжке», «белые кроссовки» — ответ появится сразу на этой странице.
+              Примеры: «вино на диване», «соль на ботинках», «белые кроссовки» — ответ появится сразу на этой странице.
             </p>
             <div className="mt-4">
               <HeroPhotoAssist />
             </div>
           </div>
 
+          <HeroMobileAnswerSlot />
+
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <a
               href="#rescue"
               className="inline-flex min-h-12 items-center gap-2 rounded-control bg-lime px-6 text-sm font-semibold text-ink transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
             >
-              Убрать самому
+              Сделать самому
               <ArrowUpRight className="size-4" aria-hidden />
             </a>
             <a
@@ -64,6 +66,8 @@ function PlatformHeroContent({ stats }: { stats: HeroStatsData }) {
               <ArrowUpRight className="size-4" aria-hidden />
             </a>
           </div>
+
+          <HeroMobileVideoStrip />
         </div>
 
         <HeroAnswerSlot>
@@ -73,5 +77,68 @@ function PlatformHeroContent({ stats }: { stats: HeroStatsData }) {
 
       <HeroStats stats={stats} />
     </section>
+  );
+}
+
+const MOBILE_VIDEO_CARDS = [
+  {
+    href: "/solutions/nalet-chernaya-santehnika",
+    poster: "/video-posters/nalet-chernaya-santehnika.webp",
+    label: "Налёт на смесителе",
+  },
+  {
+    href: "/solutions/gryaz-na-belyh-krossovkah",
+    poster: "/video-posters/gryaz-na-belyh-krossovkah.webp",
+    label: "Белые кроссовки",
+  },
+  {
+    href: "/solutions/vino-na-divane",
+    poster: "/video-posters/vino-na-divane.webp",
+    label: "Вино на диване",
+  },
+];
+
+/** Мобильная доказательная витрина: короткие разборы видны без desktop-only hero-видео. */
+function HeroMobileVideoStrip() {
+  return (
+    <div className="mt-6 lg:hidden">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="font-data text-[11px] font-bold uppercase tracking-[0.14em] text-teal">Смотреть и повторить</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">Короткие иллюстрации — точные шаги внутри протокола.</p>
+        </div>
+        <a href="#videolab" className="shrink-0 text-xs font-semibold text-teal">
+          Все
+        </a>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {MOBILE_VIDEO_CARDS.map((card) => (
+          <a
+            key={card.href}
+            href={card.href}
+            className="group relative block overflow-hidden rounded-[18px] border border-border bg-ink"
+            aria-label={`Открыть видеоразбор: ${card.label}`}
+          >
+            <span className="relative block aspect-[4/5]">
+              {/* eslint-disable-next-line @next/next/no-img-element -- локальный заранее сжатый webp-постер, не нагружаем LCP image optimizer */}
+              <img
+                src={card.poster}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
+              />
+              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/75 via-transparent to-transparent" />
+              <span aria-hidden className="absolute left-1/2 top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-lg">
+                <Play className="ml-0.5 size-3.5 fill-current" />
+              </span>
+              <span className="absolute inset-x-2 bottom-2 line-clamp-2 text-[11px] font-bold leading-tight text-white">
+                {card.label}
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </div>
   );
 }

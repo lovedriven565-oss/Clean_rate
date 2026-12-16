@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Hand, Sparkles } from "lucide-react";
 import type { Solution } from "@/lib/types";
+import { solutionCoverWebp } from "@/lib/solutions/covers";
 import { AUDIENCE_LABELS, PROBLEM_TYPE_LABELS, SEVERITY_LABELS, SURFACE_LABELS, solutionSummary } from "@/lib/solutions/meta";
 import { pluralize } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -14,6 +16,23 @@ export function SolutionCard({ solution, className }: { solution: Solution; clas
         className
       )}
     >
+      <div className="relative -mx-5 -mt-5 mb-4 aspect-[16/9] overflow-hidden rounded-t-[0.75rem] bg-muted sm:-mx-6 sm:-mt-6">
+        <Image
+          src={solutionCoverWebp(solution)}
+          alt=""
+          fill
+          unoptimized
+          loading="lazy"
+          decoding="async"
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+        />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/35 via-transparent to-transparent" />
+        <span className="absolute bottom-2.5 left-2.5 rounded-full bg-ink/70 px-2.5 py-1 font-data text-[10px] font-bold text-white backdrop-blur">
+          {pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])}
+        </span>
+      </div>
+
       <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
         <span className="rounded-full bg-teal/10 px-2.5 py-1 text-teal">{PROBLEM_TYPE_LABELS[solution.problemType]}</span>
         <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">{SURFACE_LABELS[solution.surface]}</span>

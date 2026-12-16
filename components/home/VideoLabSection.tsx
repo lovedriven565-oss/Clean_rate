@@ -9,6 +9,7 @@ import { useRegion } from "@/components/providers/RegionProvider";
 import { pluralize } from "@/lib/format";
 import type { ShelfProduct } from "@/lib/products/zone-shelf";
 import { solutionCoverWebp } from "@/lib/solutions/covers";
+import { solutionVideoPoster } from "@/lib/solutions/video-posters";
 import { howToTitle } from "@/lib/solutions/meta";
 import type { Solution } from "@/lib/types";
 
@@ -68,7 +69,7 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
               >
                 <span className="relative block aspect-[9/16] w-full bg-ink">
                   <Image
-                    src={solutionCoverWebp(solution)}
+                    src={(solution.videoUrl ? solutionVideoPoster(solution.slug) : undefined) ?? solutionCoverWebp(solution)}
                     alt={howToTitle(solution)}
                     fill
                     unoptimized

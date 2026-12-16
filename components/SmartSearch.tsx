@@ -309,17 +309,19 @@ export function SmartSearch({ bare = false, ask, setQuery: setQueryExternal }: {
           onKeyDown={handleKeyDown}
           type="search"
           aria-label="Умный поиск и ИИ-технолог по платформе"
-          placeholder="Например: вино на диване"
+          placeholder="Вино на диване"
           className="h-11 min-w-0 flex-1 border-transparent bg-transparent px-0 text-[15px] shadow-none focus:border-transparent"
         />
         {loading && <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />}
         {!query && <Kbd className="hidden md:inline-flex">/</Kbd>}
         <button
           type="submit"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand px-5 text-sm font-semibold text-brand-foreground transition-transform active:scale-[0.98]"
+          aria-label={ask ? "Спросить ИИ-технолога" : "Найти"}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand px-3.5 text-sm font-semibold text-brand-foreground transition-transform active:scale-[0.98] sm:px-5"
         >
-          {ask ? "Спросить ИИ" : "Найти"}
-          <ArrowRight className="size-4" aria-hidden />
+          <span className="sm:hidden">{ask ? "Спросить" : "Найти"}</span>
+          <span className="hidden sm:inline">{ask ? "Спросить ИИ" : "Найти"}</span>
+          <ArrowRight className="hidden size-4 sm:block" aria-hidden />
         </button>
       </form>
 

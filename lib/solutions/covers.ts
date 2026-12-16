@@ -41,6 +41,7 @@ const SURFACE_COVERS: Partial<Record<Solution["surface"], string>> = {
   carpet: "/shelves/odors.jpg",
   floor: "/covers/poslestroy-zatirka-plitka.jpg",
   wall: "/shelves/renovation.jpg",
+  other: "/shelves/stains.jpg",
 };
 
 const TYPE_COVERS: Partial<Record<Solution["problemType"], string>> = {

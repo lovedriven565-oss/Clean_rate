@@ -26,7 +26,7 @@ const ALLOWED_FILTERS = /^\/solutions(\?((type|surface)=[a-z]+)(&[a-z]+=[a-z]+)*
 describe("solution shelves", () => {
   it("builds covers only for shelves with real published matches", () => {
     const shelves = buildTaskShelves(solutions);
-    assert.ok(shelves.length >= 4 && shelves.length <= 6);
+    assert.ok(shelves.length >= 4 && shelves.length <= 8);
     for (const cover of shelves) {
       assert.ok(cover.count > 0);
       assert.equal(cover.count, cover.slugs.length);

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Snowflake } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { HomeMotion, Reveal } from "@/components/home/Reveal";
@@ -201,6 +201,30 @@ export default async function Home() {
 
           {/* Разборы протоколов 9:16 — сразу после hero, чтобы короткое видео было видно без длинного скролла */}
           <VideoLabSection solutions={videoLabSolutions} products={shelf} />
+
+          {/* Сезонная навигация по реальным зимним запросам: компактная полоса, не отдельная рекламная простыня. */}
+          <section aria-label="Зимние задачи" className="container pb-4">
+            <div className="data-surface flex flex-col gap-4 rounded-panel p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal/10 text-teal">
+                  <Snowflake className="size-5" aria-hidden />
+                </span>
+                <div>
+                  <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-foreground">Зимние задачи уже в базе</h2>
+                  <p className="mt-1 text-sm leading-5 text-muted-foreground">Соль на обуви, конденсат, увлажнитель, пуховик и праздничные пятна.</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/solutions/sol-na-kozhanoy-obuvi" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Соль на обуви</Link>
+                <Link href="/solutions/kondensat-plesen-na-otkosah-okna" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Плесень у окна</Link>
+                <Link href="/solutions/nakip-v-uvlazhnitele-vozduha" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Увлажнитель</Link>
+                <Link href="/zima" className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-ink-foreground">
+                  Все зимние протоколы
+                  <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
+              </div>
+            </div>
+          </section>
 
           {/* Спасатель пятен: диагностика проблема → поверхность → протокол */}
           <StainRescue solutions={rescueSolutions} products={shelf} estimates={estimates} />

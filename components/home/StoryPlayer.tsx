@@ -17,8 +17,9 @@ import { trackEvent } from "@/lib/analytics";
 import { formatMarketCurrency } from "@/lib/format";
 import { displayPrice, isBrandSiteLink, type ShelfProduct } from "@/lib/products/zone-shelf";
 import { solutionCoverWebp } from "@/lib/solutions/covers";
+import { solutionVideoPoster } from "@/lib/solutions/video-posters";
 import { howToTitle } from "@/lib/solutions/meta";
-import { parseVideoSource } from "@/lib/solutions/video";
+import { parseVideoSource, sameSiteMediaPath } from "@/lib/solutions/video";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { cn } from "@/lib/utils";
 import type { CurrencyCode } from "@/lib/markets";
@@ -178,8 +179,8 @@ function StoryBody({
             />
           ) : (
             <video
-              src={videoSource.url}
-              poster={solutionCoverWebp(solution)}
+              src={sameSiteMediaPath(videoSource.url)}
+              poster={solutionVideoPoster(solution.slug) ?? solutionCoverWebp(solution)}
               controls
               autoPlay={!reduce}
               muted

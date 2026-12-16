@@ -89,8 +89,23 @@ export function DiyPanel({
         )}
       </header>
 
-      {/* «Не делайте» первым: предупреждения важнее самих шагов протокола */}
-      <WarningList warnings={solution.warnings} className="mt-6" />
+      {solution.diySteps[0] && (
+        <div className="mt-6 rounded-control border border-lime/40 bg-lime/12 p-4">
+          <p className="font-data text-[11px] font-bold uppercase tracking-[0.14em] text-ink/70">
+            Первое действие сейчас
+          </p>
+          <p className="mt-2 text-sm font-semibold leading-6 text-foreground">
+            {solution.diySteps[0].instruction}
+          </p>
+          {solution.diySteps[0].tip && (
+            <p className="mt-1.5 text-xs leading-5 text-ink/65">{solution.diySteps[0].tip}</p>
+          )}
+        </div>
+      )}
+
+      {/* «Не делайте» сразу после первого действия: пользователь в стрессе сначала понимает,
+          что сделать, а затем — как не усугубить повреждение. */}
+      <WarningList warnings={solution.warnings} className="mt-4" />
 
       {/* Видео-иллюстрация и краткий разбор рядом с запретами — до калькулятора и текстового чек-листа */}
       <DeferredSolutionVideo solution={videoSolution} brands={videoSolution.videoUrl ? [] : brands} />
