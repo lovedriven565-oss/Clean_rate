@@ -11,6 +11,7 @@ import { classifyIntent } from "../lib/search/intent-router.js";
 import { buildSolutionFaq, buildSolutionJsonLd } from "../lib/solutions/structured-data.js";
 import { howToTitle, solutionMetaTitle } from "../lib/solutions/meta.js";
 import { NEW_YEAR_SOLUTION_SLUGS } from "../lib/solutions/new-year.js";
+import { PRE_NEW_YEAR_SOLUTION_SLUGS } from "../lib/solutions/pre-new-year.js";
 import { WINTER_SOLUTION_SLUGS } from "../lib/solutions/winter.js";
 import type { SolutionProblemType, SolutionSurface } from "../lib/types.js";
 
@@ -101,6 +102,20 @@ const STAGE9_NEW_YEAR_PROTOCOLS: {
   { slug: "mol-v-shkafu", surface: "other", problemType: "general", sampleKeyword: "моль в шкафу" },
 ];
 
+const STAGE10_HOLIDAY_DEMAND_PROTOCOLS: {
+  slug: string;
+  surface: SolutionSurface;
+  problemType: SolutionProblemType;
+  sampleKeyword: string;
+}[] = [
+  { slug: "shampanskoe-na-kovre", surface: "carpet", problemType: "stain", sampleKeyword: "шампанское на ковре" },
+  { slug: "mandarin-na-odezhde", surface: "other", problemType: "stain", sampleKeyword: "пятна от мандаринов на одежде" },
+  { slug: "zhir-na-skateri", surface: "other", problemType: "stain", sampleKeyword: "жир на скатерти после праздника" },
+  { slug: "igolki-elki-v-kovre", surface: "carpet", problemType: "general", sampleKeyword: "иголки елки в ковре" },
+  { slug: "hrustalnaya-lyustra", surface: "other", problemType: "general", sampleKeyword: "как почистить хрустальную люстру" },
+  { slug: "plesen-na-balkone-zimoy", surface: "wall", problemType: "general", sampleKeyword: "плесень на балконе зимой" },
+];
+
 describe("howToTitle", () => {
   it("turns a noun phrase into a search-style «Как убрать …» question", () => {
     assert.equal(
@@ -129,9 +144,9 @@ describe("solutionMetaTitle", () => {
 });
 
 describe("solutions graph and data layer", () => {
-  it("loads 49 published solutions with complete protocol data", async () => {
+  it("loads 55 published solutions with complete protocol data", async () => {
     const solutions = await getAllSolutions();
-    assert.equal(solutions.length, 49);
+    assert.equal(solutions.length, 55);
 
     for (const sol of solutions) {
       assert.ok(sol.id, "solution must have an id");
@@ -296,7 +311,7 @@ describe("solutions graph and data layer", () => {
   it("includes new-year demand protocols with safe steps, intent routing and BY/RU/KZ estimates", async () => {
     const keywords = await getIntentKeywords();
 
-    for (const expected of STAGE9_NEW_YEAR_PROTOCOLS) {
+    for (const expected of [...STAGE9_NEW_YEAR_PROTOCOLS, ...STAGE10_HOLIDAY_DEMAND_PROTOCOLS]) {
       const solution = await getSolutionBySlug(expected.slug);
       assert.ok(solution, `missing new-year protocol ${expected.slug}`);
       assert.equal(solution.surface, expected.surface);
@@ -327,11 +342,11 @@ describe("solutions graph and data layer", () => {
 
   it("returns unique solution slugs for SSG generateStaticParams", async () => {
     const slugs = await getSolutionSlugs();
-    assert.equal(slugs.length, 49);
+    assert.equal(slugs.length, 55);
     assert.ok(slugs.includes("vino-na-divane"));
     assert.ok(slugs.includes("poslestroy-zatirka-plitka"));
     assert.ok(slugs.includes("gryaz-na-belyh-krossovkah"));
-    for (const { slug } of [...STAGE4_PROTOCOLS, ...STAGE5_PROTOCOLS, ...STAGE6_PROTOCOLS, ...STAGE7_PROTOCOLS, ...STAGE8_WINTER_PROTOCOLS, ...STAGE9_NEW_YEAR_PROTOCOLS]) {
+    for (const { slug } of [...STAGE4_PROTOCOLS, ...STAGE5_PROTOCOLS, ...STAGE6_PROTOCOLS, ...STAGE7_PROTOCOLS, ...STAGE8_WINTER_PROTOCOLS, ...STAGE9_NEW_YEAR_PROTOCOLS, ...STAGE10_HOLIDAY_DEMAND_PROTOCOLS]) {
       assert.ok(slugs.includes(slug), `slugs must include ${slug}`);
     }
   });
@@ -340,9 +355,10 @@ describe("solutions graph and data layer", () => {
     const solutions = await getAllSolutions();
     const published = new Set(solutions.map((solution) => solution.slug));
 
-    assert.equal(NEW_YEAR_SOLUTION_SLUGS.length, 9);
-    assert.equal(WINTER_SOLUTION_SLUGS.length, 12);
-    for (const slug of [...NEW_YEAR_SOLUTION_SLUGS, ...WINTER_SOLUTION_SLUGS]) {
+    assert.equal(NEW_YEAR_SOLUTION_SLUGS.length, 13);
+    assert.equal(PRE_NEW_YEAR_SOLUTION_SLUGS.length, 8);
+    assert.equal(WINTER_SOLUTION_SLUGS.length, 14);
+    for (const slug of [...NEW_YEAR_SOLUTION_SLUGS, ...PRE_NEW_YEAR_SOLUTION_SLUGS, ...WINTER_SOLUTION_SLUGS]) {
       assert.ok(published.has(slug), `seasonal collection references missing/unpublished ${slug}`);
     }
   });

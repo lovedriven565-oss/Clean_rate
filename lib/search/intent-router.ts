@@ -103,32 +103,44 @@ export function classifyIntent(query: string, keywords: IntentKeyword[]): Intent
   const queryStems = tokenizeRussianStems(normalizedQuery);
   const queryStemSet = new Set(queryStems);
 
-  let best: IntentKeyword | null = null;
+  let best: { entry: IntentKeyword; matchQuality: number } | null = null;
   for (const entry of keywords) {
     const normalizedKeyword = normalize(entry.keyword);
     if (!normalizedKeyword) continue;
 
-    let matches =
+    const phraseMatch =
       normalizedQuery.includes(normalizedKeyword) || normalizedKeyword.includes(normalizedQuery);
+    const keywordStemCount = tokenizeRussianStems(normalizedKeyword).length;
 
-    if (!matches && queryStems.length > 0) {
+    let stemMatch = false;
+    if (!phraseMatch && queryStems.length > 0) {
       const keywordStems = tokenizeRussianStems(normalizedKeyword);
       if (keywordStems.length > 0) {
         const allKeywordStemsInQuery = keywordStems.every((stem) => queryStemSet.has(stem));
         const allQueryStemsInKeyword =
           queryStems.length >= 2 && queryStems.every((stem) => keywordStems.includes(stem));
-        matches = allKeywordStemsInQuery || allQueryStemsInKeyword;
+        stemMatch = allKeywordStemsInQuery || allQueryStemsInKeyword;
       }
     }
 
-    if (!matches) continue;
+    if (!phraseMatch && !stemMatch) continue;
+
+    const matchQuality = normalizedQuery === normalizedKeyword
+      ? 4
+      : phraseMatch && keywordStemCount > 1
+        ? 3
+        : stemMatch
+          ? 2
+          : 1;
 
     if (
       !best ||
-      entry.weight > best.weight ||
-      (entry.weight === best.weight && normalizedKeyword.length > normalize(best.keyword).length)
+      matchQuality > best.matchQuality ||
+      (matchQuality === best.matchQuality &&
+        (entry.weight > best.entry.weight ||
+          (entry.weight === best.entry.weight && normalizedKeyword.length > normalize(best.entry.keyword).length)))
     ) {
-      best = entry;
+      best = { entry, matchQuality };
     }
   }
 
@@ -137,10 +149,10 @@ export function classifyIntent(query: string, keywords: IntentKeyword[]): Intent
   }
 
   return {
-    intent: best.intent,
-    target: { kind: best.targetKind, slug: best.targetSlug },
-    confidence: Math.min(1, best.weight / MAX_WEIGHT),
-    matchedKeyword: best.keyword,
+    intent: best.entry.intent,
+    target: { kind: best.entry.targetKind, slug: best.entry.targetSlug },
+    confidence: Math.min(1, best.entry.weight / MAX_WEIGHT),
+    matchedKeyword: best.entry.keyword,
   };
 }
 

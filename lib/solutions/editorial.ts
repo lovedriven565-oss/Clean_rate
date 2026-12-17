@@ -36,6 +36,12 @@ export const SCHOTT_ROBAX_CARE_URL = "https://www.schott.com/en-si/products/roba
 export const WISCONSIN_DEICER_URL = "https://hort.extension.wisc.edu/articles/winter-salt-injury-and-salt-tolerant-landscape-plants/";
 export const UC_IPM_CLOTHES_MOTH_URL = "https://ipm.ucanr.edu/home-and-landscape/clothes-moths/";
 export const NPIC_CLOTHES_MOTH_URL = "https://npic.orst.edu/pest/clothesmoth.html";
+export const IOWA_HOLIDAY_STAINS_URL = "https://blogs.extension.iastate.edu/answerline/2024/12/19/common-holiday-stains-removal-guide/";
+export const CRI_WINE_URL = "https://carpet-rug.org/spot-solver/wine/";
+export const KSTATE_STAIN_REMOVAL_URL = "https://www.johnson.k-state.edu/programs/home-family/clothing-and-textiles/stain-removal/";
+export const CRI_CARE_GUIDE_URL = "https://carpet-rug.org/wp-content/uploads/2024/09/Carpet-and-Rug-Care-Guide.pdf";
+export const SCHONBEK_CARE_URL = "https://schonbek.com/lighting-care/";
+export const CRYSTAL_CHANDELIER_GUIDE_URL = "https://www.1800lighting.com/blog/lighting-tips/how-to-clean-crystal-chandeliers-2.html";
 
 /**
  * Базовые проверяемые источники. Это не доказательство результата на каждом
@@ -111,6 +117,21 @@ export function getSolutionDefaultSources(context: EditorialContext): string[] {
   if (slug === "mol-v-shkafu") {
     return uniqueSources([SOLUTION_METHODOLOGY_URL, UC_IPM_CLOTHES_MOTH_URL, NPIC_CLOTHES_MOTH_URL]);
   }
+  if (slug === "shampanskoe-na-kovre") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, CRI_WINE_URL, IOWA_HOLIDAY_STAINS_URL]);
+  }
+  if (slug === "mandarin-na-odezhde") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, ILLINOIS_CITRUS_STAIN_URL, IOWA_HOLIDAY_STAINS_URL]);
+  }
+  if (slug === "zhir-na-skateri") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, IOWA_HOLIDAY_STAINS_URL, KSTATE_STAIN_REMOVAL_URL]);
+  }
+  if (slug === "igolki-elki-v-kovre") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, CRI_CARE_GUIDE_URL]);
+  }
+  if (slug === "hrustalnaya-lyustra") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, SCHONBEK_CARE_URL, CRYSTAL_CHANDELIER_GUIDE_URL]);
+  }
   if (slug.includes("plesen") || slug.includes("syrosti")) {
     return uniqueSources([SOLUTION_METHODOLOGY_URL, EPA_MOLD_URL, CDC_BLEACH_URL]);
   }
@@ -166,6 +187,12 @@ export const SOLUTION_SOURCE_LABELS: Record<string, string> = {
   [WISCONSIN_DEICER_URL]: "University of Wisconsin Extension: хлоридные реагенты оставляют жирные следы на коврах и требуют влажного выведения",
   [UC_IPM_CLOTHES_MOTH_URL]: "UC IPM: обнаружение платяной моли, стирка, химчистка, уборка шкафа и хранение",
   [NPIC_CLOTHES_MOTH_URL]: "NPIC: платяная моль, заморозка мелких вещей и безопасные ограничения нафталиновых средств",
+  [IOWA_HOLIDAY_STAINS_URL]: "Iowa State University Extension: праздничные пятна, сахар в шампанском и жир на скатерти",
+  [CRI_WINE_URL]: "Carpet and Rug Institute: быстрое промокание вина, мягкий моющий раствор и обязательное промывание",
+  [KSTATE_STAIN_REMOVAL_URL]: "Kansas State University Extension: типы пятен, температура стирки и проверка ярлыка",
+  [CRI_CARE_GUIDE_URL]: "Carpet and Rug Institute: сухая регулярная уборка ковра правильным пылесосом и насадками",
+  [SCHONBEK_CARE_URL]: "Schonbek: уход за хрусталём, отключение питания, раствор спирта с дистиллированной водой и запрет аммиака",
+  [CRYSTAL_CHANDELIER_GUIDE_URL]: "1800Lighting: безопасная чистка хрустальной люстры, отключение питания и правило не вращать светильник",
 };
 
 /**

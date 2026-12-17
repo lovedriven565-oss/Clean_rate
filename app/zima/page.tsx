@@ -118,6 +118,9 @@ export default async function WinterPage() {
                     text="Полезные зимние протоколы: соль на обуви, конденсат, увлажнитель, пуховик и праздничные пятна"
                     className="[&>button]:border-white/20 [&>button]:bg-white/10 [&>button]:text-white [&>button]:hover:border-lime/60 [&>button]:hover:text-lime"
                   />
+                  <Link href="/pered-novym-godom" className="text-sm font-semibold text-lime hover:underline">
+                    План перед Новым годом
+                  </Link>
                   <Link href="/novyj-god" className="text-sm font-semibold text-lime hover:underline">
                     Аварийный план после Нового года
                   </Link>

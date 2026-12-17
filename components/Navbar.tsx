@@ -26,7 +26,7 @@ const LazyHeaderSearch = dynamic(() => import("@/components/HeaderSearch").then(
 
 const navLinks = [
   { href: "/solutions", label: "Как убрать", match: ["/solutions"] },
-  { href: "/novyj-god", label: "После праздников", match: ["/novyj-god", "/zima"] },
+  { href: "/pered-novym-godom", label: "Новый год", match: ["/pered-novym-godom", "/novyj-god", "/zima"] },
   { href: "/#videolab", label: "Видеоразборы", match: [] },
   { href: "/#cleaners", label: "Клинеры рядом", match: [] },
   { href: "/rating", label: "Рейтинг", match: ["/rating", "/companies"] },
