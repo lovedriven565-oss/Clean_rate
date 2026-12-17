@@ -7,7 +7,9 @@ import { RegionProvider } from "@/components/providers/RegionProvider";
 import { BRAND_COLORS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const golos = Golos_Text({ subsets: ["latin", "cyrillic"], variable: "--font-golos", display: "optional" });
+// Без preload шрифт не конкурирует с документом/JS в первые секунды. display=optional
+// не задерживает и не перерисовывает LCP-текст: при медленной загрузке остаётся системный fallback.
+const golos = Golos_Text({ subsets: ["latin", "cyrillic"], variable: "--font-golos", display: "optional", preload: false });
 
 const description =
   "Лаборатория решений чистоты ChistoLab: пошаговые протоколы выведения пятен и уборки, честный рейтинг клининговых компаний и бренды для профи в Беларуси и России.";

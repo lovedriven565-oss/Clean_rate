@@ -48,8 +48,3 @@ export function Reveal({
     </div>
   );
 }
-
-/** Корневая обёртка главной: сохранена как семантический маркер, motion не тянет. */
-export function HomeMotion({ children }: { children: ReactNode }) {
-  return <>{children}</>;
-}

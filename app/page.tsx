@@ -3,13 +3,12 @@ import Link from "next/link";
 import { ArrowRight, Snowflake } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { HomeMotion, Reveal } from "@/components/home/Reveal";
+import { Reveal } from "@/components/home/Reveal";
 import { PlatformHero } from "@/components/home/PlatformHero";
-import { StainRescue } from "@/components/home/StainRescue";
+import { DeferredCleanersByServiceSection, DeferredStainRescue } from "@/components/home/DeferredHomeIslands";
 import { TaskRibbon } from "@/components/home/TaskRibbon";
-import { SeasonalBrandBanner } from "@/components/home/SeasonalBrandBanner";
+import { SeasonalBrandBannerSlot } from "@/components/home/SeasonalBrandBannerSlot";
 import { VideoLabSection } from "@/components/home/VideoLabSection";
-import { CleanersByServiceSection } from "@/components/home/CleanersByServiceSection";
 import { getEligibleAd } from "@/lib/ads/queries";
 import { seedAffiliateProducts, seedProducts, seedSolutionProducts } from "@/db/seed-data";
 import { getAllBrands, getAllCompanies, getAllSolutions, getPriceEstimates } from "@/lib/db/queries";
@@ -186,110 +185,108 @@ export default async function Home() {
   };
 
   return (
-    <HomeMotion>
-      <div className="flex min-h-screen flex-col bg-background">
-        <Navbar promoAds={editorialAdByCountry} />
+    <div className="flex min-h-screen flex-col bg-background">
+      <Navbar promoAds={editorialAdByCountry} />
 
-        <main id="content" className="flex-1">
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-          />
+      <main id="content" className="flex-1">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        />
 
-          {/* Первый экран: светлый hero + 4 реальные цифры */}
-          <PlatformHero stats={stats} />
+        {/* Первый экран: светлый hero + 4 реальные цифры */}
+        <PlatformHero stats={stats} />
 
-          {/* Разборы протоколов 9:16 — сразу после hero, чтобы короткое видео было видно без длинного скролла */}
-          <VideoLabSection solutions={videoLabSolutions} products={shelf} />
+        {/* Разборы протоколов 9:16 — сразу после hero, чтобы короткое видео было видно без длинного скролла */}
+        <VideoLabSection solutions={videoLabSolutions} products={shelf} />
 
-          {/* Сезонная навигация по реальным зимним запросам: компактная полоса, не отдельная рекламная простыня. */}
-          <section aria-label="Зимние задачи" className="container pb-4">
-            <div className="data-surface flex flex-col gap-4 rounded-panel p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal/10 text-teal">
-                  <Snowflake className="size-5" aria-hidden />
-                </span>
-                <div>
-                  <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-foreground">Зимние задачи уже в базе</h2>
-                  <p className="mt-1 text-sm leading-5 text-muted-foreground">Соль на обуви, конденсат, увлажнитель, пуховик и праздничные пятна.</p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link href="/solutions/sol-na-kozhanoy-obuvi" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Соль на обуви</Link>
-                <Link href="/solutions/kondensat-plesen-na-otkosah-okna" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Плесень у окна</Link>
-                <Link href="/solutions/nakip-v-uvlazhnitele-vozduha" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Увлажнитель</Link>
-                <Link href="/zima" className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-ink-foreground">
-                  Все зимние протоколы
-                  <ArrowRight className="size-3.5" aria-hidden />
-                </Link>
+        {/* Сезонная навигация по реальным зимним запросам: компактная полоса, не отдельная рекламная простыня. */}
+        <section aria-label="Зимние задачи" className="container pb-4">
+          <div className="data-surface flex flex-col gap-4 rounded-panel p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal/10 text-teal">
+                <Snowflake className="size-5" aria-hidden />
+              </span>
+              <div>
+                <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-foreground">Зимние задачи уже в базе</h2>
+                <p className="mt-1 text-sm leading-5 text-muted-foreground">Соль на обуви, конденсат, увлажнитель, пуховик и праздничные пятна.</p>
               </div>
             </div>
-          </section>
-
-          {/* Спасатель пятен: диагностика проблема → поверхность → протокол */}
-          <StainRescue solutions={rescueSolutions} products={shelf} estimates={estimates} />
-
-          {/* Клинеры города по видам работ: цены, спонсор + органика */}
-          <CleanersByServiceSection companies={cardCompanies} estimates={estimates} />
-
-          {/* Спецпроект сезона: активная кампания региона, иначе слот-заглушка */}
-          <div className="container">
-            <SeasonalBrandBanner ads={editorialAdByCountry} shelfProducts={shelf} />
-          </div>
-
-          {/* Лента всех протоколов — каталог и SEO-вес внизу страницы */}
-          <TaskRibbon solutions={ribbonSolutions} estimates={estimates} />
-
-          <div className="container space-y-16 py-14 sm:space-y-20 sm:py-20">
-            {/* Строка доверия */}
-            <p className="text-center text-sm text-muted-foreground">
-              Реклама отделена. Рейтинг не продаётся.{" "}
-              <Link href="/rating/methodology" className="font-semibold text-link hover:underline">
-                Как считаем рейтинг
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/solutions/sol-na-kozhanoy-obuvi" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Соль на обуви</Link>
+              <Link href="/solutions/kondensat-plesen-na-otkosah-okna" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Плесень у окна</Link>
+              <Link href="/solutions/nakip-v-uvlazhnitele-vozduha" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Увлажнитель</Link>
+              <Link href="/zima" className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-ink-foreground">
+                Все зимние протоколы
+                <ArrowRight className="size-3.5" aria-hidden />
               </Link>
-            </p>
-
-            {/* B2B: единый вход для бизнеса */}
-            <Reveal>
-              <section className="linear-beam relative overflow-hidden rounded-panel border border-teal/25 bg-card p-7 sm:p-12">
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-lime/25 blur-3xl"
-                />
-                <div className="relative flex flex-wrap items-end justify-between gap-6">
-                  <div className="max-w-2xl">
-                    <h2 className="text-balance font-display text-3xl font-bold tracking-[-0.03em] text-foreground sm:text-4xl">
-                      Вы бренд химии или клининговая компания? Займите место в протоколах и рейтинге.
-                    </h2>
-                    <p className="mt-4 max-w-xl text-muted-foreground">
-                      Предложите составы для проверки: совместимые с поверхностью продукты попадают в пошаговые
-                      решения, клининговая компания — в рейтинг с прямым телефоном.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Link
-                      href="/for-partners"
-                      className="inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-ink-foreground transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
-                    >
-                      Клининговым компаниям
-                      <ArrowRight className="size-4" aria-hidden />
-                    </Link>
-                    <Link
-                      href="/for-brands"
-                      className="inline-flex min-h-12 items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-semibold text-foreground transition-colors hover:border-ink/40"
-                    >
-                      Брендам и дилерам
-                      <ArrowRight className="size-4" aria-hidden />
-                    </Link>
-                  </div>
-                </div>
-              </section>
-            </Reveal>
+            </div>
           </div>
-        </main>
+        </section>
 
-        <Footer />
-      </div>
-    </HomeMotion>
+        {/* Спасатель пятен: диагностика проблема → поверхность → протокол */}
+        <DeferredStainRescue solutions={rescueSolutions} products={shelf} estimates={estimates} />
+
+        {/* Клинеры города по видам работ: цены, спонсор + органика */}
+        <DeferredCleanersByServiceSection companies={cardCompanies} estimates={estimates} />
+
+        {/* Спецпроект сезона: активная кампания региона, иначе слот-заглушка */}
+        <div className="container">
+          <SeasonalBrandBannerSlot ads={editorialAdByCountry} shelfProducts={shelf} />
+        </div>
+
+        {/* Лента всех протоколов — каталог и SEO-вес внизу страницы */}
+        <TaskRibbon solutions={ribbonSolutions} estimates={estimates} />
+
+        <div className="container space-y-16 py-14 sm:space-y-20 sm:py-20">
+          {/* Строка доверия */}
+          <p className="text-center text-sm text-muted-foreground">
+            Реклама отделена. Рейтинг не продаётся.{" "}
+            <Link href="/rating/methodology" className="font-semibold text-link hover:underline">
+              Как считаем рейтинг
+            </Link>
+          </p>
+
+          {/* B2B: единый вход для бизнеса */}
+          <Reveal>
+            <section className="linear-beam relative overflow-hidden rounded-panel border border-teal/25 bg-card p-7 sm:p-12">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-lime/25 blur-3xl"
+              />
+              <div className="relative flex flex-wrap items-end justify-between gap-6">
+                <div className="max-w-2xl">
+                  <h2 className="text-balance font-display text-3xl font-bold tracking-[-0.03em] text-foreground sm:text-4xl">
+                    Вы бренд химии или клининговая компания? Займите место в протоколах и рейтинге.
+                  </h2>
+                  <p className="mt-4 max-w-xl text-muted-foreground">
+                    Предложите составы для проверки: совместимые с поверхностью продукты попадают в пошаговые
+                    решения, клининговая компания — в рейтинг с прямым телефоном.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/for-partners"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-ink-foreground transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
+                  >
+                    Клининговым компаниям
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                  <Link
+                    href="/for-brands"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-semibold text-foreground transition-colors hover:border-ink/40"
+                  >
+                    Брендам и дилерам
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </div>
+              </div>
+            </section>
+          </Reveal>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
   );
 }
