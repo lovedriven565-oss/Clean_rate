@@ -17,7 +17,14 @@ import { buildShelfProducts } from "@/lib/products/zone-shelf";
 import { SITE_NAME, ORGANIZATION_ID, absoluteUrl, buildOrganizationNode, pageAlternates, pageSocialMeta } from "@/lib/site";
 import type { HeroStatsData } from "@/components/home/HeroStats";
 import type { CurrencyCode } from "@/lib/markets";
-import type { Company, Solution } from "@/lib/types";
+import type { PriceEstimate, Solution } from "@/lib/types";
+
+const EMPTY_SEARCH_KEYWORDS: string[] = [];
+
+function withoutEstimateNote(estimate: PriceEstimate): PriceEstimate {
+  const { note: _note, ...compact } = estimate;
+  return compact;
+}
 
 /**
  * Компактные проекции для клиентских островков главной: RSC-пayload сериализуется
@@ -32,14 +39,12 @@ function toCardSolution(s: Solution): Solution {
     title: s.title,
     problemType: s.problemType,
     surface: s.surface,
-    material: s.material,
     severity: s.severity,
     audience: s.audience,
     diySteps: s.diySteps,
     warnings: s.warnings,
     whenToCallPro: "",
-    searchKeywords: [],
-    relatedCategory: s.relatedCategory,
+    searchKeywords: EMPTY_SEARCH_KEYWORDS,
     videoUrl: s.videoUrl,
     status: s.status,
   };
@@ -50,16 +55,6 @@ function stepPlaceholders(total: number, shown = 0) {
     order: shown + index + 1,
     instruction: "",
   }));
-}
-
-/** Для «Спасателя пятен» нужны только первые 3 шага и первый запрет; остальное заменяем пустыми маркерами, сохраняя счётчик. */
-function toRescueSolution(s: Solution): Solution {
-  const firstSteps = s.diySteps.slice(0, 3);
-  return {
-    ...toCardSolution(s),
-    diySteps: [...firstSteps, ...stepPlaceholders(s.diySteps.length, firstSteps.length)],
-    warnings: s.warnings.slice(0, 1),
-  };
 }
 
 /** Видеолента показывает максимум 6 карточек; модалке нужны шаги, но не поисковые слова и длинные редакционные поля. */
@@ -77,28 +72,6 @@ function toRibbonSolution(s: Solution): Solution {
     ...toCardSolution(s),
     diySteps: stepPlaceholders(s.diySteps.length),
     warnings: [],
-  };
-}
-
-function toCardCompany(c: Company): Company {
-  return {
-    id: c.id,
-    slug: c.slug,
-    name: c.name,
-    categories: c.categories,
-    city: c.city,
-    verified: c.verified,
-    promoted: c.promoted,
-    baseRating: c.baseRating,
-    reviewCount: c.reviewCount,
-    ratingSource: c.ratingSource,
-    priceFrom: c.priceFrom,
-    priceUnit: c.priceUnit,
-    description: "",
-    tags: [],
-    phone: c.phone,
-    telegramUrl: c.telegramUrl,
-    experienceYears: c.experienceYears,
   };
 }
 
@@ -135,13 +108,16 @@ export default async function Home() {
   // Компактные проекции — для секций, которым не нужны полные протоколы/профили.
   // Важно не сериализовать одну и ту же базу в каждый клиентский островок: RSC-payload
   // дублируется в HTML и напрямую влияет на TBT мобильной главной.
-  const rescueSolutions = published.map(toRescueSolution);
   const videoLabSolutions = [
     ...published.filter((solution) => solution.videoUrl),
     ...published.filter((solution) => !solution.videoUrl),
   ].slice(0, 6).map(toVideoLabSolution);
   const ribbonSolutions = published.slice(0, 8).map(toRibbonSolution);
-  const cardCompanies = companies.map(toCardCompany);
+  // Полный прайс большой: ленте нужны только сметы её восьми решений, без длинных note.
+  const ribbonSolutionIds = new Set(ribbonSolutions.map((solution) => solution.id));
+  const ribbonEstimates = estimates
+    .filter((estimate) => estimate.solutionId && ribbonSolutionIds.has(estimate.solutionId))
+    .map(withoutEstimateNote);
 
   // Урезанные DTO для hero: только числа — вся интерактивность на клиенте.
   const stats: HeroStatsData = {
@@ -225,10 +201,10 @@ export default async function Home() {
         </section>
 
         {/* Спасатель пятен: диагностика проблема → поверхность → протокол */}
-        <DeferredStainRescue solutions={rescueSolutions} products={shelf} estimates={estimates} />
+        <DeferredStainRescue />
 
         {/* Клинеры города по видам работ: цены, спонсор + органика */}
-        <DeferredCleanersByServiceSection companies={cardCompanies} estimates={estimates} />
+        <DeferredCleanersByServiceSection />
 
         {/* Спецпроект сезона: активная кампания региона, иначе слот-заглушка */}
         <div className="container">
@@ -236,7 +212,7 @@ export default async function Home() {
         </div>
 
         {/* Лента всех протоколов — каталог и SEO-вес внизу страницы */}
-        <TaskRibbon solutions={ribbonSolutions} estimates={estimates} />
+        <TaskRibbon solutions={ribbonSolutions} estimates={ribbonEstimates} />
 
         <div className="container space-y-16 py-14 sm:space-y-20 sm:py-20">
           {/* Строка доверия */}

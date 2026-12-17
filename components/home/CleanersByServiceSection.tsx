@@ -72,7 +72,7 @@ export function CleanersByServiceSection({
   }, [companies, city.name, service, market.countryCode, resolved]);
 
   return (
-    <section id="cleaners" aria-labelledby="cleaners-title" className="scroll-mt-24 border-y border-border bg-muted/40 py-12 sm:py-16">
+    <section aria-labelledby="cleaners-title" className="scroll-mt-24 border-y border-border bg-muted/40 py-12 sm:py-16">
       <div className="container">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

@@ -1,15 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Golos_Text } from "next/font/google";
 import { ExternalAnalytics } from "@/components/analytics/ExternalAnalytics";
 import { PageViewTracker } from "@/components/analytics/PageViewTracker";
 import { ConsentBanner } from "@/components/legal/ConsentBanner";
-import { RegionProvider } from "@/components/providers/RegionProvider";
 import { BRAND_COLORS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
-
-// Без preload шрифт не конкурирует с документом/JS в первые секунды. display=optional
-// не задерживает и не перерисовывает LCP-текст: при медленной загрузке остаётся системный fallback.
-const golos = Golos_Text({ subsets: ["latin", "cyrillic"], variable: "--font-golos", display: "optional", preload: false });
 
 const description =
   "Лаборатория решений чистоты ChistoLab: пошаговые протоколы выведения пятен и уборки, честный рейтинг клининговых компаний и бренды для профи в Беларуси и России.";
@@ -52,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ru" suppressHydrationWarning className={golos.variable}>
+    <html lang="ru" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
@@ -63,9 +57,7 @@ export default function RootLayout({
         >
           К содержимому
         </a>
-        <RegionProvider>
-          {children}
-        </RegionProvider>
+        {children}
         <PageViewTracker />
         <ExternalAnalytics />
         <ConsentBanner />

@@ -93,7 +93,7 @@ export function StainRescue({
   if (problems.length === 0) return null;
 
   return (
-    <section id="rescue" aria-labelledby="rescue-title" className="container scroll-mt-24 py-12 sm:py-16">
+    <section aria-labelledby="rescue-title" className="container scroll-mt-24 py-12 sm:py-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-data text-[11px] font-bold uppercase tracking-[0.16em] text-teal">ChistoLab / Lab</p>
