@@ -148,7 +148,7 @@ export function HeroAnswerSlot({ children }: HeroAnswerSlotProps) {
   const showAnswer = active || loading;
 
   return (
-    <div className="relative hidden min-h-[340px] overflow-hidden bg-muted lg:block">
+    <div className="relative hidden min-h-[340px] overflow-hidden bg-muted lg:col-start-2 lg:row-start-1 lg:row-end-3 lg:block">
       <div className={showAnswer ? "hidden" : "absolute inset-0"}>{children}</div>
       {showAnswer && (
         <div className="absolute inset-0 overflow-y-auto p-5">

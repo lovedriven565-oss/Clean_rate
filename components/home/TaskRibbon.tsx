@@ -10,7 +10,8 @@ import { solutionCoverWebp } from "@/lib/solutions/covers";
 import { howToTitle } from "@/lib/solutions/meta";
 import { pluralize } from "@/lib/format";
 import { scrollBehavior } from "@/lib/utils";
-import type { PriceEstimate, Solution } from "@/lib/types";
+import type { HomeSolutionCard } from "@/lib/home/solution-card";
+import type { PriceEstimate } from "@/lib/types";
 
 const LIMIT = 8;
 
@@ -18,7 +19,7 @@ const LIMIT = 8;
  * «Как убрать: частые задачи» — единственный каталог главной.
  * Вертикальные карточки 3:4: арт сверху, название и цена под ним (текст не лежит поверх картинки).
  */
-export function TaskRibbon({ solutions, estimates }: { solutions: Solution[]; estimates: PriceEstimate[] }) {
+export function TaskRibbon({ solutions, estimates }: { solutions: HomeSolutionCard[]; estimates: PriceEstimate[] }) {
   const { market, city } = useRegion();
   const trackRef = useRef<HTMLUListElement>(null);
   const ctx = { countryCode: market.countryCode, city: city.name };
@@ -31,7 +32,7 @@ export function TaskRibbon({ solutions, estimates }: { solutions: Solution[]; es
   }
 
   return (
-    <section aria-labelledby="ribbon-title" className="container py-10 sm:py-14">
+    <section aria-labelledby="ribbon-title" className="container py-10 sm:py-14 [content-visibility:auto] [contain-intrinsic-size:auto_950px]">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <h2
           id="ribbon-title"
@@ -85,7 +86,7 @@ export function TaskRibbon({ solutions, estimates }: { solutions: Solution[]; es
                   {howToTitle(solution)}
                 </h3>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                  <span className="font-data">{pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])}</span>
+                  <span className="font-data">{pluralize(solution.stepCount, ["шаг", "шага", "шагов"])}</span>
                   {price && (
                     <span>
                       мастер от <b className="font-data font-bold text-success">{price.min}</b>

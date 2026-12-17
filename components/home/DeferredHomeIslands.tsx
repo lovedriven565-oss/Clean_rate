@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import type { HomeIslandPayload } from "@/lib/home/island-payload";
+import type { HomeSolutionCard } from "@/lib/home/solution-card";
 import type { CountryCode } from "@/lib/markets";
 import type { ShelfProduct } from "@/lib/products/zone-shelf";
 import type { Company, EligibleAd, PriceEstimate, Solution } from "@/lib/types";
@@ -26,6 +27,12 @@ const LazyCleanersByServiceSection = dynamic(
   () => import("./CleanersByServiceSection").then((module) => module.CleanersByServiceSection),
   { ssr: false },
 ) as ComponentType<{ companies: Company[]; estimates: PriceEstimate[] }>;
+
+
+const LazyVideoLabSection = dynamic(
+  () => import("./VideoLabSection").then((module) => module.VideoLabSection),
+  { ssr: false },
+) as ComponentType<{ solutions: HomeSolutionCard[] }>;
 
 const LazySeasonalBrandBanner = dynamic(
   () => import("./SeasonalBrandBanner").then((module) => module.SeasonalBrandBanner),
@@ -177,6 +184,20 @@ export function DeferredCleanersByServiceSection() {
     >
       {(payload) => <LazyCleanersByServiceSection companies={payload.companies} estimates={payload.estimates} />}
     </DeferredSection>
+  );
+}
+
+/** Видеолента важна для вовлечения, но находится ниже hero: шесть интерактивных карточек не должны гидратироваться в критическом пути. */
+export function DeferredVideoLabSection({ solutions }: { solutions: HomeSolutionCard[] }) {
+  const { ref, near } = useNearViewport<HTMLDivElement>();
+  return (
+    <div ref={ref} id="videolab" className="scroll-mt-24">
+      {near ? (
+        <LazyVideoLabSection solutions={solutions} />
+      ) : (
+        <SectionFallback heightClass="min-h-[58rem] lg:min-h-[46rem]">Подготавливаем короткие видеоразборы…</SectionFallback>
+      )}
+    </div>
   );
 }
 

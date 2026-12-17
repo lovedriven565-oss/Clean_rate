@@ -5,10 +5,9 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Reveal } from "@/components/home/Reveal";
 import { PlatformHero } from "@/components/home/PlatformHero";
-import { DeferredCleanersByServiceSection, DeferredStainRescue } from "@/components/home/DeferredHomeIslands";
+import { DeferredCleanersByServiceSection, DeferredStainRescue, DeferredVideoLabSection } from "@/components/home/DeferredHomeIslands";
 import { TaskRibbon } from "@/components/home/TaskRibbon";
 import { SeasonalBrandBannerSlot } from "@/components/home/SeasonalBrandBannerSlot";
-import { VideoLabSection } from "@/components/home/VideoLabSection";
 import { getEligibleAd } from "@/lib/ads/queries";
 import { seedAffiliateProducts, seedProducts, seedSolutionProducts } from "@/db/seed-data";
 import { getAllBrands, getAllCompanies, getAllSolutions, getPriceEstimates } from "@/lib/db/queries";
@@ -16,62 +15,26 @@ import { ENABLED_MARKETS } from "@/lib/markets";
 import { buildShelfProducts } from "@/lib/products/zone-shelf";
 import { SITE_NAME, ORGANIZATION_ID, absoluteUrl, buildOrganizationNode, pageAlternates, pageSocialMeta } from "@/lib/site";
 import type { HeroStatsData } from "@/components/home/HeroStats";
+import type { HomeSolutionCard } from "@/lib/home/solution-card";
 import type { CurrencyCode } from "@/lib/markets";
 import type { PriceEstimate, Solution } from "@/lib/types";
-
-const EMPTY_SEARCH_KEYWORDS: string[] = [];
 
 function withoutEstimateNote(estimate: PriceEstimate): PriceEstimate {
   const { note: _note, ...compact } = estimate;
   return compact;
 }
 
-/**
- * Компактные проекции для клиентских островков главной: RSC-пayload сериализуется
- * в HTML для каждого клиентского компонента отдельно, поэтому поля, которые секция
- * не рендерит (ключевые слова поиска, источники, описания компаний), вырезаем —
- * меньше HTML и быстрее гидратация. Обязательные по типу поля остаются пустыми.
- */
-function toCardSolution(s: Solution): Solution {
+/** Лёгкая карточка для клиентских секций главной: полные шаги подгружаются только при открытии разбора. */
+function toHomeSolutionCard(s: Solution): HomeSolutionCard {
   return {
     id: s.id,
     slug: s.slug,
     title: s.title,
     problemType: s.problemType,
     surface: s.surface,
-    severity: s.severity,
-    audience: s.audience,
-    diySteps: s.diySteps,
-    warnings: s.warnings,
-    whenToCallPro: "",
-    searchKeywords: EMPTY_SEARCH_KEYWORDS,
-    videoUrl: s.videoUrl,
     status: s.status,
-  };
-}
-
-function stepPlaceholders(total: number, shown = 0) {
-  return Array.from({ length: Math.max(0, total - shown) }, (_, index) => ({
-    order: shown + index + 1,
-    instruction: "",
-  }));
-}
-
-/** Видеолента показывает максимум 6 карточек; модалке нужны шаги, но не поисковые слова и длинные редакционные поля. */
-function toVideoLabSolution(s: Solution): Solution {
-  return {
-    ...toCardSolution(s),
-    diySteps: s.diySteps,
-    warnings: s.warnings.slice(0, 1),
-  };
-}
-
-/** Нижней ленте нужны только карточка, slug и количество шагов; тексты шагов заменяем пустыми маркерами. */
-function toRibbonSolution(s: Solution): Solution {
-  return {
-    ...toCardSolution(s),
-    diySteps: stepPlaceholders(s.diySteps.length),
-    warnings: [],
+    stepCount: s.diySteps.length,
+    videoUrl: s.videoUrl,
   };
 }
 
@@ -108,11 +71,12 @@ export default async function Home() {
   // Компактные проекции — для секций, которым не нужны полные протоколы/профили.
   // Важно не сериализовать одну и ту же базу в каждый клиентский островок: RSC-payload
   // дублируется в HTML и напрямую влияет на TBT мобильной главной.
+  const cardSolutions = published.map(toHomeSolutionCard);
   const videoLabSolutions = [
-    ...published.filter((solution) => solution.videoUrl),
-    ...published.filter((solution) => !solution.videoUrl),
-  ].slice(0, 6).map(toVideoLabSolution);
-  const ribbonSolutions = published.slice(0, 8).map(toRibbonSolution);
+    ...cardSolutions.filter((solution) => solution.videoUrl),
+    ...cardSolutions.filter((solution) => !solution.videoUrl),
+  ].slice(0, 6);
+  const ribbonSolutions = cardSolutions.slice(0, 8);
   // Полный прайс большой: ленте нужны только сметы её восьми решений, без длинных note.
   const ribbonSolutionIds = new Set(ribbonSolutions.map((solution) => solution.id));
   const ribbonEstimates = estimates
@@ -174,7 +138,7 @@ export default async function Home() {
         <PlatformHero stats={stats} />
 
         {/* Разборы протоколов 9:16 — сразу после hero, чтобы короткое видео было видно без длинного скролла */}
-        <VideoLabSection solutions={videoLabSolutions} products={shelf} />
+        <DeferredVideoLabSection solutions={videoLabSolutions} />
 
         {/* Сезонная навигация по реальным зимним запросам: компактная полоса, не отдельная рекламная простыня. */}
         <section aria-label="Зимние задачи" className="container pb-4">
@@ -214,7 +178,7 @@ export default async function Home() {
         {/* Лента всех протоколов — каталог и SEO-вес внизу страницы */}
         <TaskRibbon solutions={ribbonSolutions} estimates={ribbonEstimates} />
 
-        <div className="container space-y-16 py-14 sm:space-y-20 sm:py-20">
+        <div className="container space-y-16 py-14 sm:space-y-20 sm:py-20 [content-visibility:auto] [contain-intrinsic-size:auto_760px]">
           {/* Строка доверия */}
           <p className="text-center text-sm text-muted-foreground">
             Реклама отделена. Рейтинг не продаётся.{" "}

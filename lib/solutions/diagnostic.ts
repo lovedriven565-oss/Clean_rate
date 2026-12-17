@@ -125,7 +125,7 @@ export { nextRadioIndex } from "@/lib/utils";
  */
 export function pickEstimate(
   estimates: PriceEstimate[],
-  solution: Solution,
+  solution: Pick<Solution, "id">,
   ctx: DiagnosticContext = DIAGNOSTIC_CONTEXT,
 ): PriceEstimate | null {
   const forSolution = estimates.filter(
