@@ -98,13 +98,13 @@ const SHELF_DEFS: ShelfDef[] = [
     match: (s) => s.surface === "other" && s.audience !== "b2b",
   },
   {
-    id: "office",
-    title: "Офис и бизнес",
-    note: "Регламентная и срочная уборка",
+    id: "general",
+    title: "Особые задачи",
+    note: "Блёстки, моль и уборка после событий",
     href: "/solutions?type=general",
-    img: "/shelves/office.jpg",
-    imgAlt: "Пустой современный офис с рабочими местами",
-    match: (s) => s.problemType === "general" && (s.audience === "b2b" || s.audience === "both"),
+    img: "/shelves/general.jpg",
+    imgAlt: "Корзина с микрофиброй, липким роликом, фонариком и мягкой щёткой для особых задач уборки",
+    match: (s) => s.problemType === "general",
   },
 ];
 

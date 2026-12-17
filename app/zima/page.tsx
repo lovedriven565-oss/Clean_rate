@@ -111,12 +111,17 @@ export default async function WinterPage() {
                 <p className="mt-3 text-sm leading-6 text-white/75">
                   Не трите пятно, не лейте горячую воду и не сушите вещи на батарее. Сначала откройте нужный протокол — первый шаг там написан сразу.
                 </p>
-                <ShareButton
-                  url="/zima"
-                  title="Зимние проблемы дома — короткие протоколы ChistoLab"
-                  text="Полезные зимние протоколы: соль на обуви, конденсат, увлажнитель, пуховик и праздничные пятна"
-                  className="mt-4 [&>button]:border-white/20 [&>button]:bg-white/10 [&>button]:text-white [&>button]:hover:border-lime/60 [&>button]:hover:text-lime"
-                />
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <ShareButton
+                    url="/zima"
+                    title="Зимние проблемы дома — короткие протоколы ChistoLab"
+                    text="Полезные зимние протоколы: соль на обуви, конденсат, увлажнитель, пуховик и праздничные пятна"
+                    className="[&>button]:border-white/20 [&>button]:bg-white/10 [&>button]:text-white [&>button]:hover:border-lime/60 [&>button]:hover:text-lime"
+                  />
+                  <Link href="/novyj-god" className="text-sm font-semibold text-lime hover:underline">
+                    Аварийный план после Нового года
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

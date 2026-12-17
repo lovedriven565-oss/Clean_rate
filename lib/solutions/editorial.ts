@@ -23,6 +23,19 @@ export const SAMSUNG_MICROWAVE_CARE_URL = "https://www.samsung.com/us/support/an
 export const DELONGHI_KETTLE_CARE_URL = "https://www.delonghi.com/en-gb/faqs/How-do-I-descale-my-kettle/a/17333";
 export const CANADA_GOOSE_CARE_URL = "https://www.canadagoose.com/en-ca/pages/product-care";
 export const EPA_HUMIDIFIER_URL = "https://www.epa.gov/indoor-air-quality-iaq/use-and-care-home-humidifiers";
+export const CRI_SPOT_SOLVER_URL = "https://carpet-rug.org/spot-solver/";
+export const CRI_TREE_PITCH_URL = "https://carpet-rug.org/spot-solver/pitch-tree/";
+export const CRI_CALCIUM_CHLORIDE_URL = "https://carpet-rug.org/spot-solver/calcium-chloride-de-icer/";
+export const CORNELL_STAIN_GUIDE_URL = "https://yates.cce.cornell.edu/resources/stain-removal-guide";
+export const ILLINOIS_CITRUS_STAIN_URL = "https://dev.extension.illinois.edu/stain/staindetail.cfm?ID=198";
+export const ACI_TREE_SAP_URL = "https://www.cleaninginstitute.org/cleaning-tips/clean-home/ask-aci/ask-aci-tree-sap-cleaning";
+export const BISSELL_GLITTER_URL = "https://www.bissell.com/en-us/blog/how-to-remove-glitter-from-carpets-and-upholstery/";
+export const LACOUNTY_SOOT_URL = "https://recovery.lacounty.gov/wp-content/uploads/2026/06/How-to-Clean-Up-Smoke-and-Soot-from-a-Fire-English.pdf";
+export const REGENCY_FIREPLACE_GLASS_URL = "https://www.regency-fire.com/en/Owners/Service-Maintenance/Fireplace-Care-Guides/Cleaning-Fireplace-Glass";
+export const SCHOTT_ROBAX_CARE_URL = "https://www.schott.com/en-si/products/robax/-/media/project/onex/products/r/robax/downloads/schott_robax_cleaning_brochure-march-2020-english.pdf?rev=2e8d842fe6ad442b860fcad446422cae";
+export const WISCONSIN_DEICER_URL = "https://hort.extension.wisc.edu/articles/winter-salt-injury-and-salt-tolerant-landscape-plants/";
+export const UC_IPM_CLOTHES_MOTH_URL = "https://ipm.ucanr.edu/home-and-landscape/clothes-moths/";
+export const NPIC_CLOTHES_MOTH_URL = "https://npic.orst.edu/pest/clothesmoth.html";
 
 /**
  * Базовые проверяемые источники. Это не доказательство результата на каждом
@@ -74,6 +87,30 @@ export function getSolutionDefaultSources(context: EditorialContext): string[] {
   if (slug.includes("uvlazhnitel")) {
     return uniqueSources([SOLUTION_METHODOLOGY_URL, EPA_HUMIDIFIER_URL]);
   }
+  if (slug === "mandarin-na-kovre") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, CRI_SPOT_SOLVER_URL, ILLINOIS_CITRUS_STAIN_URL]);
+  }
+  if (slug === "krasnaya-ikra-na-kovre") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, CORNELL_STAIN_GUIDE_URL, CRI_SPOT_SOLVER_URL]);
+  }
+  if (slug === "blestki-na-kovre") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, BISSELL_GLITTER_URL]);
+  }
+  if (slug === "smola-ot-elki-na-kovre") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, ACI_TREE_SAP_URL, CRI_TREE_PITCH_URL]);
+  }
+  if (slug === "kopot-ot-svechi-na-potolke") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, LACOUNTY_SOOT_URL]);
+  }
+  if (slug === "sazha-na-stekle-kamina") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, REGENCY_FIREPLACE_GLASS_URL, SCHOTT_ROBAX_CARE_URL]);
+  }
+  if (slug === "reagenty-na-kovre-v-prihozhey") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, CRI_CALCIUM_CHLORIDE_URL, WISCONSIN_DEICER_URL]);
+  }
+  if (slug === "mol-v-shkafu") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, UC_IPM_CLOTHES_MOTH_URL, NPIC_CLOTHES_MOTH_URL]);
+  }
   if (slug.includes("plesen") || slug.includes("syrosti")) {
     return uniqueSources([SOLUTION_METHODOLOGY_URL, EPA_MOLD_URL, CDC_BLEACH_URL]);
   }
@@ -111,11 +148,24 @@ export const SOLUTION_SOURCE_LABELS: Record<string, string> = {
   [NIKE_SHOE_CARE_URL]: "Nike: официальная чистка обуви мягким раствором и сушка на воздухе",
   [LG_WASHER_CARE_URL]: "LG: очистка барабана, фильтра, лотка и манжеты стиральной машины",
   [SAMSUNG_FRIDGE_CARE_URL]: "Samsung: устранение запаха в холодильнике раствором соды",
-  [BOSCH_OVEN_CARE_URL]: "Bosch: очистка духовки тёплым мыльным раствором и правила self-clean",
+  [BOSCH_OVEN_CARE_URL]: "Bosch: очистка духовки тёплым мыльным раствором и правила режима самоочистки",
   [SAMSUNG_MICROWAVE_CARE_URL]: "Samsung: паровая очистка микроволновки водой с лимоном",
   [DELONGHI_KETTLE_CARE_URL]: "De’Longhi: регулярная декальцинация чайника уксусным раствором",
   [CANADA_GOOSE_CARE_URL]: "Canada Goose: уход за обувью, кожей, замшей и пуховыми изделиями",
   [EPA_HUMIDIFIER_URL]: "EPA: ежедневная смена воды, очистка увлажнителя и вода с низкой минерализацией",
+  [CRI_SPOT_SOLVER_URL]: "Carpet and Rug Institute: промокать без трения, тестировать раствор и тщательно промывать ковёр",
+  [CRI_TREE_PITCH_URL]: "Carpet and Rug Institute: удаление древесной смолы с ковра сольвентом и финишное ополаскивание",
+  [CRI_CALCIUM_CHLORIDE_URL]: "Carpet and Rug Institute: вывод хлоридного реагента с ковра и контроль мыльных остатков",
+  [CORNELL_STAIN_GUIDE_URL]: "Cornell Cooperative Extension: комбинированные пятна сначала обрабатывать по жировой части и учитывать краситель",
+  [ILLINOIS_CITRUS_STAIN_URL]: "University of Illinois Extension: быстрое выведение пятна от цитрусовых мягким мыльным раствором и промокание",
+  [ACI_TREE_SAP_URL]: "American Cleaning Institute: древесную смолу с текстиля и ковра убирать спиртом через салфетку после теста",
+  [BISSELL_GLITTER_URL]: "Bissell: удаление блёсток пылесосом, липкой лентой и без увлажнения ворса",
+  [LACOUNTY_SOOT_URL]: "LA County Recovery: безопасная сухая уборка сажи, защита и мытьё стен до перекраски",
+  [REGENCY_FIREPLACE_GLASS_URL]: "Regency: чистка каминного стекла только после остывания и средствами, разрешёнными производителем",
+  [SCHOTT_ROBAX_CARE_URL]: "SCHOTT ROBAX: уход за жаропрочными смотровыми панелями и ограничения для покрытий",
+  [WISCONSIN_DEICER_URL]: "University of Wisconsin Extension: хлоридные реагенты оставляют жирные следы на коврах и требуют влажного выведения",
+  [UC_IPM_CLOTHES_MOTH_URL]: "UC IPM: обнаружение платяной моли, стирка, химчистка, уборка шкафа и хранение",
+  [NPIC_CLOTHES_MOTH_URL]: "NPIC: платяная моль, заморозка мелких вещей и безопасные ограничения нафталиновых средств",
 };
 
 /**

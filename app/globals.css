@@ -66,9 +66,9 @@
   --muted-foreground: 0 0% 40%;
   --border: 0 0% 90%;
   /* текстовый акцент и кнопки: изумрудный teal (AA на светлом) */
-  --primary: 173 80% 28%;
+  --primary: 173 80% 26%;
   --primary-foreground: 170 30% 98%;
-  --link: 173 80% 28%;
+  --link: 173 80% 26%;
   /* лайм — только заливки, никогда текст на светлом */
   --brand: 74 86% 58%;
   --brand-foreground: 0 0% 10%;
@@ -88,7 +88,7 @@
   --ink-foreground: 0 0% 96%;
   --lime: 74 86% 58%;
   --lime-soft: 74 60% 92%;
-  --teal: 173 80% 28%;
+  --teal: 173 80% 26%;
   --teal-foreground: 170 30% 98%;
   --danger-soft: 15 55% 96%;
   --contrast: 0 0% 10%;

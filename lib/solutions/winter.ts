@@ -9,4 +9,7 @@ export const WINTER_SOLUTION_SLUGS = [
   "zapah-tabaka-v-kvartire",
   "vosk-ot-svechi-na-skateri",
   "glintveyn-na-kovre",
+  "reagenty-na-kovre-v-prihozhey",
+  "zapah-syrosti-v-shkafu",
+  "mol-v-shkafu",
 ] as const;

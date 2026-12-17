@@ -80,7 +80,7 @@ describe("diagnostic: surfaces and problems", () => {
     );
     assert.deepEqual(
       listProblems(solutions, "carpet").map((p) => p.id),
-      ["stain", "odor"],
+      ["stain", "odor", "general"],
     );
     const bathroomProblems = listProblems(solutions, "bathroom");
     assert.deepEqual(
