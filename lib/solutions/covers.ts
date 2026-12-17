@@ -5,7 +5,7 @@ import type { Solution } from "@/lib/types";
  * Фото: Pexels License — kofe-na-tekstile №4097999, krov-na-matrase №9497355,
  * poslestroy-okna-skotch №8811390, zapah-syrosti-posle-potopa №4570108;
  * flomaster-ruchka-na-divane и vosk-zhvachka-na-kovre пока берут обложку по поверхности;
- * новогодний кластер — editorial illustrations, созданные как предметные обложки без имитации результатов испытаний;
+ * новогодние кластеры — editorial illustrations, созданные как предметные обложки без имитации результатов испытаний;
  * остальные — из public/shelves (stains 5659651, odors 13450868, renovation 9908376,
  * kitchen 4850197, bathroom 7587870, office 12526862).
  */
@@ -40,6 +40,12 @@ const SLUG_COVERS: Record<string, string> = {
   "reagenty-na-kovre-v-prihozhey": "/covers/reagenty-na-kovre-v-prihozhey.jpg",
   "zapah-syrosti-v-shkafu": "/covers/zapah-syrosti-v-shkafu.jpg",
   "mol-v-shkafu": "/covers/mol-v-shkafu.jpg",
+  "shampanskoe-na-kovre": "/covers/shampanskoe-na-kovre.jpg",
+  "mandarin-na-odezhde": "/covers/mandarin-na-odezhde.jpg",
+  "zhir-na-skateri": "/covers/zhir-na-skateri.jpg",
+  "igolki-elki-v-kovre": "/covers/igolki-elki-v-kovre.jpg",
+  "hrustalnaya-lyustra": "/covers/hrustalnaya-lyustra.jpg",
+  "plesen-na-balkone-zimoy": "/covers/plesen-na-balkone-zimoy.jpg",
 };
 
 const SURFACE_COVERS: Partial<Record<Solution["surface"], string>> = {

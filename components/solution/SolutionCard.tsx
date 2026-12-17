@@ -28,9 +28,6 @@ export function SolutionCard({ solution, className }: { solution: Solution; clas
           className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/35 via-transparent to-transparent" />
-        <span className="absolute bottom-2.5 left-2.5 rounded-full bg-ink/70 px-2.5 py-1 font-data text-[10px] font-bold text-white backdrop-blur">
-          {pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])}
-        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">

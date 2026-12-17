@@ -53,6 +53,13 @@ describe("intent router", () => {
     assert.equal(result.intent, "pro");
   });
 
+  it("prefers the exact search phrase over a longer stem-only competitor", async () => {
+    const keywords = await getIntentKeywords();
+    const result = classifyIntent("пятно от мандарина", keywords);
+    assert.equal(result.target?.slug, "mandarin-na-kovre");
+    assert.equal(result.matchedKeyword, "пятно от мандарина");
+  });
+
   it("handles Russian morphological cases and fleeting vowels across queries", async () => {
     const [keywords, solutions] = await Promise.all([getIntentKeywords(), getAllSolutions()]);
 

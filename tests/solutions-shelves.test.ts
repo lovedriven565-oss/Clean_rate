@@ -43,7 +43,7 @@ describe("solution shelves", () => {
     );
     const general = shelves.find((s) => s.id === "general");
     assert.ok(general);
-    assert.deepEqual(general.slugs, ["uborka-ofisa-posle-korporativa", "kondensat-plesen-na-otkosah-okna", "blestki-na-kovre", "mol-v-shkafu"]);
+    assert.deepEqual(general.slugs, ["uborka-ofisa-posle-korporativa", "kondensat-plesen-na-otkosah-okna", "blestki-na-kovre", "mol-v-shkafu", "igolki-elki-v-kovre", "hrustalnaya-lyustra", "plesen-na-balkone-zimoy"]);
   });
 
   it("every cover links to a real /solutions destination", () => {
