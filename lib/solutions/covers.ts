@@ -4,7 +4,8 @@ import type { Solution } from "@/lib/types";
  * Уникальная обложка на опубликованное решение; новые решения получают фолбэк по поверхности/типу.
  * Фото: Pexels License — kofe-na-tekstile №4097999, krov-na-matrase №9497355,
  * poslestroy-okna-skotch №8811390, zapah-syrosti-posle-potopa №4570108;
- * flomaster-ruchka-na-divane, vosk-zhvachka-na-kovre и nalet-chernaya-santehnika пока берут обложку по поверхности;
+ * flomaster-ruchka-na-divane и vosk-zhvachka-na-kovre пока берут обложку по поверхности;
+ * новогодний кластер — editorial illustrations, созданные как предметные обложки без имитации результатов испытаний;
  * остальные — из public/shelves (stains 5659651, odors 13450868, renovation 9908376,
  * kitchen 4850197, bathroom 7587870, office 12526862).
  */
@@ -30,6 +31,15 @@ const SLUG_COVERS: Record<string, string> = {
   "zhir-v-duhovom-shkafu": "/shelves/kitchen.jpg",
   "zhir-i-zapah-v-mikrovolnovke": "/shelves/kitchen.jpg",
   "nakip-v-chaynike": "/shelves/kitchen.jpg",
+  "mandarin-na-kovre": "/covers/mandarin-na-kovre.jpg",
+  "krasnaya-ikra-na-kovre": "/covers/krasnaya-ikra-na-kovre.jpg",
+  "blestki-na-kovre": "/covers/blestki-na-kovre.jpg",
+  "smola-ot-elki-na-kovre": "/covers/smola-ot-elki-na-kovre.jpg",
+  "kopot-ot-svechi-na-potolke": "/covers/kopot-ot-svechi-na-potolke.jpg",
+  "sazha-na-stekle-kamina": "/covers/sazha-na-stekle-kamina.jpg",
+  "reagenty-na-kovre-v-prihozhey": "/covers/reagenty-na-kovre-v-prihozhey.jpg",
+  "zapah-syrosti-v-shkafu": "/covers/zapah-syrosti-v-shkafu.jpg",
+  "mol-v-shkafu": "/covers/mol-v-shkafu.jpg",
 };
 
 const SURFACE_COVERS: Partial<Record<Solution["surface"], string>> = {

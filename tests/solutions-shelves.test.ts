@@ -41,9 +41,9 @@ describe("solution shelves", () => {
       stains.count,
       solutions.filter((s) => s.problemType === "stain").length,
     );
-    const office = shelves.find((s) => s.id === "office");
-    assert.ok(office);
-    assert.deepEqual(office.slugs, ["uborka-ofisa-posle-korporativa"]);
+    const general = shelves.find((s) => s.id === "general");
+    assert.ok(general);
+    assert.deepEqual(general.slugs, ["uborka-ofisa-posle-korporativa", "kondensat-plesen-na-otkosah-okna", "blestki-na-kovre", "mol-v-shkafu"]);
   });
 
   it("every cover links to a real /solutions destination", () => {

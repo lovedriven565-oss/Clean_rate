@@ -149,13 +149,16 @@ export default async function Home() {
               </span>
               <div>
                 <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-foreground">Зимние задачи уже в базе</h2>
-                <p className="mt-1 text-sm leading-5 text-muted-foreground">Соль на обуви, конденсат, увлажнитель, пуховик и праздничные пятна.</p>
+                <p className="mt-1 text-sm leading-5 text-muted-foreground">Соль на обуви, конденсат, увлажнитель, пуховик и аварийный план после Нового года.</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Link href="/solutions/sol-na-kozhanoy-obuvi" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Соль на обуви</Link>
               <Link href="/solutions/kondensat-plesen-na-otkosah-okna" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Плесень у окна</Link>
               <Link href="/solutions/nakip-v-uvlazhnitele-vozduha" className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">Увлажнитель</Link>
+              <Link href="/novyj-god" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:border-teal/50">
+                После Нового года
+              </Link>
               <Link href="/zima" className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-ink-foreground">
                 Все зимние протоколы
                 <ArrowRight className="size-3.5" aria-hidden />

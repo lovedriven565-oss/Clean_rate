@@ -11,6 +11,7 @@ const columns = [
     links: [
       { href: "/solutions", label: "Решения задач" },
       { href: "/zima", label: "Зимние задачи" },
+      { href: "/novyj-god", label: "Уборка после Нового года" },
       { href: "/solutions/methodology", label: "Как проверяются инструкции" },
       { href: "/rating", label: "Рейтинг компаний" },
       { href: "/assistant", label: "ИИ-консультант" },
