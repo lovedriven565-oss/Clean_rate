@@ -7,25 +7,47 @@ import dynamic from "next/dynamic";
 import { ArrowUpRight, ListOrdered, Play } from "lucide-react";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { pluralize } from "@/lib/format";
-import type { ShelfProduct } from "@/lib/products/zone-shelf";
+import type { HomeSolutionCard } from "@/lib/home/solution-card";
+import type { VideoStoryPayload } from "@/lib/home/video-story-payload";
 import { solutionCoverWebp } from "@/lib/solutions/covers";
+import { solutionVideoPoster } from "@/lib/solutions/video-posters";
 import { howToTitle } from "@/lib/solutions/meta";
-import type { Solution } from "@/lib/types";
 
-// Сторис-плеер выделен из первоначального бандла: грузится по первому открытию.
+// Сторис-плеер и полные шаги выделены из первоначального бандла/HTML: грузятся по первому открытию.
 const StoryModal = dynamic(() => import("./StoryPlayer"), { ssr: false });
 
 const CARD_LIMIT = 6;
 
+let storyPayloadPromise: Promise<VideoStoryPayload> | null = null;
+
+function loadVideoStoryPayload() {
+  storyPayloadPromise ??= Promise.all([
+    fetch("/api/home-video-stories").then((response) => {
+      if (!response.ok) throw new Error(`video stories ${response.status}`);
+      return response.json() as Promise<VideoStoryPayload>;
+    }),
+    import("./StoryPlayer"),
+  ])
+    .then(([payload]) => payload)
+    .catch((error) => {
+      storyPayloadPromise = null;
+      throw error;
+    });
+  return storyPayloadPromise;
+}
+
 /**
  * «Видеолаборатория»: вертикальные карточки 9:16 с разборами протоколов.
- * По клику — сторис-плеер 9:16 в модалке: таймлайн «Не делайте» → шаги →
- * карточка протестированного средства с кнопкой покупки. Если у протокола есть
- * videoUrl, ролик показывается рядом с шагами и не заменяет инструкцию.
+ * В первый HTML попадают только лёгкие card-DTO. Полные шаги, предупреждения и
+ * связанное средство подгружаются одним статическим JSON после клика — так модалка
+ * остаётся полноценной, но не раздувает LCP/TBT главной.
  */
-export function VideoLabSection({ solutions, products }: { solutions: Solution[]; products: ShelfProduct[] }) {
+export function VideoLabSection({ solutions }: { solutions: HomeSolutionCard[] }) {
   const { market } = useRegion();
   const [openSlug, setOpenSlug] = useState<string | null>(null);
+  const [loadingSlug, setLoadingSlug] = useState<string | null>(null);
+  const [payload, setPayload] = useState<VideoStoryPayload | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   const items = useMemo(() => {
     const published = solutions.filter((s) => s.status === "published");
@@ -33,13 +55,33 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
     const withoutVideo = published.filter((s) => !s.videoUrl);
     return [...withVideo, ...withoutVideo].slice(0, CARD_LIMIT);
   }, [solutions]);
-  const active = items.find((s) => s.slug === openSlug) ?? null;
-  const testedProduct = active ? products.find((p) => p.solutionSlug === active.slug) : undefined;
+  const active = payload && openSlug ? payload.solutions.find((s) => s.slug === openSlug) ?? null : null;
+  const testedProduct = active ? payload?.products.find((p) => p.solutionSlug === active.slug) : undefined;
+  const busy = loadingSlug !== null;
 
   if (items.length === 0) return null;
 
+  function preloadStoryPayload() {
+    void loadVideoStoryPayload().catch(() => undefined);
+  }
+
+  async function openStory(slug: string) {
+    if (busy) return;
+    setLoadError(false);
+    setLoadingSlug(slug);
+    try {
+      const nextPayload = await loadVideoStoryPayload();
+      setPayload(nextPayload);
+      setOpenSlug(slug);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoadingSlug(null);
+    }
+  }
+
   return (
-    <section id="videolab" aria-labelledby="videolab-title" className="container scroll-mt-24 py-12 sm:py-16">
+    <section aria-labelledby="videolab-title" className="container scroll-mt-24 py-12 sm:py-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-data text-[11px] font-bold uppercase tracking-[0.16em] text-teal">ChistoLab / Video</p>
@@ -56,19 +98,30 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
         </Link>
       </div>
 
+      {loadError && (
+        <p role="alert" className="mt-4 rounded-control border border-danger/20 bg-danger-soft px-3 py-2 text-sm text-foreground">
+          Не удалось загрузить разбор. Попробуйте ещё раз.
+        </p>
+      )}
+
       <ul className="no-scrollbar -mx-4 mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
         {items.map((solution) => {
+          const loading = loadingSlug === solution.slug;
           return (
             <li key={solution.id} className="w-[68vw] max-w-[280px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:shrink">
               <button
                 type="button"
-                onClick={() => setOpenSlug(solution.slug)}
-                className="group flex w-full flex-col overflow-hidden rounded-panel border border-border bg-card text-left transition-shadow hover:shadow-lg"
+                onClick={() => void openStory(solution.slug)}
+                onPointerEnter={preloadStoryPayload}
+                onFocus={preloadStoryPayload}
+                disabled={busy}
+                className="group flex w-full flex-col overflow-hidden rounded-panel border border-border bg-card text-left transition-shadow hover:shadow-lg disabled:cursor-wait"
                 aria-label={`Открыть разбор: ${howToTitle(solution)}`}
+                aria-busy={loading}
               >
                 <span className="relative block aspect-[9/16] w-full bg-ink">
                   <Image
-                    src={solutionCoverWebp(solution)}
+                    src={(solution.videoUrl ? solutionVideoPoster(solution.slug) : undefined) ?? solutionCoverWebp(solution)}
                     alt={howToTitle(solution)}
                     fill
                     unoptimized
@@ -85,7 +138,7 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
                         Видео · иллюстрация
                       </>
                     ) : (
-                      `Пошаговый разбор · ${pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])}`
+                      `Пошаговый разбор · ${pluralize(solution.stepCount, ["шаг", "шага", "шагов"])}`
                     )}
                   </span>
 
@@ -105,10 +158,10 @@ export function VideoLabSection({ solutions, products }: { solutions: Solution[]
 
                 <span className="flex w-full items-center justify-between gap-2 border-t border-border bg-card p-3">
                   <span className="font-data text-[11px] text-muted-foreground">
-                    {pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])} · протокол
+                    {pluralize(solution.stepCount, ["шаг", "шага", "шагов"])} · протокол
                   </span>
                   <span className="shrink-0 rounded-control bg-ink px-2.5 py-1.5 text-[11px] font-semibold text-ink-foreground">
-                    Открыть
+                    {loading ? "Загрузка…" : "Открыть"}
                   </span>
                 </span>
               </button>

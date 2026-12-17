@@ -114,5 +114,9 @@ export async function GET(
   if (!object) return notFound();
 
   headers.set("content-length", String(range ? range.length : total));
-  return new Response(object.body, { status: range ? 206 : 200, headers });
+  // Не проксируем R2-стрим напрямую: в OpenNext-воркере поток до клиента
+  // обрывается после первых чанков. Файлы у нас небольшие (короткие вертикальные
+  // mp4 и постеры), поэтому материализуем объект и отдаём цельный ArrayBuffer.
+  const body = await object.arrayBuffer();
+  return new Response(body, { status: range ? 206 : 200, headers });
 }

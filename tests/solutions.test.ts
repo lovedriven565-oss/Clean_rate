@@ -9,7 +9,7 @@ import {
 } from "../lib/db/queries.js";
 import { classifyIntent } from "../lib/search/intent-router.js";
 import { buildSolutionFaq, buildSolutionJsonLd } from "../lib/solutions/structured-data.js";
-import { howToTitle } from "../lib/solutions/meta.js";
+import { howToTitle, solutionMetaTitle } from "../lib/solutions/meta.js";
 import type { SolutionProblemType, SolutionSurface } from "../lib/types.js";
 
 const STAGE4_PROTOCOLS: {
@@ -64,6 +64,23 @@ const STAGE7_PROTOCOLS: {
   { slug: "nakip-v-chaynike", surface: "kitchen", problemType: "scale", sampleKeyword: "как убрать накипь в чайнике" },
 ];
 
+const STAGE8_WINTER_PROTOCOLS: {
+  slug: string;
+  surface: SolutionSurface;
+  problemType: SolutionProblemType;
+  sampleKeyword: string;
+}[] = [
+  { slug: "sol-na-kozhanoy-obuvi", surface: "other", problemType: "stain", sampleKeyword: "реагенты на обуви" },
+  { slug: "sol-na-zamshevoy-obuvi", surface: "other", problemType: "stain", sampleKeyword: "соль на замше" },
+  { slug: "razvody-na-puhovike-posle-stirki", surface: "other", problemType: "stain", sampleKeyword: "разводы на пуховике после стирки" },
+  { slug: "nakip-v-uvlazhnitele-vozduha", surface: "other", problemType: "scale", sampleKeyword: "накипь в увлажнителе воздуха" },
+  { slug: "bely-nalet-ot-uvlazhnitelya-na-mebeli", surface: "other", problemType: "scale", sampleKeyword: "белый налет от увлажнителя на мебели" },
+  { slug: "kondensat-plesen-na-otkosah-okna", surface: "window", problemType: "general", sampleKeyword: "плесень на откосах окна" },
+  { slug: "zapah-tabaka-v-kvartire", surface: "other", problemType: "odor", sampleKeyword: "запах табака в квартире" },
+  { slug: "vosk-ot-svechi-na-skateri", surface: "other", problemType: "stain", sampleKeyword: "воск от свечи на скатерти" },
+  { slug: "glintveyn-na-kovre", surface: "carpet", problemType: "stain", sampleKeyword: "глинтвейн на ковре" },
+];
+
 describe("howToTitle", () => {
   it("turns a noun phrase into a search-style «Как убрать …» question", () => {
     assert.equal(
@@ -78,10 +95,23 @@ describe("howToTitle", () => {
   });
 });
 
+describe("solutionMetaTitle", () => {
+  it("builds a concise high-intent title from the user's search phrasing", () => {
+    assert.equal(
+      solutionMetaTitle({ searchKeywords: ["вино на диване"], title: "Пятно красного вина на диване" } as never),
+      "Вино на диване: убрать самому или с мастером",
+    );
+    assert.equal(
+      solutionMetaTitle({ searchKeywords: ["как отмыть духовку от жира"], title: "Застарелый жир" } as never),
+      "Как отмыть духовку от жира: самому или с мастером",
+    );
+  });
+});
+
 describe("solutions graph and data layer", () => {
-  it("loads 31 published solutions with complete protocol data", async () => {
+  it("loads 40 published solutions with complete protocol data", async () => {
     const solutions = await getAllSolutions();
-    assert.equal(solutions.length, 31);
+    assert.equal(solutions.length, 40);
 
     for (const sol of solutions) {
       assert.ok(sol.id, "solution must have an id");
@@ -220,6 +250,28 @@ describe("solutions graph and data layer", () => {
     }
   });
 
+  it("includes winter demand protocols with intent routing and BY/RU/KZ estimates", async () => {
+    const keywords = await getIntentKeywords();
+
+    for (const expected of STAGE8_WINTER_PROTOCOLS) {
+      const solution = await getSolutionBySlug(expected.slug);
+      assert.ok(solution, `missing winter protocol ${expected.slug}`);
+      assert.equal(solution.surface, expected.surface);
+      assert.equal(solution.problemType, expected.problemType);
+      assert.ok(solution.diySteps.length >= 3, `${expected.slug} must have practical household steps`);
+      assert.ok(solution.warnings.length >= 3, `${expected.slug} must warn about unsafe cleaning`);
+      assert.ok(solution.diyCostNote, `${expected.slug} must have household cost fallback`);
+
+      const estimates = await getPriceEstimates({ solutionId: expected.slug });
+      const countries = estimates.map((e) => e.countryCode).sort();
+      assert.deepEqual(countries, ["BY", "KZ", "RU"], `${expected.slug} must have BY, RU, KZ estimates`);
+
+      const classified = classifyIntent(expected.sampleKeyword, keywords);
+      assert.equal(classified.target?.kind, "solution");
+      assert.equal(classified.target?.slug, expected.slug);
+    }
+  });
+
   it("finds a specific solution by slug with resolved brand recommendations", async () => {
     const solution = await getSolutionBySlug("vino-na-divane");
     assert.ok(solution);
@@ -231,7 +283,7 @@ describe("solutions graph and data layer", () => {
 
   it("returns unique solution slugs for SSG generateStaticParams", async () => {
     const slugs = await getSolutionSlugs();
-    assert.equal(slugs.length, 31);
+    assert.equal(slugs.length, 40);
     assert.ok(slugs.includes("vino-na-divane"));
     assert.ok(slugs.includes("poslestroy-zatirka-plitka"));
     assert.ok(slugs.includes("gryaz-na-belyh-krossovkah"));

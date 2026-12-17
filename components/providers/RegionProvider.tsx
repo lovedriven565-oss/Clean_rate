@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useSyncExternalStore } from "react";
 import {
   type City,
   type CountryCode,
@@ -40,7 +40,10 @@ const DEFAULT_STATE: RegionState = {
   citySlug: MARKETS[DEFAULT_COUNTRY_CODE].cities[0].slug,
 };
 
-const RegionContext = createContext<RegionContextValue | null>(null);
+let state = DEFAULT_STATE;
+let resolved = false;
+let initialized = false;
+const listeners = new Set<() => void>();
 
 function readCookie(name: string): string | undefined {
   if (typeof document === "undefined") return undefined;
@@ -63,46 +66,59 @@ function parseRegionCookie(raw: string | undefined): RegionState | null {
   return { countryCode, citySlug: getCity(countryCode, citySlug).slug };
 }
 
+function setRegion(countryCode: CountryCode, citySlug?: string) {
+  state = { countryCode, citySlug: getCity(countryCode, citySlug).slug };
+  resolved = true;
+  writeCookie(COOKIE_NAME, `${state.countryCode}:${state.citySlug}`);
+  emit();
+}
+
+function createSnapshot(): RegionContextValue {
+  const market = getMarket(state.countryCode);
+  const city = getCity(state.countryCode, state.citySlug);
+  return { ...state, market, city, currency: market.currency, resolved, setRegion };
+}
+
+let snapshot = createSnapshot();
+const serverSnapshot = snapshot;
+
+function emit() {
+  snapshot = createSnapshot();
+  for (const listener of listeners) listener();
+}
+
+function initializeFromCookie() {
+  if (initialized || typeof window === "undefined") return;
+  initialized = true;
+  const parsed = parseRegionCookie(readCookie(COOKIE_NAME));
+  if (!parsed) return; // нет cookie (не RU/BY) — остаёмся нейтральными, resolved не включаем
+  state = parsed;
+  resolved = true;
+  emit();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  initializeFromCookie();
+  return () => listeners.delete(listener);
+}
+
+function getSnapshot() {
+  return snapshot;
+}
+
+function getServerSnapshot() {
+  return serverSnapshot;
+}
+
 /**
  * Регион хранится в cookie на клиенте, без IP-редиректов и без региональных URL —
  * это SEO-безопасно и не влияет на индексацию существующих страниц.
+ *
+ * Важно: это внешний store, а не React Provider вокруг всего приложения. Поэтому
+ * серверное дерево страницы не попадает в один большой client-boundary и не
+ * увеличивает стоимость гидратации/LCP на mobile.
  */
-export function RegionProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<RegionState>(DEFAULT_STATE);
-  const [resolved, setResolved] = useState(false);
-
-  useEffect(() => {
-    queueMicrotask(() => {
-      const parsed = parseRegionCookie(readCookie(COOKIE_NAME));
-      if (!parsed) return; // нет cookie (не RU/BY) — остаёмся нейтральными, resolved не включаем
-      setState((current) => {
-        if (current.countryCode === parsed.countryCode && current.citySlug === parsed.citySlug) {
-          return current;
-        }
-        return parsed;
-      });
-      setResolved(true);
-    });
-  }, []);
-
-  const setRegion = useCallback((countryCode: CountryCode, citySlug?: string) => {
-    const next: RegionState = { countryCode, citySlug: getCity(countryCode, citySlug).slug };
-    setState(next);
-    setResolved(true);
-    writeCookie(COOKIE_NAME, `${next.countryCode}:${next.citySlug}`);
-  }, []);
-
-  const value = useMemo<RegionContextValue>(() => {
-    const market = getMarket(state.countryCode);
-    const city = getCity(state.countryCode, state.citySlug);
-    return { ...state, market, city, currency: market.currency, resolved, setRegion };
-  }, [state, resolved, setRegion]);
-
-  return <RegionContext.Provider value={value}>{children}</RegionContext.Provider>;
-}
-
 export function useRegion(): RegionContextValue {
-  const ctx = useContext(RegionContext);
-  if (!ctx) throw new Error("useRegion() должен вызываться внутри <RegionProvider>");
-  return ctx;
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

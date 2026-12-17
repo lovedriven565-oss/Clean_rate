@@ -3,6 +3,7 @@ import { formatMarketCurrency } from "@/lib/format";
 import { isCountryCode, getMarket } from "@/lib/markets";
 import { ORGANIZATION_ID, absoluteUrl } from "@/lib/site";
 import { solutionCoverWebp } from "./covers";
+import { solutionVideoPoster } from "./video-posters";
 import { SEVERITY_LABELS, SURFACE_LABELS, solutionSummary } from "./meta";
 import { parseVideoSource } from "./video";
 
@@ -137,7 +138,8 @@ export function buildSolutionJsonLd(
       "@id": `${url}#video`,
       name: `Видеоразбор: ${solution.title}`,
       description: solutionSummary(solution, 160),
-      thumbnailUrl: [absoluteUrl(solutionCoverWebp(solution))],
+      thumbnailUrl: [absoluteUrl(solutionVideoPoster(solution.slug) ?? solutionCoverWebp(solution))],
+      ...(solution.datePublished ? { uploadDate: solution.datePublished } : {}),
       ...(videoSource.kind === "iframe"
         ? { embedUrl: videoSource.embedUrl }
         : { contentUrl: videoSource.url }),

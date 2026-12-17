@@ -48,8 +48,8 @@
   --color-ph-neutral: hsl(var(--ph-neutral));
   --color-ph-mild-alkali: hsl(var(--ph-mild-alkali));
   --color-ph-alkali: hsl(var(--ph-alkali));
-  --font-sans: var(--font-golos), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-golos), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Roboto Mono", monospace;
   --radius-panel: 0.75rem;
   --radius-control: 0.625rem;

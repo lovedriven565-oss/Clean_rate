@@ -10,6 +10,7 @@ const columns = [
     title: "Платформа",
     links: [
       { href: "/solutions", label: "Решения задач" },
+      { href: "/zima", label: "Зимние задачи" },
       { href: "/solutions/methodology", label: "Как проверяются инструкции" },
       { href: "/rating", label: "Рейтинг компаний" },
       { href: "/assistant", label: "ИИ-консультант" },
@@ -46,7 +47,7 @@ export async function Footer() {
   ];
 
   return (
-    <footer className="border-t border-border bg-cta text-cta-foreground">
+    <footer className="border-t border-border bg-cta text-cta-foreground [content-visibility:auto] [contain-intrinsic-size:auto_720px]">
       <div className="container grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)] lg:py-18">
         <div className="flex flex-col items-start gap-5">
           <Link href="/" prefetch={false} className="font-display font-bold tracking-tight text-cta-foreground">

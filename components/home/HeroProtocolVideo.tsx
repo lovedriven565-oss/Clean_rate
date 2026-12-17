@@ -5,7 +5,7 @@ import { ArrowUpRight, Pause, Play } from "lucide-react";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const VIDEO_SRC = "https://chistolab.pro/media/hero-protocols-loop.mp4";
+const VIDEO_SRC = "/media/hero-protocols-loop.mp4";
 const POSTER_SRC = "/covers/hero-protocols-poster-640.webp";
 
 /**

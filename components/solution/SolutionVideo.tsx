@@ -12,7 +12,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { solutionCoverWebp } from "@/lib/solutions/covers";
-import { parseVideoSource } from "@/lib/solutions/video";
+import { solutionVideoPoster } from "@/lib/solutions/video-posters";
+import { parseVideoSource, sameSiteMediaPath } from "@/lib/solutions/video";
 import type { Brand, Solution } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,7 @@ export function SolutionVideo({
   const effectiveUrl = videoUrl ?? solution?.videoUrl;
   const effectiveTitle = title ?? solution?.title ?? "Протокол чистоты";
   const source = parseVideoSource(effectiveUrl);
+  const poster = solution ? solutionVideoPoster(solution.slug) ?? solutionCoverWebp(solution) : undefined;
 
   const trackVideo = (step: "play" | "complete") => {
     if (!solution) return;
@@ -85,7 +87,7 @@ export function SolutionVideo({
             <InlineVideo
               url={source.url}
               title={effectiveTitle}
-              poster={solution ? solutionCoverWebp(solution) : undefined}
+              poster={poster}
               onPlay={() => trackVideo("play")}
               onEnded={() => trackVideo("complete")}
             />
@@ -149,7 +151,7 @@ function InlineVideo({
 
   return (
     <video
-      src={url}
+      src={sameSiteMediaPath(url)}
       poster={poster}
       controls
       autoPlay

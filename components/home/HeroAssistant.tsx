@@ -1,11 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { Loader2, X } from "lucide-react";
 import { useAssistantConsult } from "@/lib/assistant/useAssistantConsult";
 import type { AssistantAnswer, AssistantTiming } from "@/lib/assistant/engine";
 import { trackEvent } from "@/lib/analytics";
+import { scrollBehavior } from "@/lib/utils";
 
 export interface HeroAskContext {
   timing?: AssistantTiming;
@@ -138,29 +139,45 @@ interface HeroAnswerSlotProps {
 }
 
 /**
- * Правая колонка hero: без запроса — картинка, при запросе — ответ технолога в тех же габаритах
- * (без CLS). На мобильных карточка дополнительно рендерится под полем поиска.
+ * Правая колонка hero на desktop: без запроса — картинка, при запросе — ответ технолога
+ * в тех же габаритах (без CLS). Мобильная карточка живёт в HeroMobileAnswerSlot сразу
+ * под полем поиска, иначе пользователь не видит, что ответ уже пришёл.
  */
 export function HeroAnswerSlot({ children }: HeroAnswerSlotProps) {
-  const { active, loading, answer } = useHeroAssistant();
+  const { active, loading } = useHeroAssistant();
   const showAnswer = active || loading;
 
   return (
-    <>
-      <div className="relative hidden min-h-[340px] overflow-hidden bg-muted lg:block">
-        <div className={showAnswer ? "hidden" : "absolute inset-0"}>{children}</div>
-        {showAnswer && (
-          <div className="absolute inset-0 overflow-y-auto p-5">
-            <HeroAnswerCard />
-          </div>
-        )}
-      </div>
+    <div className="relative hidden min-h-[340px] overflow-hidden bg-muted lg:col-start-2 lg:row-start-1 lg:row-end-3 lg:block">
+      <div className={showAnswer ? "hidden" : "absolute inset-0"}>{children}</div>
       {showAnswer && (
-        <div className="mt-4 lg:hidden">
+        <div className="absolute inset-0 overflow-y-auto p-5">
           <HeroAnswerCard />
         </div>
       )}
-    </>
+    </div>
+  );
+}
+
+/** Мобильный ответ ИИ — не в конце grid-колонки, а сразу после поиска и до CTA. */
+export function HeroMobileAnswerSlot() {
+  const { active, loading, answer } = useHeroAssistant();
+  const ref = useRef<HTMLDivElement>(null);
+  const showAnswer = active || loading;
+
+  useEffect(() => {
+    if (!showAnswer) return;
+    const id = window.setTimeout(() => {
+      ref.current?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
+    }, 80);
+    return () => window.clearTimeout(id);
+  }, [showAnswer, answer]);
+
+  if (!showAnswer) return null;
+  return (
+    <div ref={ref} className="mt-4 scroll-mt-24 lg:hidden">
+      <HeroAnswerCard />
+    </div>
   );
 }
 

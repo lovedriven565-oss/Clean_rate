@@ -66,6 +66,15 @@ export function isSurface(value: string | null | undefined): value is SolutionSu
   return !!value && value in SURFACE_LABELS;
 }
 
+/** SEO/OG-title протокола: высокоинтентный запрос пользователя вместо длинного редакционного названия. */
+export function solutionMetaTitle(solution: Solution): string {
+  const topic = solution.searchKeywords[0] ?? solution.title;
+  const capitalized = `${topic.charAt(0).toUpperCase()}${topic.slice(1)}`;
+  return capitalized.startsWith("Как ")
+    ? `${capitalized}: самому или с мастером`
+    : `${capitalized}: убрать самому или с мастером`;
+}
+
 /** Короткое описание для карточек и meta description — первый шаг протокола без хвоста. */
 export function solutionSummary(solution: Solution, maxLength = 150): string {
   const first = solution.diySteps[0]?.instruction ?? solution.whenToCallPro;

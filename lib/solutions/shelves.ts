@@ -80,13 +80,31 @@ const SHELF_DEFS: ShelfDef[] = [
     match: (s) => s.surface === "bathroom",
   },
   {
+    id: "window",
+    title: "Окна и откосы",
+    note: "Конденсат, швы и плесень",
+    href: "/solutions?surface=window",
+    img: "/shelves/window.jpg",
+    imgAlt: "Стеклопакет и оконные откосы в комнате",
+    match: (s) => s.surface === "window",
+  },
+  {
+    id: "home-care",
+    title: "Обувь, текстиль и техника",
+    note: "Соль, разводы и белый налёт",
+    href: "/solutions?surface=other",
+    img: "/shelves/home-care.jpg",
+    imgAlt: "Белые кроссовки во время бережной чистки",
+    match: (s) => s.surface === "other" && s.audience !== "b2b",
+  },
+  {
     id: "office",
     title: "Офис и бизнес",
     note: "Регламентная и срочная уборка",
     href: "/solutions?type=general",
     img: "/shelves/office.jpg",
     imgAlt: "Пустой современный офис с рабочими местами",
-    match: (s) => s.problemType === "general",
+    match: (s) => s.problemType === "general" && (s.audience === "b2b" || s.audience === "both"),
   },
 ];
 

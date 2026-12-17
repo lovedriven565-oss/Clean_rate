@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseVideoSource } from "../lib/solutions/video.js";
+import { seedSolutions } from "../db/seed-data.js";
+import { solutionVideoPoster } from "../lib/solutions/video-posters.js";
+import { parseVideoSource, sameSiteMediaPath } from "../lib/solutions/video.js";
 
 describe("parseVideoSource", () => {
   it("returns null for missing, malformed or non-https input", () => {
@@ -67,5 +69,18 @@ describe("parseVideoSource", () => {
     });
     const kling = parseVideoSource("https://chistolab.pro/media/1/Kling_VIDEO_Vertical_9.mp4");
     assert.equal(kling?.kind === "file" && kling.vertical, true);
+  });
+  it("has a frame poster for every file-video solution", () => {
+    const missing = seedSolutions
+      .filter((solution) => solution.videoUrl?.endsWith(".mp4"))
+      .filter((solution) => !solutionVideoPoster(solution.slug))
+      .map((solution) => solution.slug);
+    assert.deepEqual(missing, []);
+  });
+
+  it("normalizes own-domain media URLs to same-origin worker paths", () => {
+    assert.equal(sameSiteMediaPath("https://chistolab.pro/media/vino-na-divane-9x16.mp4"), "/media/vino-na-divane-9x16.mp4");
+    assert.equal(sameSiteMediaPath("https://www.chistolab.pro/media/hero-protocols-loop.mp4"), "/media/hero-protocols-loop.mp4");
+    assert.equal(sameSiteMediaPath("https://cdn.example.com/guides/wine.mp4"), "https://cdn.example.com/guides/wine.mp4");
   });
 });

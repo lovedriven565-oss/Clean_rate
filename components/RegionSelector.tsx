@@ -10,7 +10,7 @@ type RegionValue = `${CountryCode}:${string}`;
 const groups = ENABLED_MARKETS.map((market) => ({ market, cities: openCities(market) }));
 
 /**
- * Выбор страны и города. Значение хранится в RegionProvider (cookie ch_region),
+ * Выбор страны и города. Значение хранится во внешнем region-store (cookie ch_region),
  * поэтому смена региона мгновенно меняет валюту смет и список компаний без перезагрузки.
  */
 export function RegionSelector({ className, variant = "pill" }: { className?: string; variant?: "pill" | "block" }) {

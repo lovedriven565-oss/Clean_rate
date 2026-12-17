@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { SearchX } from "lucide-react";
+import { Search, SearchX } from "lucide-react";
 import { PillTabs } from "@/components/ui/fx";
+import { Input } from "@/components/ui/primitives";
 import type { Solution, SolutionProblemType, SolutionSurface } from "@/lib/types";
 import {
   PROBLEM_TYPES,
@@ -26,16 +27,28 @@ function ExplorerInner({ solutions }: { solutions: Solution[] }) {
   const surfaceParam = searchParams.get("surface");
   const activeType: SolutionProblemType | "all" = isProblemType(typeParam) ? typeParam : "all";
   const activeSurface: SolutionSurface | "all" = isSurface(surfaceParam) ? surfaceParam : "all";
+  const [query, setQuery] = useState("");
 
   const availableTypes = useMemo(() => PROBLEM_TYPES.filter((t) => solutions.some((s) => s.problemType === t)), [solutions]);
   const availableSurfaces = useMemo(() => SURFACES.filter((s) => solutions.some((sol) => sol.surface === s)), [solutions]);
 
   const filtered = useMemo(
-    () =>
-      solutions.filter(
-        (s) => (activeType === "all" || s.problemType === activeType) && (activeSurface === "all" || s.surface === activeSurface)
-      ),
-    [solutions, activeType, activeSurface]
+    () => {
+      const normalized = query.trim().toLowerCase();
+      return solutions.filter((solution) => {
+        const matchesFacets = (activeType === "all" || solution.problemType === activeType) && (activeSurface === "all" || solution.surface === activeSurface);
+        if (!matchesFacets) return false;
+        if (!normalized) return true;
+        const haystack = [
+          solution.title,
+          solution.material ?? "",
+          ...solution.searchKeywords,
+          ...solution.diySteps.map((step) => step.instruction),
+        ].join(" ").toLowerCase();
+        return normalized.split(/\s+/).every((token) => haystack.includes(token));
+      });
+    },
+    [solutions, activeType, activeSurface, query]
   );
 
   function update(key: "type" | "surface", value: string | null) {
@@ -48,7 +61,19 @@ function ExplorerInner({ solutions }: { solutions: Solution[] }) {
 
   return (
     <div>
-      <div className="space-y-3">
+      <div className="relative max-w-2xl">
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          type="search"
+          aria-label="Найти протокол по задаче"
+          placeholder="Найти протокол: соль на обуви, запах, плесень…"
+          className="h-12 rounded-full pl-10"
+        />
+      </div>
+
+      <div className="mt-4 space-y-3">
         <PillTabs
           label="Тип задачи"
           className={TABS_CLASS}
@@ -95,7 +120,10 @@ function ExplorerInner({ solutions }: { solutions: Solution[] }) {
           <p className="text-sm text-muted-foreground">Для этой комбинации решений пока нет.</p>
           <button
             type="button"
-            onClick={() => router.replace(pathname, { scroll: false })}
+            onClick={() => {
+              setQuery("");
+              router.replace(pathname, { scroll: false });
+            }}
             className="text-sm font-semibold text-teal hover:underline"
           >
             Сбросить фильтры
