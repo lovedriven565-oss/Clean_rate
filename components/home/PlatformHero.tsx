@@ -122,7 +122,9 @@ function HeroMobileVideoStrip() {
             <span className="relative block aspect-[4/5]">
               {/* eslint-disable-next-line @next/next/no-img-element -- локальный заранее сжатый webp-постер, не нагружаем LCP image optimizer */}
               <img
-                src={card.poster}
+                src={card.poster.replace(".webp", "-240.webp")}
+                srcSet={`${card.poster.replace(".webp", "-240.webp")} 240w, ${card.poster} 480w`}
+                sizes="(min-width: 640px) 31vw, 27vw"
                 alt=""
                 loading="lazy"
                 decoding="async"

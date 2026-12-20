@@ -11,7 +11,7 @@
       "startServerCommand": "npm run start -- --port 3100",
       "startServerReadyPattern": "Ready in|started server",
       "startServerReadyTimeout": 60000,
-      "numberOfRuns": 1
+      "numberOfRuns": 3
     },
     "assert": {
       "assertions": {
