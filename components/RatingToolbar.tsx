@@ -109,7 +109,7 @@ export function RatingToolbar({
         { value: "all", label: "Все города" },
         ...cities.map((city) => ({ value: city, label: city })),
       ]}
-      className="sm:w-52"
+      className="max-sm:col-span-2 sm:w-52"
     />
   );
 
@@ -123,7 +123,7 @@ export function RatingToolbar({
         value: opt.key,
         label: opt.label,
       }))}
-      className="sm:w-48"
+      className="max-sm:col-span-2 sm:w-48"
     />
   );
 

@@ -428,7 +428,7 @@ export function AssistantPanel({
                       onClick={() => handleMaterialToggle(mat)}
                       aria-pressed={active}
                       className={cn(
-                        "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                        "min-h-11 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors sm:min-h-8 sm:px-3 sm:py-1",
                         active
                           ? "border-teal bg-teal text-teal-foreground"
                           : "border-border bg-muted/40 text-muted-foreground hover:border-teal/30 hover:text-foreground"
