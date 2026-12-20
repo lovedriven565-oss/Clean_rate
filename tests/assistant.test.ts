@@ -912,6 +912,28 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "guide-zapah-i-moika-holodilnika");
   });
 
+  it("does not discard a contaminated object when only urine odor is denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "На ковре моча пахнет? Нет.",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("does not leak one appliance denial across a completed positive clause", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Холодильник пахнет и микроволновка не пахнет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-v-holodilnike");
+  });
+
   it("applies a shared odor denial to coordinated appliances", async () => {
     const answer = await consult({
       env: null,

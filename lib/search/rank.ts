@@ -535,17 +535,31 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         const clauseAsksAboutOdor = clause.includes("?") && /(?:запах|пахнет|воняет|вонь)/iu.test(clause);
         const questionAnsweredNo = answerStartsWithNo && clauseAsksAboutOdor;
         const words = clause.split(/[^a-zа-я0-9]+/u).filter(Boolean);
+        const questionPresupposesUrine = words.some((word) => {
+          const wordStem = tokenizeRussianStems(word)[0];
+          return wordStem !== undefined && ANIMAL_URINE_EVIDENCE_STEMS.has(wordStem);
+        });
         const negativeIndexes = new Set<number>();
         words.forEach((word, index) => {
-          if (questionAnsweredNo && matchesStem(word)) negativeIndexes.add(index);
+          // В «моча на ковре пахнет? — нет» отрицается запах, но ковёр и моча
+          // остаются presupposed contamination context. Такой вопрос не исключает объект.
+          if (questionAnsweredNo && !questionPresupposesUrine && matchesStem(word)) negativeIndexes.add(index);
         });
         for (let index = 0; index < words.length; index += 1) {
           if (matchesStem(words[index])) {
+            let sawPositiveOdorPredicate = false;
             for (let scan = index + 1; scan < Math.min(words.length, index + 6); scan += 1) {
+              // «Холодильник пахнет и микроволновка не пахнет» — координация двух
+              // клауз: первая уже завершена positive predicate. В coordinated noun
+              // phrase «холодильник и микроволновка запаха нет» такого predicate нет.
+              if (words[scan] === "и" && sawPositiveOdorPredicate) break;
               if (isScanStop(words, scan)) break;
               if (isNegationAt(words, scan)) {
                 negativeIndexes.add(index);
                 break;
+              }
+              if (isOdorWord(words[scan]) || words[scan].startsWith("пахнет") || words[scan].startsWith("воняет")) {
+                sawPositiveOdorPredicate = true;
               }
             }
           }
@@ -569,7 +583,12 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     // на ковре не отменяет ковёр, уже подтверждённый как место загрязнения.
     return sawNegativeMention && !sawPositiveMention;
   };
-  const negatedObjectStems = new Set([...rawQueryObjectStems].filter((stem) => objectRuledOutInQuery(stem)));
+  // Object denial осмысленно только в чистом odor-troubleshooting: «нет запаха в машине»
+  // исключает machine как источник запаха. Если уже есть подтверждённое загрязнение
+  // («моча на ковре»), отсутствие запаха не отменяет сам объект и необходимость обработки.
+  const negatedObjectStems = new Set(
+    problemSourceStems.size === 0 ? [...rawQueryObjectStems].filter((stem) => objectRuledOutInQuery(stem)) : []
+  );
   const queryObjectStems = new Set([...rawQueryObjectStems].filter((stem) => !negatedObjectStems.has(stem)));
   const hasAnimalHairOwner = effectiveSubjectStems.some((stem) => ANIMAL_OWNER_STEMS.has(stem));
   const hasAnimalHairNoun = effectiveSubjectStems.some((stem) => ANIMAL_HAIR_NOUN_STEMS.has(stem));
