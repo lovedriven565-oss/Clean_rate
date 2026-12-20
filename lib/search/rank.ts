@@ -23,7 +23,7 @@ export const SOLUTION_CHEMICAL_ALIASES: Record<string, string[]> = {
     "моча", "писал", "описался", "памперс", "горшок", "рвота", "тошнота", "ураты", "аммиак",
   ],
   "zapah-tabaka-v-kvartire": [
-    "табак", "сигарета", "сигареты", "сигаретный", "сигаретного", "дым", "курение", "курево", "пепел", "пепельница", "никотин",
+    "табак", "сигарета", "сигареты", "сигаретный", "сигаретного", "курение", "курево", "пепел", "пепельница", "никотин",
   ],
   "zapah-zhivotnyh-kover": [
     "кот", "кошка", "кошачий", "собака", "пес", "щенок", "котенок", "животное", "питомец",
@@ -126,7 +126,8 @@ const GENERIC_ACTION_STEMS = new Set(
 const LOW_SIGNAL_CONTEXT_STEMS = new Set(
   [
     "пятно", "пятна", "загрязнение", "грязь", "след", "следы", "развод", "разводы",
-    "запах", "запахи", "вонь", "аромат", "квартира", "дом", "комната", "помещение",
+    "запах", "запахи", "вонь", "аромат", "дым", "гарь", "горелый", "горелого", "паленый",
+    "квартира", "дом", "комната", "помещение",
     "свежее", "свежий", "старое", "старый", "засохшее", "срочно", "быстро", "самому",
     "самостоятельно", "народными", "средство", "средствами", "можно", "нужно",
   ].flatMap((w) => tokenizeRussianStems(w))
@@ -141,8 +142,8 @@ const ODOR_OBJECT_CONTEXT_STEMS = new Set(
   [
     "квартира", "дом", "комната", "помещение", "кухня", "ванная", "туалет", "санузел",
     "балкон", "лоджия", "подвал", "гараж", "машина", "автомобиль", "авто", "салон",
-    "холодильник", "морозилка", "шкаф", "гардероб", "обувь", "кроссовки", "ковер",
-    "ковролин", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита",
+    "холодильник", "морозилка", "шкаф", "гардероб", "обувь", "кроссовки", "сапоги", "кеды", "ковер",
+    "ковролин", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита", "чайник", "вытяжка", "камин",
     "стиральная", "посудомоечная", "кондиционер", "увлажнитель",
   ].flatMap((w) => tokenizeRussianStems(w))
 );
@@ -160,6 +161,50 @@ const SURFACE_OBJECT_CONTEXT_STEMS = new Set(
     ),
   ]
 );
+
+/** Материалы тоже не являются источником пятна: «замша на диване» не должна уводить в протокол замшевых сапог. */
+const MATERIAL_CONTEXT_STEMS = new Set(
+  [
+    "замша", "замшевый", "нубук", "нубуковый", "кожа", "кожаный", "велюр", "велюровый", "флок", "шенилл",
+    "текстиль", "текстильный", "ткань", "тканевый", "пластик", "пластиковый", "дерево", "деревянный",
+    "ламинат", "паркет", "плитка", "керамика", "керамический", "металл", "металлический", "сталь", "стальной",
+    "алюминий", "алюминиевый", "хром", "хромированный", "микрофибра", "синтетика", "синтетический",
+  ].flatMap((w) => tokenizeRussianStems(w))
+);
+
+const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS]);
+
+/** Источники, чей remediation-протокол одновременно устраняет и причину запаха. Не путать с пятном клея/сольвента: удаление пятна не является протоколом от запаха. */
+const ODOR_CAUSING_SOURCE_STEMS = new Set(
+  ["плесень", "грибок"].flatMap((w) => tokenizeRussianStems(w))
+);
+
+function stemsOf(words: string[]): Set<string> {
+  return new Set(words.flatMap((word) => tokenizeRussianStems(word)));
+}
+
+const SHOE_OBJECT_STEMS = stemsOf(["обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли"]);
+const VEHICLE_OBJECT_STEMS = stemsOf(["машина", "автомобиль", "авто", "салон"]);
+const APPLIANCE_OBJECT_GROUPS: Array<[string, Set<string>]> = [
+  ["appliance:fridge", stemsOf(["холодильник", "морозилка"])],
+  ["appliance:microwave", stemsOf(["микроволновка", "свч"])],
+  ["appliance:oven", stemsOf(["духовка", "духовой", "плита"])],
+  ["appliance:kettle", stemsOf(["чайник"])],
+  ["appliance:hood", stemsOf(["вытяжка"])],
+  ["appliance:washing", stemsOf(["стиральная"])],
+  ["appliance:dishwasher", stemsOf(["посудомоечная"])],
+  ["appliance:conditioner", stemsOf(["кондиционер", "увлажнитель"])],
+];
+
+function highRiskObjectGroups(stems: Set<string>): Set<string> {
+  const groups = new Set<string>();
+  if ([...SHOE_OBJECT_STEMS].some((stem) => stems.has(stem))) groups.add("shoes");
+  if ([...VEHICLE_OBJECT_STEMS].some((stem) => stems.has(stem))) groups.add("vehicle");
+  for (const [group, groupStems] of APPLIANCE_OBJECT_GROUPS) {
+    if ([...groupStems].some((stem) => stems.has(stem))) groups.add(group);
+  }
+  return groups;
+}
 
 export interface RankedSolutionMatch {
   solution: Solution;
@@ -214,7 +259,7 @@ export function hasUnspecifiedProblemQuery(normalizedQuery: string): boolean {
   const specificSubjectStems = effectiveSubjectStems.filter((stem) => !LOW_SIGNAL_CONTEXT_STEMS.has(stem));
   return (
     effectiveSubjectStems.some((stem) => GENERIC_PROBLEM_STEMS.has(stem)) &&
-    !specificSubjectStems.some((stem) => !SURFACE_OBJECT_CONTEXT_STEMS.has(stem))
+    !specificSubjectStems.some((stem) => !NON_SOURCE_CONTEXT_STEMS.has(stem))
   );
 }
 
@@ -227,13 +272,18 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   const effectiveSubjectStems = subjectStems.length > 0 ? subjectStems : queryStems;
   const specificSubjectStems = new Set(effectiveSubjectStems.filter((stem) => !LOW_SIGNAL_CONTEXT_STEMS.has(stem)));
   const isOdorQuery = effectiveSubjectStems.some((stem) => ODOR_QUERY_STEMS.has(stem));
+  // В конструкции «запах пластика/замши» материал является источником запаха,
+  // а не поверхностью. Поэтому для odor-запросов исключаем из источников только объекты,
+  // а для пятен — ещё и материалы («пятно на пластике»).
+  const nonSourceContextStems = isOdorQuery ? SURFACE_OBJECT_CONTEXT_STEMS : NON_SOURCE_CONTEXT_STEMS;
   const problemSourceStems = new Set(
     effectiveSubjectStems.filter(
-      (stem) => specificSubjectStems.has(stem) && !ODOR_QUERY_STEMS.has(stem) && !SURFACE_OBJECT_CONTEXT_STEMS.has(stem)
+      (stem) => specificSubjectStems.has(stem) && !ODOR_QUERY_STEMS.has(stem) && !nonSourceContextStems.has(stem)
     )
   );
+  const queryObjectStems = new Set(effectiveSubjectStems.filter((stem) => SURFACE_OBJECT_CONTEXT_STEMS.has(stem)));
   const hasUnspecifiedProblem = effectiveSubjectStems.some((stem) => GENERIC_PROBLEM_STEMS.has(stem)) &&
-    !effectiveSubjectStems.some((stem) => specificSubjectStems.has(stem) && !SURFACE_OBJECT_CONTEXT_STEMS.has(stem));
+    !effectiveSubjectStems.some((stem) => specificSubjectStems.has(stem) && !NON_SOURCE_CONTEXT_STEMS.has(stem));
   const machineStem = tokenizeRussianStems("машина")[0];
   const bareMachineQuery = Boolean(
     machineStem &&
@@ -262,13 +312,18 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       let matchedTokens = 0;
       let specificPrimaryHits = 0;
       let odorSourceHits = 0;
+      let objectPrimaryHits = 0;
+      const candidateObjectStems = new Set([...primaryStems].filter((stem) => SURFACE_OBJECT_CONTEXT_STEMS.has(stem)));
       for (const stem of effectiveSubjectStems) {
         if (primaryStems.has(stem) || rawPrimary.includes(stem)) {
           hits += 3;
           primaryHits += 1;
           matchedTokens += 1;
           if (specificSubjectStems.has(stem)) specificPrimaryHits += 1;
-          if (problemSourceStems.has(stem)) odorSourceHits += 1;
+          // Материал в чужом протоколе («пластик» в инструкции про суперклей) не доказывает,
+          // что этот протокол умеет убирать ЗАПАХ этого материала.
+          if (problemSourceStems.has(stem) && !MATERIAL_CONTEXT_STEMS.has(stem)) odorSourceHits += 1;
+          if (queryObjectStems.has(stem)) objectPrimaryHits += 1;
         } else if (secondaryStems.has(stem) || rawSecondary.includes(stem)) {
           hits += 1;
           matchedTokens += 1;
@@ -296,13 +351,29 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         }
       }
 
+      const odorCausingSourceHit =
+        odorSourceHits > 0 && [...problemSourceStems].some((stem) => ODOR_CAUSING_SOURCE_STEMS.has(stem));
       const odorRelevant =
-        s.problemType === "odor" || [...ODOR_QUERY_STEMS].some((stem) => primaryStems.has(stem) || rawPrimary.includes(stem));
+        s.problemType === "odor" ||
+        odorCausingSourceHit ||
+        [...ODOR_QUERY_STEMS].some((stem) => primaryStems.has(stem) || rawPrimary.includes(stem));
       const applianceMismatch =
         bareMachineQuery && (rawPrimary.includes("стиральн") || rawPrimary.includes("посудомоечн"));
+      // Если пользователь назвал другой объект, протокол с явным несовпадающим объектом не считается
+      // доказанным только из-за совпадения материала или химического источника.
+      const queryHighRiskGroups = highRiskObjectGroups(queryObjectStems);
+      const candidateHighRiskGroups = highRiskObjectGroups(candidateObjectStems);
+      const sharesHighRiskGroup = [...queryHighRiskGroups].some((group) => candidateHighRiskGroups.has(group));
+      const involvesHighRiskObject = queryHighRiskGroups.size > 0 || candidateHighRiskGroups.size > 0;
+      const objectMismatch =
+        involvesHighRiskObject &&
+        queryObjectStems.size > 0 &&
+        candidateObjectStems.size > 0 &&
+        objectPrimaryHits === 0 &&
+        !sharesHighRiskGroup;
       const broadGeneralGuide = s.id === "guide-generalnaya-uborka-kvartiry";
       const sourceMissing = problemSourceStems.size > 0 && odorSourceHits === 0;
-      const weakEvidence = applianceMismatch || sourceMissing || (isOdorQuery
+      const weakEvidence = applianceMismatch || objectMismatch || sourceMissing || (isOdorQuery
         ? !odorRelevant || specificPrimaryHits === 0
         : specificPrimaryHits === 0 && !broadGeneralGuide);
 
