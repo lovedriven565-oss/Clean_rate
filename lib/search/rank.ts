@@ -156,7 +156,7 @@ const ODOR_OBJECT_CONTEXT_STEMS = new Set(
     "квартира", "дом", "комната", "помещение", "кухня", "ванная", "ванна", "туалет", "унитаз", "раковина", "санузел",
     "коридор", "прихожая", "спальня", "гостиная", "детская", "кладовая", "офис",
     "балкон", "лоджия", "подвал", "гараж", "машина", "автомобиль", "авто", "салон",
-    "холодильник", "морозилка", "шкаф", "гардероб", "кухонный", "кухонная", "обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли", "ковер",
+    "холодильник", "морозилка", "шкаф", "гардероб", "кухонный", "кухонная", "кухонных", "обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли", "ковер",
     "душ", "душевая", "кабина",
     "ковролин", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита", "чайник", "вытяжка", "камин",
     "стиральная", "посудомоечная", "кондиционер", "увлажнитель",
@@ -315,7 +315,7 @@ const BROAD_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["living-room", stemsOf(["гостиная"])],
   ["utility-room", stemsOf(["кладовая", "подвал", "гараж", "офис"])],
   ["living-space", stemsOf(["квартира", "дом", "комната", "помещение"])],
-  ["kitchen", stemsOf(["кухня", "кухонный", "кухонная"])],
+  ["kitchen", stemsOf(["кухня", "кухонный", "кухонная", "кухонных"])],
   ["structure", stemsOf(["стена", "обои", "потолок", "потолке"])],
   ["hard-floor", stemsOf(["пол", "плитка", "ламинат", "паркет"])],
   ["hard-furniture", stemsOf(["стол", "столешница", "мебель", "фасад"])],
@@ -393,6 +393,14 @@ function materialFamilies(stems: Set<string>): Set<string> {
 }
 
 const COMBUSTIBLE_SOURCE_STEMS = stemsOf(["еда", "еды", "пища", "пищи", "табак", "сигарета", "сигаретный"]);
+const ROUTINE_CHEMICAL_SOURCE_STEMS = stemsOf([
+  "суперклей", "суперклея", "клей", "скотч", "затирка", "эпоксидная", "цемент", "пена", "грунтовка",
+  "чай", "чая", "кофе", "какао", "вино", "вина", "сок", "шоколад", "мандарин", "икра", "еда", "пища",
+  "кровь", "крови", "моча", "мочи", "воск", "воска", "парафин", "жвачка", "смола",
+  "фломастер", "маркер", "чернила", "краска", "йод", "зеленка", "помада",
+  "жир", "жира", "масло", "нагар", "копоть", "ржавчина", "соль", "реагент", "пот",
+  "плесень", "грибок", "табак", "сигарета",
+]);
 
 export interface RankedSolutionMatch {
   solution: Solution;
@@ -652,6 +660,13 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   );
   const hasUnspecifiedProblem = effectiveSubjectStems.some((stem) => GENERIC_PROBLEM_STEMS.has(stem)) &&
     !effectiveSubjectStems.some((stem) => specificSubjectStems.has(stem) && !nonSourceContextStems.has(stem));
+  const routineObjectCareQuery =
+    actionStems.length > 0 &&
+    queryObjectStems.size > 0 &&
+    !effectiveSubjectStems.some((stem) =>
+      GENERIC_PROBLEM_STEMS.has(stem) ||
+      (!nonSourceContextStems.has(stem) && !ODOR_QUERY_STEMS.has(stem))
+    );
   const machineStem = tokenizeRussianStems("машина")[0];
   const bareMachineQuery = Boolean(
     machineStem &&
@@ -676,7 +691,16 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     /(?:пластик|упаковк|пакет|пленк|контейнер)/iu.test(normalizedRaw);
   const positiveMeltingRaw = normalizedRaw
     .replace(/(?:ничего\s+не\s+(?:плавится|искрит)|не\s+(?:плавится|искрит)|(?:проводка|электрика|изоляция|шнур)\s+не\s+(?:плавится|искрит))/giu, " ");
-  const hasMeltingHazardCue = tokenizeRussianStems(positiveMeltingRaw).some((stem) => MELTING_HAZARD_STEMS.has(stem));
+  const meltingBenignSubstance = /(?:воск|свеч|парафин|стеарин)/iu.test(positiveMeltingRaw);
+  const meltingHazardContext =
+    /(?:провод|электр|изоляц|шнур|розетк|пластик|стиральн|посудомоечн|духовк|микроволновк|свч|холодильник|чайник|утюг|кондиционер)/iu.test(positiveMeltingRaw);
+  const hasMeltingHazardCue =
+    !meltingBenignSubstance &&
+    meltingHazardContext &&
+    tokenizeRussianStems(positiveMeltingRaw).some((stem) => MELTING_HAZARD_STEMS.has(stem));
+  const positiveEventRaw = normalizedRaw
+    .replace(/(?:не\s+было\s+(?:потопа|затопления|пожара|задымления)|(?:потопа|затопления|пожара|задымления)\s+не\s+было|без\s+(?:потопа|затопления|пожара|задымления))/giu, " ");
+  const positiveEventStems = tokenizeRussianStems(positiveEventRaw);
   const hasLaundryContext = effectiveSubjectStems.some((stem) => PROCESS_CONTEXT_STEMS.has(stem));
   const hasRepairContext = effectiveSubjectStems.some((stem) => tokenizeRussianStems("ремонт").includes(stem));
   const genericQueryProblemStems = effectiveSubjectStems.filter((stem) => GENERIC_PROBLEM_STEMS.has(stem));
@@ -780,6 +804,25 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       const hasUnmatchedCandidateSource =
         candidateTitleSourceStems.length > 0 &&
         !candidateTitleSourceStems.some((stem) => effectiveSubjectStems.includes(stem));
+      // «Помыть стекло/кресло» без названного вещества — routine object care. Протокол,
+      // в title которого есть химический источник (суперклей, чай, вино), нельзя выбирать
+      // только из-за совпадения поверхности: это превращает уходовый запрос в сольвент/пятновыводитель.
+      const queryCookingApplianceObject = [...queryObjectStems].some((stem) => {
+        const groups = highRiskObjectGroups(new Set([stem]));
+        return groups.has("appliance:oven") || groups.has("appliance:microwave");
+      });
+      const inherentCookingSoil = queryCookingApplianceObject && /(?:жир|нагар|пригор|еда|пищ)/iu.test(s.title);
+      const routineSourceMismatch =
+        routineObjectCareQuery &&
+        s.problemType !== "general" &&
+        hasUnmatchedCandidateSource &&
+        !inherentCookingSoil &&
+        candidateTitleSourceStems.some((stem) =>
+          ROUTINE_CHEMICAL_SOURCE_STEMS.has(stem) ||
+          [...ROUTINE_CHEMICAL_SOURCE_STEMS].some((sourceStem) =>
+            stem.length >= 4 && sourceStem.length >= 4 && (stem.startsWith(sourceStem) || sourceStem.startsWith(stem))
+          )
+        );
 
       // Если ни один предметный корень не совпал — не притягиваем протокол за одно слово «помыть»
       if (matchedTokens === 0) {
@@ -965,7 +1008,12 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         tokenizeRussianStems(`${s.title} ${s.searchKeywords.join(" ")}`).filter((stem) => EVENT_SPECIFIC_STEMS.has(stem))
       );
       const eventFamily = (stem: string) => stem.startsWith("затоп") ? "затоп" : stem;
-      const queryEventFamilies = new Set(effectiveSubjectStems.filter((stem) => EVENT_SPECIFIC_STEMS.has(stem) || stem.startsWith("затоп")).map(eventFamily));
+      const queryEventFamilies = new Set(
+        positiveEventStems
+          .filter((stem) => EVENT_SPECIFIC_STEMS.has(stem) || stem.startsWith("затоп"))
+          .map(eventFamily)
+      );
+      if (positiveEventStems.some((stem) => stem.startsWith("залил"))) queryEventFamilies.add("затоп");
       const eventMismatch =
         candidateEventStems.size > 0 &&
         ![...candidateEventStems].some((stem) => queryEventFamilies.has(eventFamily(stem)));
@@ -995,7 +1043,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       hits += objectPrimaryHits * 2 + objectTitleHits * 2;
       const broadGeneralGuide = s.id === "guide-generalnaya-uborka-kvartiry";
       const sourceMissing = problemSourceStems.size > 0 && odorSourceHits === 0;
-      const weakEvidence = applianceMismatch || objectMismatch || materialMismatch || genericProblemMismatch || eventMismatch || animalHairUrineMismatch || urineEvidenceMissing || combustionMismatch || sourceMissing || (isOdorQuery
+      const weakEvidence = applianceMismatch || objectMismatch || materialMismatch || genericProblemMismatch || routineSourceMismatch || eventMismatch || animalHairUrineMismatch || urineEvidenceMissing || combustionMismatch || sourceMissing || (isOdorQuery
         ? !odorRelevant || specificNonEventPrimaryHits === 0
         : specificPrimaryHits === 0 && !broadGeneralGuide);
 

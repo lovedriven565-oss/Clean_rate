@@ -1492,4 +1492,66 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "flomaster-ruchka-na-divane");
   });
 
+  it("does not use flood instructions when flood is explicitly denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах сырости в спальне, потопа не было",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zapah-syrosti-posle-potopa");
+    assert.equal(answer.mode, "empty");
+  });
+  it("uses the flood guide when neighbors flooded the apartment", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Залили соседи сверху",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-syrosti-posle-potopa");
+  });
+  it("uses routine glass washing instead of superglue removal", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Как помыть стекло в ванной",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-moika-okon-bez-razvodov");
+  });
+  it("uses routine upholstery cleaning instead of tea stain removal", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Как почистить обивку кресла",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-divana");
+  });
+  it("does not use kitchen cabinet instructions for a building facade", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Жир на фасаде здания у балкона",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zhir-na-kuhonnyh-fasadah");
+    assert.equal(answer.mode, "empty");
+  });
+  it("does not treat melting candle wax as an electrical hazard", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Воск свечи плавится на ковер",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "vosk-zhvachka-na-kovre");
+  });
 });

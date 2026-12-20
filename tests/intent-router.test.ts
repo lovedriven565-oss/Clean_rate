@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { classifyIntent, KeywordProvider, stemRussian } from "../lib/search/intent-router.js";
 import { rankSolutionsByTokens } from "../lib/search/rank.js";
 import { getAllSolutions, getIntentKeywords } from "../lib/db/queries.js";
+import { ASSISTANT_GUIDES } from "../lib/assistant/guides.js";
 
 describe("intent router", () => {
   it("classifies a stain query as b2c and targets the matching solution", async () => {
@@ -77,7 +78,8 @@ describe("intent router", () => {
     // «почистить матраса» -> категория upholstery + решения для матраса в токен-ранкере
     const mattressCase = classifyIntent("почистить матраса", keywords);
     assert.equal(mattressCase.target?.slug, "upholstery");
-    const mattressRanked = rankSolutionsByTokens(solutions, "почистить матраса");
+    // Production retrieval объединяет D1-протоколы с базовыми object-care guides.
+    const mattressRanked = rankSolutionsByTokens([...solutions, ...ASSISTANT_GUIDES], "почистить матраса");
     assert.ok(mattressRanked.some((s) => s.surface === "mattress"));
 
     // «запах на ковре» / «запахи с ковра» -> zapah-zhivotnyh-kover
