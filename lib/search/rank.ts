@@ -535,7 +535,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         const clauseAsksAboutOdor = clause.includes("?") && /(?:запах|пахнет|воняет|вонь)/iu.test(clause);
         const questionAnsweredNo = answerStartsWithNo && clauseAsksAboutOdor;
         const words = clause.split(/[^a-zа-я0-9]+/u).filter(Boolean);
-        const questionPresupposesUrine = words.some((word) => {
+        const clausePresupposesUrine = words.some((word) => {
           const wordStem = tokenizeRussianStems(word)[0];
           return wordStem !== undefined && ANIMAL_URINE_EVIDENCE_STEMS.has(wordStem);
         });
@@ -543,10 +543,10 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         words.forEach((word, index) => {
           // В «моча на ковре пахнет? — нет» отрицается запах, но ковёр и моча
           // остаются presupposed contamination context. Такой вопрос не исключает объект.
-          if (questionAnsweredNo && !questionPresupposesUrine && matchesStem(word)) negativeIndexes.add(index);
+          if (questionAnsweredNo && !clausePresupposesUrine && matchesStem(word)) negativeIndexes.add(index);
         });
         for (let index = 0; index < words.length; index += 1) {
-          if (matchesStem(words[index])) {
+          if (!clausePresupposesUrine && matchesStem(words[index])) {
             let sawPositiveOdorPredicate = false;
             for (let scan = index + 1; scan < Math.min(words.length, index + 6); scan += 1) {
               // «Холодильник пахнет и микроволновка не пахнет» — координация двух
@@ -565,7 +565,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
               }
             }
           }
-          if (!isNegationAt(words, index)) continue;
+          if (clausePresupposesUrine || !isNegationAt(words, index)) continue;
           let objectStart = index + 2;
           if (prepositions.has(words[objectStart] ?? "")) objectStart += 1;
           for (let scan = objectStart; scan < Math.min(words.length, objectStart + 5); scan += 1) {
@@ -618,7 +618,16 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       effectiveSubjectStems.includes(machineStem) &&
       !effectiveSubjectStems.some((stem) => stem.startsWith("стиральн") || stem.startsWith("посудомоечн"))
   );
-  const hasCombustionCue = isOdorQuery && effectiveSubjectStems.some((stem) => COMBUSTION_QUERY_STEMS.has(stem));
+  const combustionDenied = /(?:ничего\s+)?не\s+(?:горело|горела|горит|пригорело|пригорела|подгорело|подгорела)|не\s+пахнет\s+(?:гарью|дымом)|без\s+гари/iu.test(normalizedRaw);
+  const hasCombustionCue =
+    isOdorQuery &&
+    !combustionDenied &&
+    effectiveSubjectStems.some((stem) => COMBUSTION_QUERY_STEMS.has(stem));
+  // Пища в составе пластиковой упаковки/контейнера не делает сам plastic-safe protocol
+  // доказанным: нагрев или щелочная обработка опасны, пока источник полимерный.
+  const hasPlasticCombustionCue =
+    /(?:пригор|подгор|горит|горело|горела|дым)/iu.test(normalizedRaw) &&
+    /(?:пластик|упаковк|пакет|пленк|контейнер)/iu.test(normalizedRaw);
   const hasLaundryContext = effectiveSubjectStems.some((stem) => PROCESS_CONTEXT_STEMS.has(stem));
   const hasRepairContext = effectiveSubjectStems.some((stem) => tokenizeRussianStems("ремонт").includes(stem));
   const genericQueryProblemStems = effectiveSubjectStems.filter((stem) => GENERIC_PROBLEM_STEMS.has(stem));
@@ -747,8 +756,9 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       // Само слово «гарь/пригорело» в протоколе не доказывает безопасность при неизвестном
       // источнике запаха. Даже совпавший негорючий контекст вроде налёта/накипи
       // не является тем, что могло гореть.
-      const combustibleSourceHit = [...matchedProblemSourceStems].some((stem) => COMBUSTIBLE_SOURCE_STEMS.has(stem));
-      const combustionMismatch = hasCombustionCue && !combustibleSourceHit;
+      const combustibleSourceHit =
+        !hasPlasticCombustionCue && [...matchedProblemSourceStems].some((stem) => COMBUSTIBLE_SOURCE_STEMS.has(stem));
+      const combustionMismatch = hasPlasticCombustionCue || (hasCombustionCue && !combustibleSourceHit);
       const odorCausingSourceHit =
         odorSourceHits > 0 && [...matchedProblemSourceStems].some((stem) => ODOR_CAUSING_SOURCE_STEMS.has(stem));
       const combustionSourceHit = hasCombustionCue && combustibleSourceHit;
@@ -834,10 +844,14 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       const negativeObjectHit = [...negatedObjectStems].some(
         (stem) => objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem)
       );
-      const positiveCandidateObjectHit = [...positiveObjectStems].some(
+      // Материал/подложка вроде плитки не может отменить явно исключённую комнату или
+      // прибор: kitchen tile не делает bathroom grout protocol подходящим для кухни.
+      const positiveOverrideObjectStems = [...positiveObjectStems].filter((stem) => !MATERIAL_CONTEXT_STEMS.has(stem));
+      const positiveCandidateObjectHit = positiveOverrideObjectStems.some(
         (stem) => objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem)
       );
-      const urineRemediationOverride = candidateRequiresUrine && hasUrineEvidence;
+      const positiveUrineObjectConflict = positiveOverrideObjectStems.length > 0 && !positiveCandidateObjectHit;
+      const urineRemediationOverride = candidateRequiresUrine && hasUrineEvidence && !positiveUrineObjectConflict;
       const ruledOutObjectHit = negativeObjectHit && !positiveCandidateObjectHit && !urineRemediationOverride;
       const objectMismatch =
         ruledOutObjectHit ||

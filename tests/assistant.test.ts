@@ -954,6 +954,50 @@ describe("assistant consultant", () => {
     assert.equal(mattress.solution?.slug, "mocha-i-zapah-matras");
   });
 
+  it("does not heat the oven when plastic packaging burned", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Пригорела пластиковая упаковка еды в духовке",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("keeps mattress urine when only carpet odor is ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча на матрасе не пахнет, на ковре запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "mocha-i-zapah-matras");
+  });
+
+  it("does not use a bathroom grout protocol for kitchen tiles", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах плесени от кухонной плитки, в ванной запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+  });
+
+  it("does not treat a denial of burning as combustion evidence", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах плесени в ванной, ничего не горело",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+  });
+
   it("keeps the shared oven guide when only the microwave is ruled out", async () => {
     const answer = await consult({
       env: null,
