@@ -15,7 +15,7 @@ import { checkProductSafety, hasVerifiedCompatibility } from "@/lib/ads/eligibil
 import { ASSISTANT_GUIDES } from "@/lib/assistant/guides";
 import { relatedSolutions, SURFACE_LABELS, SEVERITY_LABELS } from "@/lib/solutions/meta";
 import { getSolutionAnswerGuide } from "@/lib/solutions/answer-engine";
-import { mergeRanked, rankSolutions, rankSolutionsByTokens } from "@/lib/search/rank";
+import { hasUnspecifiedProblemQuery, mergeRanked, rankSolutions, rankSolutionsByTokensDetailed } from "@/lib/search/rank";
 import { EMBEDDING_MODEL, SEMANTIC_THRESHOLD, type SemanticEnv } from "@/lib/search/semantic";
 import type {
   CategoryId,
@@ -316,7 +316,7 @@ async function matchSolutionWithLlm(
         {
           role: "system",
           content:
-            "Ты — классификатор задач чистки ChistoLab. Выбери ОДИН наиболее подходящий идентификатор протокола из списка ниже для вопроса пользователя (учитывай химическую природу загрязнения и тип поверхности). Если вопрос совсем не связан с уборкой или чисткой, ответь NONE. В ответе верни ТОЛЬКО идентификатор или NONE, без других слов.",
+            "Ты — классификатор задач чистки ChistoLab. Выбери ОДИН идентификатор протокола из списка ниже, только если он прямо или химически применим к вопросу пользователя (тип загрязнения/запаха и поверхность совместимы). Если подходящего протокола нет, запрос про другой источник запаха/пятна или вопрос не связан с уборкой, ответь NONE. Не выбирай просто самый похожий по общим словам. В ответе верни ТОЛЬКО идентификатор или NONE, без других слов.",
         },
         {
           role: "user",
@@ -381,14 +381,22 @@ export async function retrieveSolutions(
 
   const classification = classifyIntent(query, keywords);
   const normalized = query.trim().toLowerCase();
-  const byTokens = rankSolutionsByTokens(pool, normalized);
-  const byTarget = rankSolutions(pool, normalized, classification.target);
+  const tokenMatches = rankSolutionsByTokensDetailed(pool, normalized);
+  const byTokens = tokenMatches.filter((match) => !match.weakEvidence).map((match) => match.solution);
+  const weakTokenSolutionIds = new Set(tokenMatches.filter((match) => match.weakEvidence).map((match) => match.solution.id));
+  // Даже точный keyword-target не должен пересиливать evidence-гейт: лишнее специфичное
+  // слово вроде «пластик» может делать broad-протокол холодильника неприменимым.
+  const byTarget = rankSolutions(pool, normalized, classification.target).filter((solution) => !weakTokenSolutionIds.has(solution.id));
 
   // Токен-ранкер учитывает все слова запроса («как помыть окно» → гид мойки окон без разводов,
   // а не узкий послестрой со скотчем), поэтому при отсутствии прямого совпадения solution-ключа
   // первыми идут результаты токен-ранкера.
-  const ranked =
-    classification.target?.kind === "solution"
+  // «пятно на диване» без названия вещества не должно насильно становиться винным
+  // протоколом даже если старый keyword-target так решил за пользователя: сначала общий гид объекта.
+  const preferObjectGuides = hasUnspecifiedProblemQuery(normalized);
+  const ranked = preferObjectGuides
+    ? mergeRanked(byTokens, byTarget)
+    : classification.target?.kind === "solution"
       ? mergeRanked(byTarget, byTokens)
       : mergeRanked(byTokens, byTarget);
 
@@ -400,7 +408,13 @@ export async function retrieveSolutions(
     return { solutions: ranked.slice(0, RETRIEVAL_TOP_K), confidence };
   }
 
-  if (env?.AI && normalized.length >= 3) {
+  // Если детерминированный ранкер нашёл только generic-совпадение («запах + квартира»),
+  // не просим LLM насильно выбрать ближайший протокол: она может правдоподобно подставить
+  // чужую аварийную инструкцию. Это именно конфликт специфичного запроса со слабой evidence,
+  // а не просто неизвестная формулировка, поэтому безопасный ответ — честный пробел базы.
+  const weakEvidenceConflict = ranked.length === 0 && tokenMatches.some((match) => match.weakEvidence);
+
+  if (!weakEvidenceConflict && env?.AI && normalized.length >= 3) {
     const llmMatched = await matchSolutionWithLlm(env.AI, query, pool);
     if (llmMatched) {
       const related = relatedSolutions(llmMatched, pool, RETRIEVAL_TOP_K - 1);
@@ -512,6 +526,12 @@ export function buildVerdict(solution: Solution, context?: AssistantContext): As
   };
 }
 
+function hasSofteningChemistryInFirstSteps(solution: Solution): boolean {
+  return solution.diySteps
+    .slice(0, 2)
+    .some((step) => /нанес|состав|раствор|пен[аыу]?|средств/i.test(`${step.instruction} ${step.tip ?? ""}`));
+}
+
 /** Дополнительные предупреждения, если пользователь уточнил стадию пятна или капризный материал. */
 export function buildContextualWarnings(solution: Solution, context?: AssistantContext): string[] {
   const extra: string[] = [];
@@ -521,7 +541,9 @@ export function buildContextualWarnings(solution: Solution, context?: AssistantC
     );
   } else if (context?.timing === "dried") {
     extra.push(
-      "Пятно уже высохло: не пытайтесь отскоблить корочку всухую или залить кипятком — сначала размягчите загрязнение составом из шага 1–2 протокола."
+      hasSofteningChemistryInFirstSteps(solution)
+        ? "Пятно уже высохло: не пытайтесь отскоблить корочку всухую или залить кипятком — сначала размягчите загрязнение составом из шага 1–2 протокола."
+        : "Загрязнение уже высохло: не скоблите корочку всухую и не заливайте кипятком; выполняйте только те сухие/точечные шаги, которые прямо предписывает протокол."
     );
   }
   if (context?.material && DELICATE_MATERIAL_RE.test(context.material)) {
@@ -547,7 +569,9 @@ export function buildProtocolAnswer(
     context?.timing === "washed"
       ? "Так как пятно уже пытались замывать, главная задача — сначала вытянуть остатки бытовой пены влажной микрофиброй без втирания и оценить, не ушёл ли пигмент в глубину наполнителя."
       : context?.timing === "dried"
-        ? "Поскольку загрязнение уже высохло, механическое трение щёткой только повредит покрытие — работайте через размягчение и экспозицию состава по шагам."
+        ? hasSofteningChemistryInFirstSteps(solution)
+          ? "Поскольку загрязнение уже высохло, механическое трение щёткой только повредит покрытие — работайте через размягчение и экспозицию состава по шагам."
+          : "Поскольку загрязнение уже высохло, не отскабливайте его всухую и не компенсируйте это лишней водой — следуйте шагам протокола в указанном порядке."
         : "Главное правило в первые минуты — работать от краёв к центру промакивающими движениями, не загоняя загрязнение глубже и не переувлажняя основу.";
 
   const steps = solution.diySteps

@@ -88,6 +88,18 @@ export function tokenizeRussianStems(text: string): string[] {
 }
 
 /**
+ * Слова, которые не доказывают применимость более узкого keyword-интента при subset-match.
+ * Без этого «запах в квартире» наследует протокол табака просто потому, что его keyword длиннее.
+ */
+const SUBSET_LOW_SIGNAL_STEMS = new Set(
+  [
+    "пятно", "загрязнение", "грязь", "след", "запах", "вонь", "аромат",
+    "квартира", "дом", "комната", "помещение", "после", "как", "чем", "убрать",
+    "уборка", "почистить", "помыть", "свежее", "старое", "срочно", "самому",
+  ].flatMap((w) => tokenizeRussianStems(w))
+);
+
+/**
  * Чистая функция классификации интента по словарю ключевых слов.
  * Совпадение — по вхождению подстроки в обе стороны ИЛИ по совпадению
  * морфологических основ (стеммов) во всех падежах и числах.
@@ -118,7 +130,9 @@ export function classifyIntent(query: string, keywords: IntentKeyword[]): Intent
       if (keywordStems.length > 0) {
         const allKeywordStemsInQuery = keywordStems.every((stem) => queryStemSet.has(stem));
         const allQueryStemsInKeyword =
-          queryStems.length >= 2 && queryStems.every((stem) => keywordStems.includes(stem));
+          queryStems.length >= 2 &&
+          queryStems.every((stem) => keywordStems.includes(stem)) &&
+          queryStems.some((stem) => !SUBSET_LOW_SIGNAL_STEMS.has(stem));
         stemMatch = allKeywordStemsInQuery || allQueryStemsInKeyword;
       }
     }

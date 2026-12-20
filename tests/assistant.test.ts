@@ -128,6 +128,1021 @@ describe("assistant consultant", () => {
     assert.ok(answer.alternatives.length > 0);
   });
 
+  it("does not substitute flooding or tobacco protocols for an unknown burnt-plastic odor", async () => {
+    const answer = await consult({
+      env: null,
+      query: "запах горелого пластика в квартире",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(answer.steps.length, 0);
+    assert.equal(answer.products.length, 0);
+    assert.match(answer.text, /не выдумываем непроверенные рецепты/i);
+  });
+
+  it("does not let the LLM force-match a weak generic odor retrieval conflict", async () => {
+    const calls: string[] = [];
+    const ai = {
+      async run(model: string) {
+        calls.push(model);
+        return { response: "zapah-syrosti-posle-potopa" };
+      },
+    } as unknown as Ai;
+    const answer = await consult({
+      env: { AI: ai },
+      query: "запах горелого пластика в квартире",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(calls.length, 0);
+  });
+
+  it("keeps exact tobacco-odor matching while rejecting unknown odor sources in a matching object", async () => {
+    const tobacco = await consult({
+      env: null,
+      query: "запах сигаретного дыма",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(tobacco.solution?.slug, "zapah-tabaka-v-kvartire");
+    assert.ok(tobacco.steps.length > 0);
+
+    const unknownPlastic = await consult({
+      env: null,
+      query: "запах пластика в холодильнике",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(unknownPlastic.mode, "empty");
+    assert.equal(unknownPlastic.steps.length, 0);
+  });
+
+  it("prefers the object guide for an unspecified stain instead of guessing wine chemistry", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно на диване",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-divana");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("does not treat a bare машина as a washing machine, but keeps explicit стиральная машина", async () => {
+    const ambiguous = await consult({
+      env: null,
+      query: "запах в машине",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(ambiguous.mode, "empty");
+
+    const explicit = await consult({
+      env: null,
+      query: "запах в стиральной машине",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(explicit.solution?.slug, "zapah-v-stiralnoy-mashine");
+    assert.ok(explicit.steps.length > 0);
+  });
+
+  it("keeps suede sofa stains in upholstery care instead of shoe instructions", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно на замшевом диване",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-divana");
+    assert.notEqual(answer.solution?.slug, "sol-na-zamshevoy-obuvi");
+    assert.equal(answer.verdict.recommendation, "pro");
+    assert.equal(answer.steps.length, 0);
+  });
+
+  it("keeps mold odor on a balcony in the matching mold remediation protocol", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как убрать запах плесени на балконе",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "plesen-na-balkone-zimoy");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("does not turn a glue-removal guide into an odor-removal protocol", async () => {
+    const answer = await consult({
+      env: null,
+      query: "запах клея в квартире",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(answer.steps.length, 0);
+  });
+
+  it("does not treat generic fire smoke as tobacco smoke", async () => {
+    const answer = await consult({
+      env: null,
+      query: "запах горелого пластика и дыма в квартире",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(answer.steps.length, 0);
+  });
+
+  it("does not give routine hot-cycle cleaning for a burning smell in a washing machine", async () => {
+    const answer = await consult({
+      env: null,
+      query: "горелый запах из стиральной машины",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(answer.steps.length, 0);
+  });
+
+  it("routes shower mold odor to mold remediation instead of acid descaling", async () => {
+    const answer = await consult({
+      env: null,
+      query: "запах плесени на душевой кабине",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+    assert.notEqual(answer.solution?.slug, "vodny-kamen-dushevaya");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("routes kettle glass stains to the kettle protocol instead of window cleaning", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно на стекле чайника",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "nakip-v-chaynike");
+    assert.notEqual(answer.solution?.slug, "guide-moika-okon-bez-razvodov");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("does not give reheating or degreasing advice for unexplained oven or kitchen odors", async () => {
+    const oven = await consult({
+      env: null,
+      query: "запах гари из духовки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(oven.mode, "empty");
+    assert.equal(oven.steps.length, 0);
+
+    const kitchen = await consult({
+      env: null,
+      query: "как убрать запах из кухни",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(kitchen.mode, "empty");
+    assert.notEqual(kitchen.solution?.slug, "zhir-vytyazhka-kuhnya");
+  });
+
+  it("does not turn an unspecified food stain into appliance cleaning", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно от пищи",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(answer.steps.length, 0);
+  });
+
+  it("keeps post-wash stains on the stained item instead of appliance or down-jacket instructions", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятна от жира на скатерти после стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zhir-na-skateri");
+    assert.notEqual(answer.solution?.slug, "razvody-na-puhovike-posle-stirki");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("does not treat laundering as the thing that burned or as flood damage", async () => {
+    const burntPlastic = await consult({
+      env: null,
+      query: "запах горелого пластика во время стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(burntPlastic.mode, "empty");
+    assert.equal(burntPlastic.steps.length, 0);
+
+    const dampLaundry = await consult({
+      env: null,
+      query: "запах сырости после стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(dampLaundry.solution?.slug, "zapah-v-stiralnoy-mashine");
+    assert.notEqual(dampLaundry.solution?.slug, "zapah-syrosti-posle-potopa");
+    assert.ok(dampLaundry.steps.length > 0);
+  });
+
+  it("keeps mattress-cover protocols available when laundering is only context", async () => {
+    const blood = await consult({
+      env: null,
+      query: "пятно крови на чехле матраса после стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(blood.solution?.slug, "krov-na-matrase");
+    assert.ok(blood.steps.length > 0);
+
+    const urine = await consult({
+      env: null,
+      query: "запах мочи на матрасе после стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(urine.solution?.slug, "mocha-i-zapah-matras");
+    assert.ok(urine.steps.length > 0);
+  });
+
+  it("does not transfer textile stain chemistry to hard or delicate-leather materials", async () => {
+    for (const query of ["пятно кофе на пластике", "пятно кофе на деревянном столе", "пятно вина на кожаном диване"]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.equal(answer.steps.length, 0, query);
+    }
+
+    const fabricWine = await consult({ env: null, query: "пятно вина на диване", solutions, keywords, safetyMap: emptySafety });
+    assert.equal(fabricWine.solution?.slug, "vino-na-divane");
+
+    const leatherSweat = await consult({ env: null, query: "пятно пота на кожаном диване", solutions, keywords, safetyMap: emptySafety });
+    assert.equal(leatherSweat.solution?.slug, "pota-na-obivke");
+  });
+
+  it("keeps mixed-material protocols and repair residue matching without losing safety gates", async () => {
+    const cases: Array<[string, string]> = [
+      ["суперклей на пластике", "guide-superklei-so-stola-i-plastika"],
+      ["нагар на керамической подошве утюга", "guide-chistka-utyuga"],
+      ["запах затхлости после стирки", "zapah-v-stiralnoy-mashine"],
+      ["налёт на плитке после ремонта", "poslestroy-zatirka-plitka"],
+    ];
+
+    for (const [query, slug] of cases) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.solution?.slug, slug, query);
+      assert.ok(answer.steps.length > 0, query);
+    }
+  });
+
+  it("does not let unspecified residue or mustiness unlock unsafe appliance and acid protocols", async () => {
+    const laminateResidue = await consult({
+      env: null,
+      query: "налет на ламинате",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(laminateResidue.solution?.slug, "poslestroy-zatirka-plitka");
+    assert.equal(laminateResidue.solution?.slug, "guide-moika-pola-bez-razvodov");
+
+    for (const query of [
+      "запах гари и налета в стиральной машине",
+      "запах затхлости дома",
+      "дым и запах затхлости после стирки",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.equal(answer.steps.length, 0, query);
+    }
+  });
+
+  it("does not guess a substance protocol for unspecified hard-surface stains", async () => {
+    for (const query of ["пятно на деревянном столе", "пятно на пластиковом столе", "пятно на столе"]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.notEqual(answer.solution?.slug, "guide-superklei-so-stola-i-plastika", query);
+    }
+
+    const kettleGlass = await consult({
+      env: null,
+      query: "пятно на стекле чайника",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(kettleGlass.solution?.slug, "nakip-v-chaynike");
+  });
+
+  it("prefers fixture-specific glass protocols over generic window washing", async () => {
+    const cases: Array<[string, string]> = [
+      ["налет на стекле камина", "sazha-na-stekle-kamina"],
+      ["пятно на стекле камина", "sazha-na-stekle-kamina"],
+      ["налет на душевом стекле", "vodny-kamen-dushevaya"],
+      ["налет на стекле душевой кабины", "vodny-kamen-dushevaya"],
+    ];
+
+    for (const [query, slug] of cases) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.solution?.slug, slug, query);
+      assert.ok(answer.steps.length > 0, query);
+    }
+  });
+
+  it("routes wooden floor cleaning to the floor guide instead of a substance-specific glue protocol", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как помыть пол из дерева",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-moika-pola-bez-razvodov");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("keeps deodorant clothing guidance separate from iron maintenance", async () => {
+    const clothing = await consult({
+      env: null,
+      query: "следы дезодоранта на одежде",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(clothing.solution?.slug, "guide-pyatna-pota-dezodoranta-odezhdy");
+    assert.equal(clothing.steps.length, 3);
+    assert.ok(!clothing.steps.some((step) => /подошв|нагар/i.test(step.instruction)));
+
+    const iron = await consult({
+      env: null,
+      query: "нагар на керамической подошве утюга",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(iron.solution?.slug, "guide-chistka-utyuga");
+    assert.ok(!iron.steps.some((step) => /дезодорант|подмыш/i.test(step.instruction)));
+  });
+
+  it("keeps routine window washing with the window guide instead of adhesive scraping", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как помыть окна и стекла",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-moika-okon-bez-razvodov");
+    assert.ok(!answer.steps.some((step) => /скреб|антискотч|растворител/i.test(step.instruction)));
+  });
+
+  it("does not offer the deodorant textile protocol for wool, silk, or cashmere", async () => {
+    for (const query of [
+      "следы дезодоранта на белой шерстяной одежде",
+      "следы дезодоранта на шелковой блузке",
+      "следы дезодоранта на кашемировом свитере",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.equal(answer.steps.length, 0, query);
+    }
+
+    const cotton = await consult({
+      env: null,
+      query: "следы дезодоранта на хлопковой футболке",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(cotton.solution?.slug, "guide-pyatna-pota-dezodoranta-odezhdy");
+    assert.ok(!cotton.steps.some((step) => /перекис/i.test(`${step.instruction} ${step.tip ?? ""}`)));
+  });
+
+  it("does not treat explicitly uncoated wood as washable laminate or parquet", async () => {
+    const bare = await consult({
+      env: null,
+      query: "как мыть деревянный пол без покрытия",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(bare.mode, "empty");
+    assert.equal(bare.steps.length, 0);
+
+    const finished = await consult({
+      env: null,
+      query: "как помыть пол из дерева",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(finished.solution?.slug, "guide-moika-pola-bez-razvodov");
+  });
+
+  it("does not guess a beverage protocol for an unspecified wool carpet stain", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно на ковре из шерсти",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+    assert.ok(!/вин|глинтвейн|шампанск/i.test(answer.solution?.title ?? ""));
+  });
+
+  it("treats cat fur as animal hair rather than the carpet material", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как убрать мочу и шерсть кошки с ковра",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+    assert.ok(answer.steps.length > 0);
+
+    const dryFur = await consult({
+      env: null,
+      query: "как убрать шерсть кошки с ковра",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(dryFur.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("preserves process-specific laundry protocols without inventing a stain source", async () => {
+    const answer = await consult({
+      env: null,
+      query: "разводы на пуховике после стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "razvody-na-puhovike-posle-stirki");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("does not treat wool carpet material as animal hair contaminant", async () => {
+    const answer = await consult({
+      env: null,
+      query: "кошка пометила ковер из шерсти",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("treats excluded oil as absent finish rather than oiled wood", async () => {
+    const answer = await consult({
+      env: null,
+      query: "деревянный пол без лака и масла",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("does not turn an unspecified pet stain into wine treatment", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно от кошки на диване",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-divana");
+  });
+
+  it("does not heat and degrease an oven for unidentified residue", async () => {
+    const answer = await consult({
+      env: null,
+      query: "налет в духовке",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("respects explicit denial of urine when removing pet fur", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как убрать шерсть кошки с ковра, мочи нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("keeps positive dog urine evidence when only the cat action is denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "моча собаки и шерсть на ковре, кошка не пометила",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("uses the bathroom fixture guide for unspecified sink and toilet buildup", async () => {
+    for (const query of ["налет в раковине", "налет на унитазе"]) {
+      const answer = await consult({
+        env: null,
+        query,
+        solutions,
+        keywords,
+        safetyMap: emptySafety,
+      });
+      assert.equal(answer.solution?.slug, "guide-chistka-vanny-i-unitaza");
+    }
+  });
+
+  it("recognizes oil and wax finishes across negated alternatives", async () => {
+    for (const query of [
+      "деревянный пол без лака обработан маслом",
+      "деревянный пол без лака и масла, но покрытый воском",
+    ]) {
+      const answer = await consult({
+        env: null,
+        query,
+        solutions,
+        keywords,
+        safetyMap: emptySafety,
+      });
+      assert.equal(answer.solution?.slug, "guide-moika-pola-bez-razvodov");
+    }
+  });
+
+  it("does not mistake a clump made of pet fur for wool carpet material", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как убрать мочу и клок из шерсти кошки с ковра",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("does not treat ordinary litter-box use as urine on the carpet", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как убрать шерсть кошки с ковра, мочи нет, ходит в лоток",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("does not mistake denied oil treatment or an oil stain for a protective finish", async () => {
+    for (const query of [
+      "деревянный пол без лака, не обработан маслом",
+      "деревянный пол без лака с масляным пятном",
+    ]) {
+      const answer = await consult({
+        env: null,
+        query,
+        solutions,
+        keywords,
+        safetyMap: emptySafety,
+      });
+      assert.equal(answer.mode, "empty");
+    }
+  });
+
+  it("does not apply deodorant treatment to an unidentified clothing stain", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно на одежде",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("does not read denial of odor as denial of confirmed urine", async () => {
+    const answer = await consult({
+      env: null,
+      query: "на ковре моча. Нет запаха",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("does not treat ordinary pet presence or carpet odor as urine evidence", async () => {
+    const answer = await consult({
+      env: null,
+      query: "запах на ковре, кошка ходит по ковру",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("honors a direct question-and-answer denial of urine", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча? Нет. Как убрать шерсть кошки с ковра",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("recognizes explicit oil and wax coating constructions", async () => {
+    for (const query of [
+      "деревянный пол с восковым покрытием без лака",
+      "деревянный пол с масляным покрытием без лака",
+    ]) {
+      const answer = await consult({
+        env: null,
+        query,
+        solutions,
+        keywords,
+        safetyMap: emptySafety,
+      });
+      assert.equal(answer.solution?.slug, "guide-moika-pola-bez-razvodov");
+    }
+  });
+
+  it("keeps confirmed urine when only another species urine is denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "На ковре моча собаки. Кошачья моча? Нет.",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("does not treat a denied wax coating as a protective finish", async () => {
+    const answer = await consult({
+      env: null,
+      query: "деревянный пол без лака, воскового покрытия нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("still answers broad carpet odor after a direct urine denial", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча? Нет. Запах на ковре",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("honors a urine denial even when the answer continues after a comma", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча? Нет, только запах на ковре",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("does not cancel confirmed urine when only odor presence is denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча на ковре, запах есть? Нет.",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("keeps confirmed urine when only carpet odor is denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча на ковре. На ковре запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("treats a negative answer about stain age as state, not urine denial", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча на ковре свежая? Нет, старая",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("honors a urine denial phrased as traces of urine", async () => {
+    const answer = await consult({
+      env: null,
+      query: "На ковре есть следы мочи? Нет, просто запах",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("does not treat an odor appliance question as confirmation after a negative answer", async () => {
+    const answer = await consult({
+      env: null,
+      query: "В стиральной машине есть запах? Нет. Запах идет из холодильника",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-zapah-i-moika-holodilnika");
+  });
+
+  it("does not discard a contaminated object when only urine odor is denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "На ковре моча пахнет? Нет.",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("keeps mold treatment when washer odor is ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах плесени в ванной, в стиральной машине запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+  });
+
+  it("keeps the urine surface when the urine simply does not smell", async () => {
+    const carpet = await consult({
+      env: null,
+      query: "Моча на ковре не пахнет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(carpet.solution?.slug, "zapah-zhivotnyh-kover");
+
+    const mattress = await consult({
+      env: null,
+      query: "Моча на матрасе не пахнет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(mattress.solution?.slug, "mocha-i-zapah-matras");
+  });
+
+  it("does not heat the oven when plastic packaging burned", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Пригорела пластиковая упаковка еды в духовке",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("keeps mattress urine when only carpet odor is ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча на матрасе не пахнет, на ковре запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "mocha-i-zapah-matras");
+  });
+
+  it("does not use a bathroom grout protocol for kitchen tiles", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах плесени от кухонной плитки, в ванной запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+  });
+
+  it("does not treat a denial of burning as combustion evidence", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах плесени в ванной, ничего не горело",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+  });
+
+  it("keeps the shared oven guide when only the microwave is ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Пригорела еда в духовке, в микроволновке запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-chistka-duhovki-mikrovolnovki");
+  });
+
+  it("applies a shared final odor denial to both coordinated appliances", async () => {
+    const answer = await consult({
+      env: null,
+      query: "В холодильнике запаха и микроволновке запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zapah-v-holodilnike");
+    assert.notEqual(answer.solution?.slug, "guide-zapah-i-moika-holodilnika");
+    assert.notEqual(answer.solution?.slug, "zhir-i-zapah-v-mikrovolnovke");
+  });
+
+  it("does not leak one appliance denial across a completed positive clause", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Холодильник пахнет и микроволновка не пахнет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-v-holodilnike");
+  });
+
+  it("applies a shared odor denial to coordinated appliances", async () => {
+    const answer = await consult({
+      env: null,
+      query: "В холодильнике и микроволновке запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zapah-v-holodilnike");
+    assert.notEqual(answer.solution?.slug, "guide-zapah-i-moika-holodilnika");
+    assert.notEqual(answer.solution?.slug, "zhir-i-zapah-v-mikrovolnovke");
+  });
+
+  it("keeps a positive appliance protocol when another appliance is ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах в холодильнике и нет запаха в стиральной машине",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-v-holodilnike");
+  });
+
+  it("does not select an appliance the user explicitly ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах в ванной, в стиральной машине запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zapah-v-stiralnoy-mashine");
+    assert.notEqual(answer.solution?.slug, "guide-chistka-stiralnoi-mashiny");
+  });
+
+  it("distinguishes oiled wood from uncoated bare wood", async () => {
+    const oiled = await consult({
+      env: null,
+      query: "как мыть деревянный пол покрытый маслом без лака",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(oiled.solution?.slug, "guide-moika-pola-bez-razvodov");
+    assert.ok(oiled.steps.length > 0);
+
+    const compactOiled = await consult({
+      env: null,
+      query: "как помыть масляный деревянный пол",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(compactOiled.solution?.slug, "guide-moika-pola-bez-razvodov");
+
+    const bare = await consult({
+      env: null,
+      query: "как мыть деревянный пол без покрытия",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(bare.mode, "empty");
+  });
+
+  it("does not turn post-renovation odor or dust into flood or acid-residue instructions", async () => {
+    const odor = await consult({
+      env: null,
+      query: "запах в квартире после ремонта",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(odor.mode, "empty");
+    assert.notEqual(odor.solution?.slug, "zapah-syrosti-posle-potopa");
+
+    const dust = await consult({
+      env: null,
+      query: "пыль после ремонта на полу",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(dust.solution?.slug, "guide-moika-pola-bez-razvodov");
+    assert.notEqual(dust.solution?.slug, "poslestroy-zatirka-plitka");
+  });
+
+  it("keeps explicitly burned food odors in compatible appliance protocols", async () => {
+    const oven = await consult({
+      env: null,
+      query: "запах пригоревшей еды в духовке",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(oven.solution?.slug, "guide-chistka-duhovki-mikrovolnovki");
+    assert.ok(oven.steps.length > 0);
+
+    const microwave = await consult({
+      env: null,
+      query: "запах горелой еды в микроволновке",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(microwave.solution?.slug, "zhir-i-zapah-v-mikrovolnovke");
+    assert.ok(microwave.steps.length > 0);
+  });
+
   it("summarizes through the LLM layer when AI is bound", async () => {
     const ai = {
       async run(model: string) {
@@ -354,4 +1369,224 @@ describe("assistant consultant", () => {
     assert.equal(answer.steps.length, 0);
     assert.equal(answer.products.length, 0);
   });
+  it("does not run a hot washer cycle when the machine itself smells of smoke", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах дыма в стиральной машине, белье не горело",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.notEqual(answer.solution?.slug, "zapah-v-stiralnoy-mashine");
+  });
+
+  it("keeps oven guidance for burnt food when packaging is explicitly absent", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Пригорела еда в духовке без упаковки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-chistka-duhovki-mikrovolnovki");
+  });
+
+  it("keeps grout mold guidance when only bathroom odor is ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Плесень в швах плитки, в ванной не пахнет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+  });
+
+  it("does not treat a denied smoke smell as combustion evidence", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах затхлости в стиральной машине, запаха гари нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-v-stiralnoy-mashine");
+  });
+
+  it("does not use cabinet degreasing instructions for a kitchen floor", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Жир на кухонном полу",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zhir-na-kuhonnyh-fasadah");
+  });
+
+  it("does not use a bathroom mold protocol for hallway grout", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Плесень в швах плитки в прихожей, запаха в ванной нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+  });
+
+  it("does not run a washer cycle when wiring is melting", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Стиральная машина пахнет затхлостью, плавится проводка",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.notEqual(answer.solution?.slug, "zapah-v-stiralnoy-mashine");
+  });
+
+  it("uses the routine window guide for bedroom windows", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Как помыть окна в спальне",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-moika-okon-bez-razvodov");
+  });
+
+  it("keeps the tobacco guide for tobacco-stained apartment walls", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах табака на стенах в квартире",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-tabaka-v-kvartire");
+  });
+
+  it("keeps the apartment tobacco guide for a bedroom", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах сигарет в спальне",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-tabaka-v-kvartire");
+  });
+
+  it("does not use wallpaper instructions for stained upholstery", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Фломастер на обивке в спальне",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "flomaster-ruchka-na-divane");
+  });
+
+  it("does not use flood instructions when flood is explicitly denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах сырости в спальне, потопа не было",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zapah-syrosti-posle-potopa");
+    assert.equal(answer.mode, "empty");
+  });
+  it("uses the flood guide when neighbors flooded the apartment", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Залили соседи сверху",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-syrosti-posle-potopa");
+  });
+  it("uses routine glass washing instead of superglue removal", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Как помыть стекло в ванной",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-moika-okon-bez-razvodov");
+  });
+  it("uses routine upholstery cleaning instead of tea stain removal", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Как почистить обивку кресла",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-divana");
+  });
+  it("does not use kitchen cabinet instructions for a building facade", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Жир на фасаде здания у балкона",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zhir-na-kuhonnyh-fasadah");
+    assert.equal(answer.mode, "empty");
+  });
+  it("does not treat melting candle wax as an electrical hazard", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Воск свечи плавится на ковер",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "vosk-zhvachka-na-kovre");
+  });
+  it("does not confuse Sunday with wax when an outlet is sparking", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Стиральная машина пахнет затхлостью, розетка искрит с воскресенья",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.notEqual(answer.solution?.slug, "zapah-v-stiralnoy-mashine");
+  });
+
+  it("does not recommend wet cleaning for a sparking range hood", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Жир на вытяжке, вытяжка искрит",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.notEqual(answer.solution?.slug, "zhir-vytyazhka-kuhnya");
+  });
+
+  it("keeps the routine sink and bath care guide", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Как помыть раковину",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-chistka-vanny-i-unitaza");
+  });
+
 });
