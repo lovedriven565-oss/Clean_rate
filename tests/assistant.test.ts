@@ -675,6 +675,57 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
   });
 
+  it("keeps positive dog urine evidence when only the cat action is denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "моча собаки и шерсть на ковре, кошка не пометила",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("uses the bathroom fixture guide for unspecified sink and toilet buildup", async () => {
+    for (const query of ["налет в раковине", "налет на унитазе"]) {
+      const answer = await consult({
+        env: null,
+        query,
+        solutions,
+        keywords,
+        safetyMap: emptySafety,
+      });
+      assert.equal(answer.solution?.slug, "guide-chistka-vanny-i-unitaza");
+    }
+  });
+
+  it("recognizes oil and wax finishes across negated alternatives", async () => {
+    for (const query of [
+      "деревянный пол без лака обработан маслом",
+      "деревянный пол без лака и масла, но покрытый воском",
+    ]) {
+      const answer = await consult({
+        env: null,
+        query,
+        solutions,
+        keywords,
+        safetyMap: emptySafety,
+      });
+      assert.equal(answer.solution?.slug, "guide-moika-pola-bez-razvodov");
+    }
+  });
+
+  it("does not mistake a clump made of pet fur for wool carpet material", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как убрать мочу и клок из шерсти кошки с ковра",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
   it("distinguishes oiled wood from uncoated bare wood", async () => {
     const oiled = await consult({
       env: null,
