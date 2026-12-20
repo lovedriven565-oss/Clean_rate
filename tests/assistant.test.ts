@@ -846,6 +846,40 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
   });
 
+  it("honors a urine denial even when the answer continues after a comma", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча? Нет, только запах на ковре",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("does not cancel confirmed urine when only odor presence is denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча на ковре, запах есть? Нет.",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("does not select an appliance the user explicitly ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах в ванной, в стиральной машине запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zapah-v-stiralnoy-mashine");
+    assert.notEqual(answer.solution?.slug, "guide-chistka-stiralnoi-mashiny");
+  });
+
   it("distinguishes oiled wood from uncoated bare wood", async () => {
     const oiled = await consult({
       env: null,

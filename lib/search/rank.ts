@@ -207,7 +207,7 @@ const EVENT_CONTEXT_STEMS = new Set(
   ["после", "ремонт", "время"].flatMap((w) => tokenizeRussianStems(w))
 );
 
-const GRAMMAR_CONTEXT_STEMS = new Set(["не", "нет"].flatMap((w) => tokenizeRussianStems(w)));
+const GRAMMAR_CONTEXT_STEMS = new Set(["не", "нет", "только"].flatMap((w) => tokenizeRussianStems(w)));
 
 const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS, ...PROCESS_CONTEXT_STEMS, ...EVENT_CONTEXT_STEMS, ...GRAMMAR_CONTEXT_STEMS]);
 
@@ -448,22 +448,26 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   let sawUrineToken = false;
   let hasPositiveUrineToken = false;
   urineSentences.forEach((sentence, sentenceIndex) => {
-    const queryWords = sentence.split(/[^a-zа-я0-9]+/u).filter(Boolean);
     const nextWords = (urineSentences[sentenceIndex + 1] ?? "").split(/[^a-zа-я0-9]+/u).filter(Boolean);
-    const questionAnsweredNo =
-      sentence.includes("?") && nextWords.length > 0 && nextWords.every((word) => word === "нет" || word === "неа");
-    const urineTokenIndexes = queryWords
-      .map((word, index) => ({ index, stem: tokenizeRussianStems(word)[0] }))
-      .filter(({ stem }) => stem && ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
-    sawUrineToken ||= urineTokenIndexes.length > 0;
-    hasPositiveUrineToken ||= urineTokenIndexes.some(
-      ({ index }) =>
-        !questionAnsweredNo &&
-        queryWords[index - 1] !== "не" &&
-        queryWords[index - 1] !== "без" &&
-        queryWords[index - 1] !== "нет" &&
-        queryWords[index + 1] !== "нет"
-    );
+    const answerStartsWithNo = nextWords[0] === "нет" || nextWords[0] === "неа";
+    // Вопрос может касаться только последней клаузы: в «моча на ковре, запах есть?»
+    // моча уже подтверждена декларативно, а отрицается только наличие запаха.
+    for (const clause of sentence.split(",")) {
+      const queryWords = clause.split(/[^a-zа-я0-9]+/u).filter(Boolean);
+      const clauseQuestionAnsweredNo = answerStartsWithNo && clause.includes("?");
+      const urineTokenIndexes = queryWords
+        .map((word, index) => ({ index, stem: tokenizeRussianStems(word)[0] }))
+        .filter(({ stem }) => stem && ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
+      sawUrineToken ||= urineTokenIndexes.length > 0;
+      hasPositiveUrineToken ||= urineTokenIndexes.some(
+        ({ index }) =>
+          !clauseQuestionAnsweredNo &&
+          queryWords[index - 1] !== "не" &&
+          queryWords[index - 1] !== "без" &&
+          queryWords[index - 1] !== "нет" &&
+          queryWords[index + 1] !== "нет"
+      );
+    }
   });
   const urineDenied = sawUrineToken && !hasPositiveUrineToken;
   const problemSourceStems = new Set(
@@ -475,7 +479,16 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         !(urineDenied && ANIMAL_URINE_EVIDENCE_STEMS.has(stem))
     )
   );
-  const queryObjectStems = new Set(effectiveSubjectStems.filter((stem) => SURFACE_OBJECT_CONTEXT_STEMS.has(stem)));
+  const rawQueryObjectStems = new Set(effectiveSubjectStems.filter((stem) => SURFACE_OBJECT_CONTEXT_STEMS.has(stem)));
+  // Отрицание запаха в объекте исключает этот объект из доказательств и делает его
+  // протокол actively incompatible, а не просто менее ранжированным.
+  const objectNegatedInQuery = (stem: string) => {
+    const objectPattern = `${stem}[a-zа-я0-9]*(?:\\s+[a-zа-я0-9]+){0,2}`;
+    const odorNegation = `(?:запах[a-zа-я0-9]*\\s+нет|нет\\s+запах[a-zа-я0-9]*|не\\s+пахнет)`;
+    return new RegExp(`(?:${objectPattern}\\s+${odorNegation}|${odorNegation}\\s+(?:в\\s+)?${objectPattern})`, "iu").test(normalizedRaw);
+  };
+  const negatedObjectStems = new Set([...rawQueryObjectStems].filter((stem) => objectNegatedInQuery(stem)));
+  const queryObjectStems = new Set([...rawQueryObjectStems].filter((stem) => !negatedObjectStems.has(stem)));
   const hasAnimalHairOwner = effectiveSubjectStems.some((stem) => ANIMAL_OWNER_STEMS.has(stem));
   const hasAnimalHairNoun = effectiveSubjectStems.some((stem) => ANIMAL_HAIR_NOUN_STEMS.has(stem));
   // Одна и та же форма «шерсти» бывает материалом («ковёр из шерсти») и animal hair
@@ -711,7 +724,11 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         [...LAUNDRY_DOMAIN_STEMS].some((stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)) ||
         candidateHighRiskGroups.has("appliance:washing");
       const laundryMismatch = hasLaundryContext && queryObjectStems.size === 0 && !laundryDomainHit;
+      const ruledOutObjectHit = [...negatedObjectStems].some(
+        (stem) => objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem)
+      );
       const objectMismatch =
+        ruledOutObjectHit ||
         laundryMismatch ||
         (involvesHighRiskObject && queryObjectStems.size > 0 && candidateObjectStems.size > 0 &&
           (queryHighRiskMismatch || candidateHighRiskMismatch)) ||
