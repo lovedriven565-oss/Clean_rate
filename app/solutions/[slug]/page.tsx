@@ -182,9 +182,9 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
                 <img
                   src={solutionCoverWebp(solution)}
                   srcSet={`${solutionCoverWebp(solution)} 640w, ${solutionCoverWebp(solution).replace("-640.webp", "-1280.webp")} 1280w`}
-                  sizes="(min-width: 1024px) 40vw, calc(100vw - 2rem)"
+                  sizes="(min-width: 1024px) 40vw, 350px"
                   alt={`Тематическая иллюстрация: ${solution.title.toLowerCase()}`}
-                  fetchPriority="high"
+                  loading="lazy"
                   decoding="async"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
