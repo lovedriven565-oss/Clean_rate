@@ -813,6 +813,39 @@ describe("assistant consultant", () => {
     }
   });
 
+  it("keeps confirmed urine when only another species urine is denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "На ковре моча собаки. Кошачья моча? Нет.",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("does not treat a denied wax coating as a protective finish", async () => {
+    const answer = await consult({
+      env: null,
+      query: "деревянный пол без лака, воскового покрытия нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("still answers broad carpet odor after a direct urine denial", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча? Нет. Запах на ковре",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
   it("distinguishes oiled wood from uncoated bare wood", async () => {
     const oiled = await consult({
       env: null,

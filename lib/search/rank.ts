@@ -438,29 +438,34 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     ...PROCESS_CONTEXT_STEMS,
     ...EVENT_CONTEXT_STEMS,
     ...ANIMAL_OWNER_STEMS,
+    ...GRAMMAR_CONTEXT_STEMS,
   ]);
   const normalizedRaw = normalizedQuery.toLowerCase().replace(/ё/g, "е");
   // Отрицание действует локально в пределах предложения: «моча собаки есть, кошка не пометила»
-  // всё ещё требует urine-протокола, а «мочи нет» — нет. Точка отделяет «Нет запаха» от самой мочи.
-  const urineQuestionDenial = /(?:моч[a-zа-я0-9]*|писал[a-zа-я0-9]*|метк[a-zа-я0-9]*)\s*\?\s*нет(?:$|[^a-zа-я0-9])/iu.test(normalizedRaw);
-  const urineSentences = normalizedRaw.split(/[.!?;]+/u);
+  // всё ещё требует urine-протокола, а «мочи нет» — нет. Диалоговое «Моча? Нет.»
+  // отрицает только токены внутри вопроса и не отменяет подтверждённую мочу в другом предложении.
+  const urineSentences = normalizedRaw.match(/[^.!?;]+[.!?;]?/gu) ?? [normalizedRaw];
   let sawUrineToken = false;
   let hasPositiveUrineToken = false;
-  for (const sentence of urineSentences) {
+  urineSentences.forEach((sentence, sentenceIndex) => {
     const queryWords = sentence.split(/[^a-zа-я0-9]+/u).filter(Boolean);
+    const nextWords = (urineSentences[sentenceIndex + 1] ?? "").split(/[^a-zа-я0-9]+/u).filter(Boolean);
+    const questionAnsweredNo =
+      sentence.includes("?") && nextWords.length > 0 && nextWords.every((word) => word === "нет" || word === "неа");
     const urineTokenIndexes = queryWords
       .map((word, index) => ({ index, stem: tokenizeRussianStems(word)[0] }))
       .filter(({ stem }) => stem && ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
     sawUrineToken ||= urineTokenIndexes.length > 0;
     hasPositiveUrineToken ||= urineTokenIndexes.some(
       ({ index }) =>
+        !questionAnsweredNo &&
         queryWords[index - 1] !== "не" &&
         queryWords[index - 1] !== "без" &&
         queryWords[index - 1] !== "нет" &&
         queryWords[index + 1] !== "нет"
     );
-  }
-  const urineDenied = urineQuestionDenial || (sawUrineToken && !hasPositiveUrineToken);
+  });
+  const urineDenied = sawUrineToken && !hasPositiveUrineToken;
   const problemSourceStems = new Set(
     effectiveSubjectStems.filter(
       (stem) =>
@@ -516,7 +521,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   // остаётся wax-finish, а не голым деревом. Поэтому сначала удаляем отрицательные упоминания,
   // затем ищем положительные.
   const finishPositiveScanText = normalizedRaw.replace(
-    /(?:без\s+(?:лак[a-zа-я0-9]*\s+и\s+)?(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|не\s+(?:покрыт|пропитан|обработан)[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|не(?:покрыт|пропитан|обработан)[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*))/giu,
+    /(?:без\s+(?:лак[a-zа-я0-9]*\s+и\s+)?(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|без\s+(?:маслян|восков)[a-zа-я0-9]*\s+покрыт[a-zа-я0-9]*|(?:маслян|восков)[a-zа-я0-9]*\s+покрыт[a-zа-я0-9]*\s+нет|нет\s+(?:маслян|восков)[a-zа-я0-9]*\s+покрыт[a-zа-я0-9]*|не\s+(?:покрыт|пропитан|обработан)[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|не(?:покрыт|пропитан|обработан)[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*))/giu,
     " "
   );
   const oilOrWaxStainCue =
