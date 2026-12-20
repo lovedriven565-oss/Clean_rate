@@ -155,7 +155,7 @@ const ODOR_OBJECT_CONTEXT_STEMS = new Set(
   [
     "квартира", "дом", "комната", "помещение", "кухня", "ванная", "ванна", "туалет", "унитаз", "раковина", "санузел",
     "балкон", "лоджия", "подвал", "гараж", "машина", "автомобиль", "авто", "салон",
-    "холодильник", "морозилка", "шкаф", "гардероб", "обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли", "ковер",
+    "холодильник", "морозилка", "шкаф", "гардероб", "кухонный", "кухонная", "обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли", "ковер",
     "душ", "душевая", "кабина",
     "ковролин", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита", "чайник", "вытяжка", "камин",
     "стиральная", "посудомоечная", "кондиционер", "увлажнитель",
@@ -274,6 +274,7 @@ const ANIMAL_HAIR_NOUN_STEMS = stemsOf(["шерсть", "шерсти", "шер�
 const ANIMAL_URINE_EVIDENCE_STEMS = stemsOf(["моча", "писал", "описался", "метка", "пометил", "напрудил", "написал"]);
 
 const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело", "дым"]);
+const INDEPENDENT_SMOKE_STEMS = stemsOf(["дым", "гарь"]);
 const COMBUSTION_EVIDENCE_STEMS = stemsOf([
   "горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым", "пригорело", "подгорело", "плавится", "электрика", "сигарета", "сигаретный", "табак",
 ]);
@@ -304,7 +305,7 @@ const BROAD_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["storage", stemsOf(["шкаф", "гардероб"])],
   ["balcony", stemsOf(["балкон", "лоджия"])],
   ["living-space", stemsOf(["квартира", "дом", "комната", "помещение", "спальня"])],
-  ["kitchen", stemsOf(["кухня"])],
+  ["kitchen", stemsOf(["кухня", "кухонный", "кухонная"])],
   ["structure", stemsOf(["стена", "обои", "потолок", "потолке"])],
   ["hard-floor", stemsOf(["пол", "плитка", "ламинат", "паркет"])],
   ["hard-furniture", stemsOf(["стол", "столешница", "мебель", "фасад"])],
@@ -619,13 +620,16 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       !effectiveSubjectStems.some((stem) => stem.startsWith("стиральн") || stem.startsWith("посудомоечн"))
   );
   const combustionDenied = /(?:ничего\s+)?не\s+(?:горело|горела|горит|пригорело|пригорела|подгорело|подгорела)|не\s+пахнет\s+(?:гарью|дымом)|без\s+гари/iu.test(normalizedRaw);
+  const hasIndependentSmokeCue = effectiveSubjectStems.some((stem) => INDEPENDENT_SMOKE_STEMS.has(stem));
   const hasCombustionCue =
     isOdorQuery &&
-    !combustionDenied &&
-    effectiveSubjectStems.some((stem) => COMBUSTION_QUERY_STEMS.has(stem));
+    (hasIndependentSmokeCue || (!combustionDenied && effectiveSubjectStems.some((stem) => COMBUSTION_QUERY_STEMS.has(stem))));
   // Пища в составе пластиковой упаковки/контейнера не делает сам plastic-safe protocol
   // доказанным: нагрев или щелочная обработка опасны, пока источник полимерный.
+  const plasticPackagingDenied =
+    /(?:без\s+(?:[a-zа-я0-9]+\s+)?(?:пластик|упаковк|пакет|пленк|контейнер)|(?:пластик|упаковк|пакет|пленк|контейнер)[a-zа-я0-9]*\s+не\s+было|нет\s+(?:пластик|упаковк|пакет|пленк|контейнер))/iu.test(normalizedRaw);
   const hasPlasticCombustionCue =
+    !plasticPackagingDenied &&
     /(?:пригор|подгор|горит|горело|горела|дым)/iu.test(normalizedRaw) &&
     /(?:пластик|упаковк|пакет|пленк|контейнер)/iu.test(normalizedRaw);
   const hasLaundryContext = effectiveSubjectStems.some((stem) => PROCESS_CONTEXT_STEMS.has(stem));
@@ -847,9 +851,17 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       // Материал/подложка вроде плитки не может отменить явно исключённую комнату или
       // прибор: kitchen tile не делает bathroom grout protocol подходящим для кухни.
       const positiveOverrideObjectStems = [...positiveObjectStems].filter((stem) => !MATERIAL_CONTEXT_STEMS.has(stem));
-      const positiveCandidateObjectHit = positiveOverrideObjectStems.some(
+      const positiveSubstrateObjectStems = [...positiveObjectStems].filter((stem) => MATERIAL_CONTEXT_STEMS.has(stem));
+      const positiveHighObjectHit = positiveOverrideObjectStems.some(
         (stem) => objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem)
       );
+      const positiveSubstrateObjectHit = positiveSubstrateObjectStems.some(
+        (stem) => objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem)
+      );
+      // Подложка («плитка») может подтвердить протокол только когда нет конкурирующего
+      // high-level объекта/комнаты. Иначе kitchen tile не должен открывать bathroom protocol.
+      const positiveCandidateObjectHit = positiveHighObjectHit ||
+        (positiveOverrideObjectStems.length === 0 && positiveSubstrateObjectHit);
       const positiveUrineObjectConflict = positiveOverrideObjectStems.length > 0 && !positiveCandidateObjectHit;
       const urineRemediationOverride = candidateRequiresUrine && hasUrineEvidence && !positiveUrineObjectConflict;
       const ruledOutObjectHit = negativeObjectHit && !positiveCandidateObjectHit && !urineRemediationOverride;

@@ -1369,4 +1369,38 @@ describe("assistant consultant", () => {
     assert.equal(answer.steps.length, 0);
     assert.equal(answer.products.length, 0);
   });
+  it("does not run a hot washer cycle when the machine itself smells of smoke", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах дыма в стиральной машине, белье не горело",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.notEqual(answer.solution?.slug, "zapah-v-stiralnoy-mashine");
+  });
+
+  it("keeps oven guidance for burnt food when packaging is explicitly absent", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Пригорела еда в духовке без упаковки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-chistka-duhovki-mikrovolnovki");
+  });
+
+  it("keeps grout mold guidance when only bathroom odor is ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Плесень в швах плитки, в ванной не пахнет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+  });
+
 });
