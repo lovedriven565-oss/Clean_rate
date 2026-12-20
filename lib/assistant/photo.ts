@@ -205,7 +205,7 @@ export const PHOTO_CATEGORIES: readonly PhotoCategory[] = [
   {
     id: "odor_textile",
     label: "Запах на матрасе или текстиле",
-    query: "запах моча пот матрас постельное бельё",
+    query: "запах мочи на матрасе",
   },
   {
     id: "scale",

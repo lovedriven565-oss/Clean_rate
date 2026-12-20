@@ -64,6 +64,9 @@ export const SOLUTION_CHEMICAL_ALIASES: Record<string, string[]> = {
     "потоп", "затопили", "залили", "соседи", "прорвало", "труба", "стояк", "сырость",
     "затхлый", "подвал", "сушка", "осушитель", "озонирование", "стяжка",
   ],
+  "zapah-v-stiralnoy-mashine": [
+    "стирка", "белье", "белья", "болото", "затхлый", "манжета", "лоток", "барабан",
+  ],
   "uborka-ofisa-posle-korporativa": [
     "офис", "корпоратив", "вечеринка", "праздник", "мероприятие", "бизнес", "коммерческий",
     "переговорная", "безнал", "договор", "акт",
@@ -138,7 +141,7 @@ const LOW_SIGNAL_CONTEXT_STEMS = new Set(
     "пятно", "пятна", "загрязнение", "грязь", "след", "следы", "развод", "разводы",
     "запах", "запахи", "вонь", "аромат", "дым", "гарь", "горелый", "горелого", "паленый", "пригоревший", "подгоревший",
     "квартира", "дом", "комната", "помещение",
-    "свежее", "свежий", "старое", "старый", "засохшее", "срочно", "быстро", "самому",
+    "свежее", "свежий", "старое", "старый", "засохшее", "срочно", "быстро", "самому", "время",
     "самостоятельно", "народными", "средство", "средствами", "можно", "нужно",
   ].flatMap((w) => tokenizeRussianStems(w))
 );
@@ -183,7 +186,18 @@ const MATERIAL_CONTEXT_STEMS = new Set(
   ].flatMap((w) => tokenizeRussianStems(w))
 );
 
-const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS]);
+/** Процесс/предмет стирки — полезный контекст домена, но не химический источник пятна или запаха. */
+const PROCESS_CONTEXT_STEMS = new Set(
+  ["стирка", "белье", "белья"].flatMap((w) => tokenizeRussianStems(w))
+);
+
+const LAUNDRY_DOMAIN_STEMS = new Set(
+  ["стирка", "белье", "белья", "скатерть", "одежда", "пуховик", "ткань", "текстиль", "стиральная"].flatMap((w) =>
+    tokenizeRussianStems(w)
+  )
+);
+
+const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS, ...PROCESS_CONTEXT_STEMS]);
 
 /** Источники, чей remediation-протокол одновременно устраняет и причину запаха. Не путать с пятном клея/сольвента: удаление пятна не является протоколом от запаха. */
 const ODOR_CAUSING_SOURCE_STEMS = new Set(
@@ -228,7 +242,7 @@ function highRiskObjectGroups(stems: Set<string>): Set<string> {
 }
 
 const BROAD_OBJECT_GROUPS: Array<[string, Set<string>]> = [
-  ["textile", stemsOf(["ковер", "ковролин", "дорожка", "палас", "диван", "кресло", "матрас", "обивка", "мебель"])],
+  ["textile", stemsOf(["ковер", "ковролин", "дорожка", "палас", "диван", "кресло", "матрас", "обивка", "мебель", "скатерть"])],
   ["bathroom", stemsOf(["ванная", "ванна", "туалет", "санузел", "душ", "душевая", "кабина", "унитаз", "раковина", "умывальник", "сантехника", "санфаянс"])],
   ["storage", stemsOf(["шкаф", "гардероб"])],
   ["balcony", stemsOf(["балкон", "лоджия"])],
@@ -316,7 +330,10 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   // В конструкции «запах пластика/замши» материал является источником запаха,
   // а не поверхностью. Поэтому для odor-запросов исключаем из источников только объекты,
   // а для пятен — ещё и материалы («пятно на пластике»).
-  const nonSourceContextStems = isOdorQuery ? SURFACE_OBJECT_CONTEXT_STEMS : NON_SOURCE_CONTEXT_STEMS;
+  const nonSourceContextStems = new Set([
+    ...(isOdorQuery ? SURFACE_OBJECT_CONTEXT_STEMS : NON_SOURCE_CONTEXT_STEMS),
+    ...PROCESS_CONTEXT_STEMS,
+  ]);
   const problemSourceStems = new Set(
     effectiveSubjectStems.filter(
       (stem) => specificSubjectStems.has(stem) && !ODOR_QUERY_STEMS.has(stem) && !nonSourceContextStems.has(stem)
@@ -332,6 +349,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       !effectiveSubjectStems.some((stem) => stem.startsWith("стиральн") || stem.startsWith("посудомоечн"))
   );
   const hasCombustionCue = isOdorQuery && effectiveSubjectStems.some((stem) => COMBUSTION_QUERY_STEMS.has(stem));
+  const hasLaundryContext = effectiveSubjectStems.some((stem) => PROCESS_CONTEXT_STEMS.has(stem));
 
   const scored = solutions
     .map((s): RankedSolutionMatch => {
@@ -453,7 +471,12 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         queryAllObjectGroups.size > 0 &&
         candidateAllObjectGroups.size > 0 &&
         !sharesObjectGroup;
+      const laundryDomainHit =
+        [...LAUNDRY_DOMAIN_STEMS].some((stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)) ||
+        candidateHighRiskGroups.has("appliance:washing");
+      const laundryMismatch = hasLaundryContext && !laundryDomainHit;
       const objectMismatch =
+        laundryMismatch ||
         (involvesHighRiskObject && queryObjectStems.size > 0 && candidateObjectStems.size > 0 &&
           (queryHighRiskMismatch || candidateHighRiskMismatch)) ||
         incompatibleObjectGroups;

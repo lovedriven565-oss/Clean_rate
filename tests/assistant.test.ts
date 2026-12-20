@@ -357,6 +357,29 @@ describe("assistant consultant", () => {
     assert.ok(answer.steps.length > 0);
   });
 
+  it("does not treat laundering as the thing that burned or as flood damage", async () => {
+    const burntPlastic = await consult({
+      env: null,
+      query: "запах горелого пластика во время стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(burntPlastic.mode, "empty");
+    assert.equal(burntPlastic.steps.length, 0);
+
+    const dampLaundry = await consult({
+      env: null,
+      query: "запах сырости после стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(dampLaundry.solution?.slug, "zapah-v-stiralnoy-mashine");
+    assert.notEqual(dampLaundry.solution?.slug, "zapah-syrosti-posle-potopa");
+    assert.ok(dampLaundry.steps.length > 0);
+  });
+
   it("keeps explicitly burned food odors in compatible appliance protocols", async () => {
     const oven = await consult({
       env: null,
