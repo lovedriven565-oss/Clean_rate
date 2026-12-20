@@ -431,6 +431,45 @@ describe("assistant consultant", () => {
     }
   });
 
+  it("does not let unspecified residue or mustiness unlock unsafe appliance and acid protocols", async () => {
+    const laminateResidue = await consult({
+      env: null,
+      query: "налет на ламинате",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(laminateResidue.solution?.slug, "poslestroy-zatirka-plitka");
+    assert.equal(laminateResidue.solution?.slug, "guide-moika-pola-bez-razvodov");
+
+    for (const query of [
+      "запах гари и налета в стиральной машине",
+      "запах затхлости дома",
+      "дым и запах затхлости после стирки",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.equal(answer.steps.length, 0, query);
+    }
+  });
+
+  it("does not guess a substance protocol for unspecified hard-surface stains", async () => {
+    for (const query of ["пятно на деревянном столе", "пятно на пластиковом столе", "пятно на столе"]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.notEqual(answer.solution?.slug, "guide-superklei-so-stola-i-plastika", query);
+    }
+
+    const kettleGlass = await consult({
+      env: null,
+      query: "пятно на стекле чайника",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(kettleGlass.solution?.slug, "nakip-v-chaynike");
+  });
+
   it("does not turn post-renovation odor or dust into flood or acid-residue instructions", async () => {
     const odor = await consult({
       env: null,
