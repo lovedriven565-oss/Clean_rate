@@ -934,6 +934,37 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
   });
 
+  it("keeps the urine surface when the urine simply does not smell", async () => {
+    const carpet = await consult({
+      env: null,
+      query: "Моча на ковре не пахнет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(carpet.solution?.slug, "zapah-zhivotnyh-kover");
+
+    const mattress = await consult({
+      env: null,
+      query: "Моча на матрасе не пахнет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(mattress.solution?.slug, "mocha-i-zapah-matras");
+  });
+
+  it("keeps the shared oven guide when only the microwave is ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Пригорела еда в духовке, в микроволновке запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-chistka-duhovki-mikrovolnovki");
+  });
+
   it("applies a shared final odor denial to both coordinated appliances", async () => {
     const answer = await consult({
       env: null,

@@ -273,7 +273,7 @@ const ANIMAL_OWNER_STEMS = stemsOf(["кошка", "кошки", "кот", "ко�
 const ANIMAL_HAIR_NOUN_STEMS = stemsOf(["шерсть", "шерсти", "шерстью"]);
 const ANIMAL_URINE_EVIDENCE_STEMS = stemsOf(["моча", "писал", "описался", "метка", "пометил", "напрудил", "написал"]);
 
-const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым"]);
+const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело", "дым"]);
 const COMBUSTION_EVIDENCE_STEMS = stemsOf([
   "горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым", "пригорело", "подгорело", "плавится", "электрика", "сигарета", "сигаретный", "табак",
 ]);
@@ -586,7 +586,12 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     return sawNegativeMention && !sawPositiveMention;
   };
   const negatedObjectStems = new Set([...rawQueryObjectStems].filter((stem) => objectRuledOutInQuery(stem)));
+  // Negative odor evidence не стирает сам объект из запроса: «моча на ковре не пахнет»
+  // всё ещё про ковёр. Но для compatibility-check объект, исключённый как источник запаха,
+  // не должен заставлять positive объект («ванная») выглядеть несовместимым с washer.
+  const allQueryObjectStems = new Set(rawQueryObjectStems);
   const queryObjectStems = new Set([...rawQueryObjectStems].filter((stem) => !negatedObjectStems.has(stem)));
+  const positiveObjectStems = queryObjectStems;
   const hasAnimalHairOwner = effectiveSubjectStems.some((stem) => ANIMAL_OWNER_STEMS.has(stem));
   const hasAnimalHairNoun = effectiveSubjectStems.some((stem) => ANIMAL_HAIR_NOUN_STEMS.has(stem));
   // Одна и та же форма «шерсти» бывает материалом («ковёр из шерсти») и animal hair
@@ -702,10 +707,10 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       }
 
       objectPrimaryHits = effectiveSubjectStems.filter(
-        (stem) => queryObjectStems.has(stem) && (objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem))
+        (stem) => allQueryObjectStems.has(stem) && (objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem))
       ).length;
       const objectTitleHits = effectiveSubjectStems.filter(
-        (stem) => queryObjectStems.has(stem) && (objectTitleStems.has(stem) || rawContainsStem(rawObjectTitle, stem))
+        (stem) => allQueryObjectStems.has(stem) && (objectTitleStems.has(stem) || rawContainsStem(rawObjectTitle, stem))
       ).length;
       const candidateTitleSourceStems = tokenizeRussianStems(s.title).filter(
         (stem) => !TITLE_NON_SOURCE_STEMS.has(stem) && !ANIMAL_OWNER_STEMS.has(stem)
@@ -713,6 +718,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       // Достаточно, чтобы пользователь назвал хотя бы один core-source протокола.
       // Альтернативы и эпитеты в title («кошачьей или собачьей», «красное вино»)
       // не обязаны совпадать все, но совсем без источника протокол не доказан.
+      const candidateRequiresUrine = candidateTitleSourceStems.some((stem) => ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
       const hasUnmatchedCandidateSource =
         candidateTitleSourceStems.length > 0 &&
         !candidateTitleSourceStems.some((stem) => effectiveSubjectStems.includes(stem));
@@ -767,7 +773,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         queryMaterialStems.size > 0 && (intersectsAny(queryMaterialStems, materialEvidenceStems) || sharesMaterialFamily);
       const exactNonMaterialObjectStems = effectiveSubjectStems.filter(
         (stem) =>
-          queryObjectStems.has(stem) &&
+          allQueryObjectStems.has(stem) &&
           !queryMaterialStems.has(stem) &&
           (objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem))
       );
@@ -822,9 +828,17 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         [...LAUNDRY_DOMAIN_STEMS].some((stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)) ||
         candidateHighRiskGroups.has("appliance:washing");
       const laundryMismatch = hasLaundryContext && queryObjectStems.size === 0 && !laundryDomainHit;
-      const ruledOutObjectHit = [...negatedObjectStems].some(
+      // Negative object evidence блокирует объектный odor-протокол, если у кандидата нет
+      // другого positive object match. Исключение — urine remediation: отсутствие запаха
+      // не отменяет необходимость обработать уже подтверждённую мочу на этой поверхности.
+      const negativeObjectHit = [...negatedObjectStems].some(
         (stem) => objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem)
       );
+      const positiveCandidateObjectHit = [...positiveObjectStems].some(
+        (stem) => objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem)
+      );
+      const urineRemediationOverride = candidateRequiresUrine && hasUrineEvidence;
+      const ruledOutObjectHit = negativeObjectHit && !positiveCandidateObjectHit && !urineRemediationOverride;
       const objectMismatch =
         ruledOutObjectHit ||
         laundryMismatch ||
@@ -868,7 +882,6 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         !(inherentResidueObjectHit && genericProblemTypeCompatible && ["stain", "scale", "postrenovation"].includes(s.problemType));
       // Шерсть животного — сухой механический контекст уборки, а не доказательство мочи.
       // При явной моче/метке pet-urine протокол остаётся доступным.
-      const candidateRequiresUrine = candidateTitleSourceStems.some((stem) => ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
       const animalHairUrineMismatch = hasAnimalHairOwner && hasAnimalHairNoun && !hasUrineEvidence && candidateRequiresUrine;
       // Присутствие животного или обычный запах ковра не доказывают мочу: enzyme-soak
       // протокол применим только при явной моче/метке/письме на поверхности.
