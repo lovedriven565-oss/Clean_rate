@@ -868,6 +868,39 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
   });
 
+  it("keeps confirmed urine when only carpet odor is denied", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча на ковре. На ковре запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("treats a negative answer about stain age as state, not urine denial", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча на ковре свежая? Нет, старая",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
+  it("keeps a positive appliance protocol when another appliance is ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах в холодильнике и нет запаха в стиральной машине",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-v-holodilnike");
+  });
+
   it("does not select an appliance the user explicitly ruled out", async () => {
     const answer = await consult({
       env: null,

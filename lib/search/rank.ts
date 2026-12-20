@@ -209,6 +209,11 @@ const EVENT_CONTEXT_STEMS = new Set(
 
 const GRAMMAR_CONTEXT_STEMS = new Set(["не", "нет", "только"].flatMap((w) => tokenizeRussianStems(w)));
 
+const QUESTION_FUNCTION_WORDS = new Set([
+  "а", "в", "во", "на", "у", "из", "с", "со", "по", "от", "до", "под", "над", "для", "про", "о", "об", "обо",
+  "и", "или", "ли", "же", "это", "там", "здесь", "есть", "была", "был", "было", "как", "что", "мне", "нам", "вам",
+]);
+
 const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS, ...PROCESS_CONTEXT_STEMS, ...EVENT_CONTEXT_STEMS, ...GRAMMAR_CONTEXT_STEMS]);
 
 /** Служебные слова заголовков не являются химическим источником. Если после их исключения
@@ -454,7 +459,21 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     // моча уже подтверждена декларативно, а отрицается только наличие запаха.
     for (const clause of sentence.split(",")) {
       const queryWords = clause.split(/[^a-zа-я0-9]+/u).filter(Boolean);
-      const clauseQuestionAnsweredNo = answerStartsWithNo && clause.includes("?");
+      const asksOnlyAboutUrinePresence = queryWords.every((word) => {
+        const stem = tokenizeRussianStems(word)[0];
+        return (
+          QUESTION_FUNCTION_WORDS.has(word) ||
+          (stem !== undefined && (
+            ANIMAL_URINE_EVIDENCE_STEMS.has(stem) ||
+            ANIMAL_OWNER_STEMS.has(stem) ||
+            SURFACE_OBJECT_CONTEXT_STEMS.has(stem) ||
+            LOCATION_OBJECT_STEMS.has(stem)
+          ))
+        );
+      });
+      // «Моча на ковре свежая?» — вопрос о состоянии уже подтверждённого пятна,
+      // а не о наличии мочи. Отрицательный ответ на такой вопрос не должен стирать источник.
+      const clauseQuestionAnsweredNo = answerStartsWithNo && clause.includes("?") && asksOnlyAboutUrinePresence;
       const urineTokenIndexes = queryWords
         .map((word, index) => ({ index, stem: tokenizeRussianStems(word)[0] }))
         .filter(({ stem }) => stem && ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
@@ -481,13 +500,56 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   );
   const rawQueryObjectStems = new Set(effectiveSubjectStems.filter((stem) => SURFACE_OBJECT_CONTEXT_STEMS.has(stem)));
   // Отрицание запаха в объекте исключает этот объект из доказательств и делает его
-  // протокол actively incompatible, а не просто менее ранжированным.
-  const objectNegatedInQuery = (stem: string) => {
-    const objectPattern = `${stem}[a-zа-я0-9]*(?:\\s+[a-zа-я0-9]+){0,2}`;
-    const odorNegation = `(?:запах[a-zа-я0-9]*\\s+нет|нет\\s+запах[a-zа-я0-9]*|не\\s+пахнет)`;
-    return new RegExp(`(?:${objectPattern}\\s+${odorNegation}|${odorNegation}\\s+(?:в\\s+)?${objectPattern})`, "iu").test(normalizedRaw);
+  // протокол actively incompatible, а не просто менее ранжированным. Разбор идёт по
+  // клаузам/союзам, чтобы «нет запаха в стиральной машине» не приклеивалось к
+  // холодильнику из предыдущей координированной клаузы.
+  const objectRuledOutInQuery = (stem: string) => {
+    const matchesStem = (word: string) => {
+      if (!word.startsWith(stem)) return false;
+      return stem.length <= 3 ? word === stem : word.length - stem.length <= 3;
+    };
+    const isOdorWord = (word: string | undefined) => word?.startsWith("запах") ?? false;
+    const isNegationAt = (words: string[], index: number) =>
+      (isOdorWord(words[index]) && words[index + 1] === "нет") ||
+      (words[index] === "нет" && isOdorWord(words[index + 1])) ||
+      (words[index] === "не" && words[index + 1]?.startsWith("пахнет"));
+    const stopWords = new Set(["и", "а", "но", "или", "потому", "что"]);
+    const prepositions = new Set(["в", "во", "из", "на"]);
+    let sawPositiveMention = false;
+    let sawNegativeMention = false;
+    normalizedRaw.split(/[.!?;,]+/u).forEach((clause) => {
+      const words = clause.split(/[^a-zа-я0-9]+/u).filter(Boolean);
+      const negativeIndexes = new Set<number>();
+      for (let index = 0; index < words.length; index += 1) {
+        if (matchesStem(words[index])) {
+          for (let scan = index + 1; scan < Math.min(words.length, index + 5); scan += 1) {
+            if (stopWords.has(words[scan])) break;
+            if (isNegationAt(words, scan)) {
+              negativeIndexes.add(index);
+              break;
+            }
+          }
+        }
+        if (!isNegationAt(words, index)) continue;
+        let objectStart = index + 2;
+        if (prepositions.has(words[objectStart] ?? "")) objectStart += 1;
+        for (let scan = objectStart; scan < Math.min(words.length, objectStart + 4); scan += 1) {
+          if (stopWords.has(words[scan])) break;
+          if (matchesStem(words[scan])) negativeIndexes.add(scan);
+        }
+      }
+      words.forEach((word, index) => {
+        if (!matchesStem(word)) return;
+        if (negativeIndexes.has(index)) sawNegativeMention = true;
+        else sawPositiveMention = true;
+      });
+    });
+    // «На ковре запаха нет» не отменяет ковёр, если в другой клаузе пользователь уже
+    // подтвердил загрязнение на нём. Отрицание исключает объект, только когда все его
+    // mentions относятся к отсутствию запаха.
+    return sawNegativeMention && !sawPositiveMention;
   };
-  const negatedObjectStems = new Set([...rawQueryObjectStems].filter((stem) => objectNegatedInQuery(stem)));
+  const negatedObjectStems = new Set([...rawQueryObjectStems].filter((stem) => objectRuledOutInQuery(stem)));
   const queryObjectStems = new Set([...rawQueryObjectStems].filter((stem) => !negatedObjectStems.has(stem)));
   const hasAnimalHairOwner = effectiveSubjectStems.some((stem) => ANIMAL_OWNER_STEMS.has(stem));
   const hasAnimalHairNoun = effectiveSubjectStems.some((stem) => ANIMAL_HAIR_NOUN_STEMS.has(stem));
