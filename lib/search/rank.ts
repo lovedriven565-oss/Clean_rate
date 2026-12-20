@@ -241,6 +241,8 @@ const APPLIANCE_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["appliance:iron", stemsOf(["утюг"])],
 ];
 
+const SPECIALIZED_FIXTURE_STEMS = stemsOf(["камин", "душ", "душевая", "кабина", "унитаз", "раковина", "умывальник"]);
+
 const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым"]);
 const COMBUSTION_EVIDENCE_STEMS = stemsOf([
   "горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым", "пригорело", "подгорело", "плавится", "электрика", "сигарета", "сигаретный", "табак",
@@ -336,6 +338,7 @@ export interface RankedSolutionMatch {
   specificPrimaryHits: number;
   /** Совпадения по словам источника запаха («табак», «моча», «горелый пластик»). */
   odorSourceHits: number;
+  objectPrimaryHits?: number;
   postrenovationObjectMatch?: boolean;
   /** true — протокол совпал только по общему типу проблемы/локации и не доказал химическую применимость. */
   weakEvidence: boolean;
@@ -423,6 +426,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   const hasLaundryContext = effectiveSubjectStems.some((stem) => PROCESS_CONTEXT_STEMS.has(stem));
   const hasRepairContext = effectiveSubjectStems.some((stem) => tokenizeRussianStems("ремонт").includes(stem));
   const genericQueryProblemStems = effectiveSubjectStems.filter((stem) => GENERIC_PROBLEM_STEMS.has(stem));
+  const floorStem = tokenizeRussianStems("пол")[0];
 
   const scored = solutions
     .map((s): RankedSolutionMatch => {
@@ -543,7 +547,21 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       const exactApplianceObjectHit = exactNonMaterialObjectStems.some((stem) =>
         [...highRiskObjectGroups(new Set([stem]))].some((group) => group.startsWith("appliance:"))
       );
-      const exactScaleApplianceObjectHit = exactApplianceObjectHit && s.problemType === "scale";
+      const exactSpecializedFixtureObjectHit =
+        exactApplianceObjectHit || exactNonMaterialObjectStems.some((stem) => SPECIALIZED_FIXTURE_STEMS.has(stem));
+      const exactFloorObjectHit = Boolean(
+        floorStem &&
+          effectiveSubjectStems.includes(floorStem) &&
+          queryObjectStems.has(floorStem) &&
+          (objectEvidenceStems.has(floorStem) || rawContainsStem(rawObjectEvidence, floorStem))
+      );
+      // «Пол из дерева» бытовым языком почти всегда означает паркет/ламинат/деревянное
+      // floor-покрытие. Это не делает деревянную мебель совместимой с МДФ-фасадами,
+      // но позволяет floor-guide для паркета отвечать на общий запрос про деревянный пол.
+      const woodFloorCareCompatible =
+        exactFloorObjectHit &&
+        queryMaterialFamilies.has("natural-wood") &&
+        ["laminate", "parquet", "wood-composite"].some((family) => candidateMaterialFamilies.has(family));
 
       // Если пользователь назвал другой объект, протокол с явным несовпадающим объектом не считается
       // доказанным только из-за совпадения материала или химического источника.
@@ -584,7 +602,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       // не считается безопасным для кожи, замши или нубука. Exact object («стекло чайника»)
       // может быть частью прибора, поэтому object match важнее формального material mismatch.
       const materialMismatch =
-        (queryHardMaterial && !candidateSupportsQueryMaterial && !exactApplianceObjectHit) ||
+        (queryHardMaterial && !candidateSupportsQueryMaterial && !woodFloorCareCompatible && !exactApplianceObjectHit) ||
         (queryDelicateLeather && !candidateDelicateLeather && !s.id.startsWith("guide-"));
       const genericProblemEvidenceHit = genericQueryProblemStems.some(
         (stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)
@@ -608,7 +626,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         !genericObjectCareGuide &&
         !genericProblemEvidenceHit &&
         !postrenovationObjectMatch &&
-        !(exactScaleApplianceObjectHit && genericProblemTypeCompatible);
+        !(exactSpecializedFixtureObjectHit && genericProblemTypeCompatible && ["stain", "scale", "postrenovation"].includes(s.problemType));
       // Явное совпадение объекта важнее абстрактно похожей химии: «плесень на балконе»
       // должна выбирать балконный протокол, а не просто любой гид про плесень.
       hits += objectPrimaryHits * 2 + objectTitleHits * 2;
@@ -626,6 +644,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         isGuide: s.id.startsWith("guide-"),
         specificPrimaryHits,
         odorSourceHits,
+        objectPrimaryHits,
         postrenovationObjectMatch,
         // Конкретный источник/объект («горелый пластик») важнее общего слова «запах».
         // Без доказательства в title/keywords/aliases вторичное совпадение в шагах не считается.
@@ -644,6 +663,11 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   scored.sort((a, b) => {
     if ((a.postrenovationObjectMatch ?? false) !== (b.postrenovationObjectMatch ?? false)) {
       return a.postrenovationObjectMatch ? -1 : 1;
+    }
+    const aExactFixtureProtocol = !a.isGuide && !a.weakEvidence && (a.objectPrimaryHits ?? 0) > 0 && a.specificPrimaryHits >= 2;
+    const bExactFixtureProtocol = !b.isGuide && !b.weakEvidence && (b.objectPrimaryHits ?? 0) > 0 && b.specificPrimaryHits >= 2;
+    if (aExactFixtureProtocol !== bExactFixtureProtocol) {
+      return aExactFixtureProtocol ? -1 : 1;
     }
     if ((onlyGeneralSurfaceQuery || hasUnspecifiedProblem) && a.isGuide !== b.isGuide) {
       return a.isGuide ? -1 : 1;

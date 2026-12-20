@@ -419,7 +419,7 @@ describe("assistant consultant", () => {
   it("keeps mixed-material protocols and repair residue matching without losing safety gates", async () => {
     const cases: Array<[string, string]> = [
       ["суперклей на пластике", "guide-superklei-so-stola-i-plastika"],
-      ["нагар на керамической подошве утюга", "guide-chistka-utyuga-i-odezhdy"],
+      ["нагар на керамической подошве утюга", "guide-chistka-utyuga"],
       ["запах затхлости после стирки", "zapah-v-stiralnoy-mashine"],
       ["налёт на плитке после ремонта", "poslestroy-zatirka-plitka"],
     ];
@@ -468,6 +468,56 @@ describe("assistant consultant", () => {
       safetyMap: emptySafety,
     });
     assert.equal(kettleGlass.solution?.slug, "nakip-v-chaynike");
+  });
+
+  it("prefers fixture-specific glass protocols over generic window washing", async () => {
+    const cases: Array<[string, string]> = [
+      ["налет на стекле камина", "sazha-na-stekle-kamina"],
+      ["пятно на стекле камина", "sazha-na-stekle-kamina"],
+      ["налет на душевом стекле", "vodny-kamen-dushevaya"],
+      ["налет на стекле душевой кабины", "vodny-kamen-dushevaya"],
+    ];
+
+    for (const [query, slug] of cases) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.solution?.slug, slug, query);
+      assert.ok(answer.steps.length > 0, query);
+    }
+  });
+
+  it("routes wooden floor cleaning to the floor guide instead of a substance-specific glue protocol", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как помыть пол из дерева",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-moika-pola-bez-razvodov");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("keeps deodorant clothing guidance separate from iron maintenance", async () => {
+    const clothing = await consult({
+      env: null,
+      query: "следы дезодоранта на одежде",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(clothing.solution?.slug, "guide-pyatna-pota-dezodoranta-odezhdy");
+    assert.equal(clothing.steps.length, 3);
+    assert.ok(!clothing.steps.some((step) => /подошв|нагар/i.test(step.instruction)));
+
+    const iron = await consult({
+      env: null,
+      query: "нагар на керамической подошве утюга",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(iron.solution?.slug, "guide-chistka-utyuga");
+    assert.ok(!iron.steps.some((step) => /дезодорант|подмыш/i.test(step.instruction)));
   });
 
   it("does not turn post-renovation odor or dust into flood or acid-residue instructions", async () => {
