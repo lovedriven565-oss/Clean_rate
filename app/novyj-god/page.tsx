@@ -24,15 +24,15 @@ import { NEW_YEAR_SOLUTION_SLUGS } from "@/lib/solutions/new-year";
 import { serializeJsonLd } from "@/lib/solutions/structured-data";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 
-const title = "Уборка после Нового года: что спасать в первую очередь";
+const title = "Уборка после Нового года: что спасать первым";
 const description =
-  "Праздничный аварийный план ChistoLab: красная икра, мандарин, шампанское, глинтвейн, жир на скатерти, смола ёлки, блёстки, иголки, воск и соль в прихожей. Короткие понятные протоколы с первым действием и запретами.";
+  "Аварийный план после Нового года: шампанское, глинтвейн, икра, мандарин, жир, смола ёлки, блёстки и соль. Первое действие и главные запреты.";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: pageAlternates("/novyj-god"),
-  ...pageSocialMeta("/novyj-god", title, description),
+  ...pageSocialMeta("/novyj-god", title, description, "website", { includeFallbackImage: false }),
 };
 
 const TRIAGE = [
@@ -162,7 +162,7 @@ export default async function NewYearPage() {
               </h2>
             </div>
             <Link href="/assistant" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal hover:underline">
-              Спросить технолога
+              Спросить ИИ-технолога
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>

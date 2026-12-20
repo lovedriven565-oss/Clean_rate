@@ -56,7 +56,7 @@ export function StickyCallBar({
     <div
       className={cn(
         "fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_hsl(var(--shadow-tint)/0.08)] transition-transform duration-200 lg:hidden",
-        visible ? "translate-y-0" : "translate-y-full pointer-events-none"
+        visible ? "visible translate-y-0" : "invisible translate-y-full pointer-events-none"
       )}
       role="region"
       aria-label="Быстрый контакт"

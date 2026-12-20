@@ -148,7 +148,7 @@ export function StainRescue({
                 aria-pressed={o.id === surface}
                 onClick={() => pickSurface(o.id)}
                 className={cn(
-                  "min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors",
+                  "min-h-11 sm:min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors",
                   o.id === surface
                     ? "border-ink bg-ink text-ink-foreground"
                     : "border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground",

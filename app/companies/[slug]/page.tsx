@@ -5,6 +5,7 @@ import { ArrowLeft, BriefcaseBusiness, Check, ExternalLink, MapPin, Navigation, 
 import { CompanyAvatar } from "@/components/CompanyAvatar";
 import { CompanyContactActions } from "@/components/CompanyContactActions";
 import { CompanyEquipmentTags } from "@/components/CompanyEquipmentTags";
+import { RatingSourceLink } from "@/components/RatingSourceLink";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -13,12 +14,22 @@ import { StickyCallBar } from "@/components/StickyCallBar";
 import { Badge } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getAllBrands, getAllCategories, getCompanyBySlug, getCompanySlugs } from "@/lib/db/queries";
-import { calculateOrganicScore, hasPublishedRating, ratingSourceLabel } from "@/lib/rating";
+import { calculateOrganicScore, hasPublishedRating } from "@/lib/rating";
 import { formatCompanyPriceFrom, formatNumber, formatRating } from "@/lib/format";
 import { getCityByName, getMarketByCity } from "@/lib/markets";
 import { categoryLandingHref } from "@/lib/categories";
 import { partnerClaimHref } from "@/lib/partners";
 import { absoluteUrl, pageAlternates, pageSocialMeta, SITE_NAME } from "@/lib/site";
+
+function companyMetaDescription(description: string, maxLength = 155): string {
+  const normalized = description.replace(/\s+/g, " ").trim();
+  const sentenceEnd = normalized.search(/[.!?](?=\s+[A-ZА-Я0-9«])/);
+  const firstSentence = sentenceEnd >= 0 ? normalized.slice(0, sentenceEnd + 1) : normalized;
+  const base = firstSentence.length >= 80 ? firstSentence : normalized;
+  if (base.length <= maxLength) return base;
+  const cut = base.slice(0, maxLength - 1);
+  return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+}
 
 export async function generateStaticParams() {
   const slugs = await getCompanySlugs();
@@ -30,15 +41,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const company = await getCompanyBySlug(slug);
   if (!company) return {};
   const title = `${company.name} — услуги, контакты и рейтинг`;
+  const description = companyMetaDescription(company.description);
   // Рынок города закрыт (например, Алматы до запуска KZ): профиль доступен по прямой
   // ссылке, но не индексируется и не входит в sitemap — иначе тонкие страницы
   // закрытого рынка размывают краул-бюджет.
   const marketEnabled = getMarketByCity(company.city).enabled;
   return {
     title,
-    description: company.description,
+    description,
     alternates: pageAlternates(`/companies/${company.slug}`),
-    ...pageSocialMeta(`/companies/${company.slug}`, title, company.description),
+    ...pageSocialMeta(`/companies/${company.slug}`, title, description, "website", { includeFallbackImage: false }),
     // undefined-ключ robots затирал бы дефолт layout («index, follow»), поэтому
     // ключ добавляем только когда рынок закрыт.
     ...(marketEnabled ? {} : { robots: { index: false, follow: true } }),
@@ -64,6 +76,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   // aggregateRating намеренно не размечается: оценка взята из Google/Яндекса, а правила Google
   // запрещают разметку отзывов, собранных на сторонних сайтах. Вернуть — когда появятся свои отзывы.
   const companyCity = getCityByName(company.city);
+  const sameAs = [...new Set([company.websiteUrl, company.ratingSourceUrl].filter((url): url is string => Boolean(url)))];
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -72,7 +85,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
         name: company.name,
         description: company.description,
         url: absoluteUrl(`/companies/${company.slug}`),
-        sameAs: company.websiteUrl ? [company.websiteUrl] : undefined,
+        sameAs: sameAs.length > 0 ? sameAs : undefined,
         address: company.address
           ? { "@type": "PostalAddress", addressLocality: company.city, streetAddress: company.address }
           : undefined,
@@ -89,7 +102,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           { "@type": "ListItem", position: 1, name: "Главная", item: absoluteUrl("/") },
           { "@type": "ListItem", position: 2, name: "Рейтинг компаний", item: absoluteUrl("/rating") },
           ...(companyCity
-            ? [{ "@type": "ListItem", position: 3, name: companyCity.city.nameIn, item: absoluteUrl(`/${companyCity.city.slug}`) }]
+            ? [{ "@type": "ListItem", position: 3, name: companyCity.city.name, item: absoluteUrl(`/${companyCity.city.slug}`) }]
             : []),
           { "@type": "ListItem", position: companyCity ? 4 : 3, name: company.name, item: absoluteUrl(`/companies/${company.slug}`) },
         ],
@@ -106,12 +119,12 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
         />
         <section className="bg-fresh relative overflow-hidden border-b border-border">
-          <div className="container relative py-12 sm:py-18">
+          <div className="container relative py-9 sm:py-18">
             <Breadcrumbs
               items={[
                 { label: "Главная", href: "/" },
                 { label: "Рейтинг компаний", href: "/rating" },
-                ...(companyCity ? [{ label: companyCity.city.nameIn, href: `/${companyCity.city.slug}` }] : []),
+                ...(companyCity ? [{ label: companyCity.city.name, href: `/${companyCity.city.slug}` }] : []),
                 { label: company.name },
               ]}
             />
@@ -169,7 +182,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   <p className="mt-4 text-sm leading-6 text-muted-foreground">Оценка появится после публикации проверяемого источника отзывов.</p>
                 )}
                 <div className="mt-5 border-t border-border pt-4 text-xs text-muted-foreground">
-                  Источник: <span className="font-semibold text-foreground">{ratingSourceLabel(company.ratingSource)}</span>
+                  Источник: <RatingSourceLink company={company} className="font-semibold" />
                 </div>
                 <Link href="/rating/methodology" className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-teal">
                   Методология

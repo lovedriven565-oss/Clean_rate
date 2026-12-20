@@ -14,9 +14,11 @@ describe("solution structured data", () => {
     assert.ok(faq.length >= 4);
     const price = faq.find((item) => item.question === "Сколько стоит вызвать мастера?");
     assert.ok(price, "price FAQ must exist when estimates present");
-    assert.match(price.answer, /Минск/);
-    assert.match(price.answer, /Москва/);
-    assert.match(price.answer, /Алматы/);
+    assert.match(price.answer, /в Минске/);
+    assert.match(price.answer, /в Москве/);
+    assert.doesNotMatch(price.answer, /в Москва\b/);
+    assert.match(price.answer, /в Алматы/);
+    assert.match(price.answer, /₸|тг\./u, "Kazakhstan estimate must stay in KZT even while the market is disabled");
   });
 
   it("emits a valid HowTo + FAQPage + BreadcrumbList graph", async () => {

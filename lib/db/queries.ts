@@ -41,6 +41,7 @@ import type {
 import { computeBrandScore, rankBrands } from "@/lib/brand-score";
 import { piiHashPepper, redactLeadPii, TRANSIT_CONTACT_LABEL } from "@/lib/privacy/pii";
 import type { DemandEventCount, MissedSearch } from "@/lib/admin/demand-radar";
+import type { UsefulnessEventCount } from "@/lib/admin/usefulness";
 import { getDb } from "./client";
 import {
   getFallbackBrands,
@@ -54,7 +55,7 @@ import {
   initScoreInputs,
 } from "./fallback";
 import { mapBrandRow, mapCompanyRow, parseJsonArray, parseJsonGeneric, type CompanyRow } from "./mappers";
-import { getSolutionDefaultSources, SOLUTION_REVIEWER, SOLUTION_SEED_DATE } from "@/lib/solutions/editorial";
+import { getSolutionDefaultSources, SOLUTION_REVIEWER, solutionSeedDateModified, solutionSeedDatePublished } from "@/lib/solutions/editorial";
 
 /** E-E-A-T поля решения: проверяющий и источники с честными дефолтами редакции. */
 function mapSolutionEditorial(row: {
@@ -63,7 +64,6 @@ function mapSolutionEditorial(row: {
   problemType: string;
   reviewedBy: string | null;
   sources: string | null;
-  createdAt: Date | number | null;
   updatedAt: Date | number | null;
 }): Pick<Solution, "reviewedBy" | "sources" | "datePublished" | "dateModified"> {
   const storedSources = parseJsonArray(row.sources);
@@ -74,7 +74,9 @@ function mapSolutionEditorial(row: {
   return {
     reviewedBy: row.reviewedBy ?? SOLUTION_REVIEWER,
     sources,
-    datePublished: row.createdAt ? new Date(row.createdAt).toISOString() : undefined,
+    // created_at в D1 — техническое время INSERT/ресидирования, а не подтверждённая
+    // дата первой публикации страницы. Поэтому используем документированную контентную партию.
+    datePublished: solutionSeedDatePublished(row.slug),
     dateModified: row.updatedAt ? new Date(row.updatedAt).toISOString() : undefined,
   };
 }
@@ -455,7 +457,7 @@ export interface EntityTimestamps {
 
 function timestampsFromSeed(date: Date): EntityTimestamps {
   return {
-    solutions: new Map(getFallbackSolutions().map((s) => [s.slug, date])),
+    solutions: new Map(getFallbackSolutions().map((s) => [s.slug, new Date(solutionSeedDateModified(s.slug) ?? solutionSeedDatePublished(s.slug) ?? date.toISOString())])),
     companies: new Map(getFallbackCompanies().map((c) => [c.slug, date])),
     brands: new Map(getFallbackBrands().map((b) => [b.slug, date])),
   };
@@ -467,7 +469,9 @@ function timestampsFromSeed(date: Date): EntityTimestamps {
  * для роботов. Без D1 (dev/сборка) — фиксированная дата seed-среза.
  */
 export async function getEntityTimestamps(): Promise<EntityTimestamps> {
-  const seedDate = new Date(SOLUTION_SEED_DATE);
+  // В dev/fallback sitemap использует консервативную дату первого зафиксированного контента репозитория.
+  // В проде этот путь не участвует: force-dynamic sitemap читает реальные updatedAt из D1.
+  const seedDate = new Date("2026-09-06T00:00:00.000Z");
   const db = await getDb();
   if (!db) return timestampsFromSeed(seedDate);
 
@@ -615,7 +619,7 @@ export interface AnalyticsEventInput {
   campaignId?: string;
   entityType: "company" | "brand" | "supplier" | "product" | "page";
   entityId: string;
-  eventType: "impression" | "view" | "phone" | "website" | "telegram" | "lead" | "download" | "share" | "feedback";
+  eventType: "impression" | "view" | "cta" | "phone" | "website" | "telegram" | "lead" | "download" | "share" | "feedback";
   path?: string;
   countryCode?: string;
   metadata?: Record<string, unknown>;
@@ -889,6 +893,35 @@ export async function getDemandSignals(windowDays: number, now = Date.now()): Pr
   } catch (err) {
     reportDbError("[db:demand_signals_error]", err);
     return { events: [], missed: [] };
+  }
+}
+
+/** Обезличенная сводка «Было ли полезно» из metadata feedback-событий. */
+export async function getUsefulnessEventStats(windowDays = 30, now = Date.now()): Promise<UsefulnessEventCount[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const start = now - windowDays * 24 * 60 * 60 * 1000;
+
+  try {
+    const rows = await db
+      .prepare(
+        `SELECT entity_id AS entityId,
+                COALESCE(json_extract(metadata, '$.solutionId'), '') AS solutionId,
+                COALESCE(json_extract(metadata, '$.result'), '') AS result,
+                COALESCE(json_extract(metadata, '$.reason'), '') AS reason,
+                COALESCE(json_extract(metadata, '$.step'), 'vote') AS step,
+                COUNT(*) AS count
+         FROM analytics_events
+         WHERE event_type = 'feedback' AND occurred_at >= ?
+         GROUP BY entityId, solutionId, result, reason, step`
+      )
+      .bind(start)
+      .all<UsefulnessEventCount>();
+
+    return rows.results.map((row) => ({ ...row, count: Number(row.count) }));
+  } catch (err) {
+    reportDbError("[db:usefulness_stats_error]", err);
+    return [];
   }
 }
 

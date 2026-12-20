@@ -78,7 +78,7 @@ export function DiyChecklist({ slug, steps }: { slug: string; steps: DiyStep[] }
               type="button"
               onClick={() => setDone([])}
               aria-label="Сбросить прогресс"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex h-11 w-11 items-center sm:h-9 sm:w-9 justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -87,7 +87,7 @@ export function DiyChecklist({ slug, steps }: { slug: string; steps: DiyStep[] }
             type="button"
             onClick={() => window.print()}
             aria-label="Распечатать чек-лист"
-            className="no-print inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-teal/30 hover:text-foreground"
+            className="no-print inline-flex min-h-11 items-center sm:min-h-9 gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-teal/30 hover:text-foreground"
           >
             <Printer className="h-3.5 w-3.5" />
             Распечатать
@@ -109,14 +109,14 @@ export function DiyChecklist({ slug, steps }: { slug: string; steps: DiyStep[] }
                   <button
                     type="button"
                     onClick={() => setDone([])}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                    className="inline-flex min-h-11 items-center sm:min-h-9 gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                     Сбросить
                   </button>
                   <a
                     href="#pro"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
+                    className="inline-flex min-h-11 items-center sm:min-h-9 gap-1.5 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
                   >
                     Пятно глубже? К мастерам
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden />

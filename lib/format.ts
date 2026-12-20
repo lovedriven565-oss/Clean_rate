@@ -37,13 +37,16 @@ export function formatRating(value: number): string {
   return value.toFixed(1);
 }
 
-/** Русское склонение: pluralize(3, ["шаг", "шага", "шагов"]) → "3 шага" */
-export function pluralize(count: number, forms: [string, string, string]): string {
+/** Русская форма без числа: pluralForm(3, ["шаг", "шага", "шагов"]) → "шага" */
+export function pluralForm(count: number, forms: [string, string, string]): string {
   const abs = Math.abs(count) % 100;
   const last = abs % 10;
-  const form =
-    abs > 10 && abs < 20 ? forms[2] : last > 1 && last < 5 ? forms[1] : last === 1 ? forms[0] : forms[2];
-  return `${count} ${form}`;
+  return abs > 10 && abs < 20 ? forms[2] : last > 1 && last < 5 ? forms[1] : last === 1 ? forms[0] : forms[2];
+}
+
+/** Русское склонение: pluralize(3, ["шаг", "шага", "шагов"]) → "3 шага" */
+export function pluralize(count: number, forms: [string, string, string]): string {
+  return `${count} ${pluralForm(count, forms)}`;
 }
 
 export function formatSignedNumber(value: number): string {

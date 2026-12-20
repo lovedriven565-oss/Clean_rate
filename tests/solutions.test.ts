@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
   getAllSolutions,
@@ -116,11 +117,34 @@ const STAGE10_HOLIDAY_DEMAND_PROTOCOLS: {
   { slug: "plesen-na-balkone-zimoy", surface: "wall", problemType: "general", sampleKeyword: "плесень на балконе зимой" },
 ];
 
+// Для этих протоколов универсальный «основной» продукт был бы небезопасен:
+// материал/покрытие определяет допустимую химию, поэтому отсутствие рекомендации честнее.
+const NO_SAFE_PRIMARY_PRODUCT_SLUGS = new Set([
+  "sledy-reziny-kleya-laminat",
+  "plesen-na-stenah",
+  "zhir-na-kuhonnyh-fasadah",
+]);
+
 describe("howToTitle", () => {
   it("turns a noun phrase into a search-style «Как убрать …» question", () => {
     assert.equal(
       howToTitle({ title: "Пятно красного вина на диване", problemType: "stain" }),
       "Как убрать пятно красного вина на диване",
+    );
+  });
+
+  it("uses accusative case for feminine stain objects without touching genitive complements", () => {
+    assert.equal(
+      howToTitle({ title: "Чёрная плесень на стенах", problemType: "scale" }),
+      "Как убрать чёрную плесень на стенах",
+    );
+    assert.equal(
+      howToTitle({ title: "Пятно чая или кофе на диване", problemType: "stain" }),
+      "Как убрать пятно чая или кофе на диване",
+    );
+    assert.equal(
+      howToTitle({ title: "Фломастер, маркер или шариковая ручка на диване", problemType: "stain" }),
+      "Как убрать фломастер, маркер или шариковую ручку на диване",
     );
   });
 
@@ -138,7 +162,11 @@ describe("solutionMetaTitle", () => {
     );
     assert.equal(
       solutionMetaTitle({ searchKeywords: ["как отмыть духовку от жира"], title: "Застарелый жир" } as never),
-      "Как отмыть духовку от жира: самому или с мастером",
+      "Как отмыть духовку от жира: дома или мастер",
+    );
+    assert.equal(
+      solutionMetaTitle({ searchKeywords: ["белые разводы от соли на замшевых сапогах"], title: "Соль на замше" } as never),
+      "Белые разводы от соли на замшевых сапогах",
     );
   });
 });
@@ -171,14 +199,21 @@ describe("solutions graph and data layer", () => {
       assert.ok(solution, `missing protocol ${expected.slug}`);
       assert.equal(solution.surface, expected.surface);
       assert.equal(solution.problemType, expected.problemType);
-      assert.ok(
-        solution.recommendedProducts?.some((p) => p.role === "recommended"),
-        `${expected.slug} must have a primary recommended product`
-      );
-      assert.ok(
-        solution.recommendedProducts?.some((p) => p.role === "alternative"),
-        `${expected.slug} must have an alternative product`
-      );
+      if (NO_SAFE_PRIMARY_PRODUCT_SLUGS.has(expected.slug)) {
+        assert.ok(
+          !solution.recommendedProducts?.some((p) => p.role === "recommended"),
+          `${expected.slug} must not present a universal primary chemical as safe`
+        );
+      } else {
+        assert.ok(
+          solution.recommendedProducts?.some((p) => p.role === "recommended"),
+          `${expected.slug} must have a primary recommended product`
+        );
+        assert.ok(
+          solution.recommendedProducts?.some((p) => p.role === "alternative"),
+          `${expected.slug} must have an alternative product`
+        );
+      }
 
       const estimates = await getPriceEstimates({ solutionId: expected.slug });
       const countries = estimates.map((e) => e.countryCode).sort();
@@ -198,14 +233,21 @@ describe("solutions graph and data layer", () => {
       assert.ok(solution, `missing protocol ${expected.slug}`);
       assert.equal(solution.surface, expected.surface);
       assert.equal(solution.problemType, expected.problemType);
-      assert.ok(
-        solution.recommendedProducts?.some((p) => p.role === "recommended"),
-        `${expected.slug} must have a primary recommended product`
-      );
-      assert.ok(
-        solution.recommendedProducts?.some((p) => p.role === "alternative"),
-        `${expected.slug} must have an alternative product`
-      );
+      if (NO_SAFE_PRIMARY_PRODUCT_SLUGS.has(expected.slug)) {
+        assert.ok(
+          !solution.recommendedProducts?.some((p) => p.role === "recommended"),
+          `${expected.slug} must not present a universal primary chemical as safe`
+        );
+      } else {
+        assert.ok(
+          solution.recommendedProducts?.some((p) => p.role === "recommended"),
+          `${expected.slug} must have a primary recommended product`
+        );
+        assert.ok(
+          solution.recommendedProducts?.some((p) => p.role === "alternative"),
+          `${expected.slug} must have an alternative product`
+        );
+      }
 
       const estimates = await getPriceEstimates({ solutionId: expected.slug });
       const countries = estimates.map((e) => e.countryCode).sort();
@@ -225,14 +267,21 @@ describe("solutions graph and data layer", () => {
       assert.ok(solution, `missing protocol ${expected.slug}`);
       assert.equal(solution.surface, expected.surface);
       assert.equal(solution.problemType, expected.problemType);
-      assert.ok(
-        solution.recommendedProducts?.some((p) => p.role === "recommended"),
-        `${expected.slug} must have a primary recommended product`
-      );
-      assert.ok(
-        solution.recommendedProducts?.some((p) => p.role === "alternative"),
-        `${expected.slug} must have an alternative product`
-      );
+      if (NO_SAFE_PRIMARY_PRODUCT_SLUGS.has(expected.slug)) {
+        assert.ok(
+          !solution.recommendedProducts?.some((p) => p.role === "recommended"),
+          `${expected.slug} must not present a universal primary chemical as safe`
+        );
+      } else {
+        assert.ok(
+          solution.recommendedProducts?.some((p) => p.role === "recommended"),
+          `${expected.slug} must have a primary recommended product`
+        );
+        assert.ok(
+          solution.recommendedProducts?.some((p) => p.role === "alternative"),
+          `${expected.slug} must have an alternative product`
+        );
+      }
 
       const estimates = await getPriceEstimates({ solutionId: expected.slug });
       const countries = estimates.map((e) => e.countryCode).sort();
@@ -412,5 +461,32 @@ describe("solutions graph and data layer", () => {
     const videoNode = withVideo["@graph"].find((n) => n["@type"] === "VideoObject") as Record<string, unknown> | undefined;
     assert.ok(videoNode, "VideoObject node must be present when videoUrl is set");
     assert.equal(videoNode.embedUrl, "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+    assert.ok(!("uploadDate" in videoNode), "unknown video publication date must not be fabricated");
+  });
+
+  it("uses date-only publication dates for known videos instead of invented exact times", async () => {
+    const solution = await getSolutionBySlug("vino-na-divane");
+    assert.ok(solution);
+    const jsonLd = buildSolutionJsonLd(solution, "https://example.test/solutions/vino-na-divane", buildSolutionFaq(solution), []);
+    const videoNode = jsonLd["@graph"].find((node) => node["@type"] === "VideoObject") as { uploadDate?: string } | undefined;
+    assert.equal(videoNode?.uploadDate, "2026-11-27");
+  });
+
+  it("keeps the stage17 production seed honest about editorial attribution", () => {
+    const sql = readFileSync(new URL("../db/manual-seeds/seed-stage17.sql", import.meta.url), "utf8");
+    assert.match(sql, /UPDATE `solutions` SET `reviewed_by` = 'Редакция ChistoLab'/);
+    assert.doesNotMatch(sql, /SET `reviewed_by` = 'Редакция технологов ChistoLab'/);
+  });
+
+  it("marks cleaning equipment as HowToTool rather than a consumable HowToSupply", async () => {
+    const solution = await getSolutionBySlug("krov-na-matrase");
+    assert.ok(solution);
+    const jsonLd = buildSolutionJsonLd(solution, "https://example.test/solutions/krov-na-matrase", buildSolutionFaq(solution), []);
+    const howTo = jsonLd["@graph"].find((node) => node["@type"] === "HowTo") as {
+      supply?: Array<{ name?: string }>;
+      tool?: Array<{ name?: string }>;
+    };
+    assert.ok(howTo.tool?.some((item) => item.name?.includes("Kärcher Puzzi")));
+    assert.ok(!howTo.supply?.some((item) => item.name?.includes("Kärcher Puzzi")));
   });
 });

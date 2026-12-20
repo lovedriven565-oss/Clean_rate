@@ -111,11 +111,34 @@ export function pageSocialMeta(
   path: string,
   title: string,
   description: string,
-  type: "website" | "article" = "website"
+  type: "website" | "article" = "website",
+  options?: { includeFallbackImage?: boolean }
 ) {
+  // Nested metadata в Next.js мерджится неглубоко: дочерний openGraph без images
+  // полностью заменяет корневой объект. Поэтому fallback-картинку задаём явно,
+  // а маршруты с собственным opengraph-image.tsx отключают её через includeFallbackImage:false —
+  // иначе explicit images из metadata перекрывают персональную generated-карточку.
+  const fallbackImage = {
+    url: absoluteUrl("/opengraph-image"),
+    width: 1200,
+    height: 630,
+    alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
+  };
+  const includeFallbackImage = options?.includeFallbackImage !== false;
   return {
-    openGraph: { title, description, url: absoluteUrl(path), type },
-    twitter: { card: "summary_large_image" as const, title, description },
+    openGraph: {
+      title,
+      description,
+      url: absoluteUrl(path),
+      type,
+      ...(includeFallbackImage ? { images: [fallbackImage] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image" as const,
+      title,
+      description,
+      ...(includeFallbackImage ? { images: [fallbackImage.url] } : {}),
+    },
   };
 }
 

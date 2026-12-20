@@ -6,7 +6,7 @@ import { BRAND_COLORS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const description =
-  "Лаборатория решений чистоты ChistoLab: пошаговые протоколы выведения пятен и уборки, честный рейтинг клининговых компаний и бренды для профи в Беларуси и России.";
+  "Протоколы выведения пятен и уборки, честный рейтинг клининговых компаний и проверенные средства для дома и бизнеса в Беларуси и России.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

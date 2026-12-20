@@ -9,9 +9,9 @@ import { getAllCategories, getAllCompanies } from "@/lib/db/queries";
 import { ENABLED_MARKETS, openCities } from "@/lib/markets";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 
-const title = "Рейтинг клининговых компаний: цены, контакты, источник оценки";
+const title = "Рейтинг клининговых компаний: цены и контакты";
 const description =
-  "Каталог клининговых компаний с открытым источником рейтинга, реальными ценами и прямыми контактами. Уборка квартир, офисов, химчистка мебели, мытьё окон, после ремонта.";
+  "Клининговые компании с открытым источником рейтинга, ценами и прямыми контактами. Уборка квартир и офисов, химчистка мебели, окна, ремонт.";
 
 export const metadata: Metadata = {
   title,
@@ -52,15 +52,15 @@ export default async function RatingPage() {
       />
       <main id="content" className="flex-1">
         <section className="bg-fresh relative overflow-hidden border-b border-border">
-          <div className="container relative py-12 sm:py-18">
+          <div className="container relative py-8 sm:py-18">
             <Breadcrumbs items={[{ label: "Главная", href: "/" }, { label: "Рейтинг компаний" }]} />
-            <span className="mt-4 block text-xs font-bold uppercase tracking-[0.2em] text-teal">Открытая методология</span>
+            <span className="mt-3 block text-xs font-bold uppercase tracking-[0.2em] text-teal">Открытая методология</span>
             <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <h1 className="max-w-3xl font-display text-3xl font-bold tracking-[-0.04em] text-foreground sm:text-5xl">
                   Рейтинг клининговых компаний
                 </h1>
-                <p className="mt-4 max-w-2xl text-muted-foreground">
+                <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
                   Органическая оценка не зависит от оплаты. Источник рейтинга и коммерческая маркировка показываются отдельно.
                 </p>
               </div>
@@ -68,14 +68,14 @@ export default async function RatingPage() {
                 Как рассчитывается рейтинг
               </Link>
             </div>
-            <nav aria-label="Рейтинги по городам" className="mt-8 flex flex-wrap gap-2">
+            <nav aria-label="Рейтинги по городам" className="mt-5 grid grid-cols-2 gap-2 sm:mt-8 sm:flex sm:flex-wrap">
               {ENABLED_MARKETS.flatMap((m) =>
                 openCities(m).map((city) => (
                   <Link
                     key={city.slug}
                     href={`/${city.slug}`}
                     prefetch={false}
-                    className="inline-flex min-h-11 items-center rounded-full border border-border bg-card/80 px-4 text-sm font-semibold text-foreground transition-colors hover:border-teal/40"
+                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-card/80 px-2.5 text-[13px] font-semibold text-foreground transition-colors hover:border-teal/40 sm:min-h-11 sm:px-4 sm:text-sm"
                   >
                     Компании в {city.nameIn}
                   </Link>

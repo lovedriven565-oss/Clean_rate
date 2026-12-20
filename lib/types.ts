@@ -83,6 +83,8 @@ export interface Company {
   reviewCount: number;
   /** Источник рейтинга. "new"/"unverified" — платформа не публикует рейтинг, пока нет проверенных данных */
   ratingSource?: RatingSource;
+  /** Публичная ссылка на источник отзывов — нужна для проверяемости рейтинга. */
+  ratingSourceUrl?: string;
   /** Цена может быть не опубликована — тогда показываем "Цена по запросу" вместо выдуманного числа */
   priceFrom?: number;
   /** Единица измерения цены, если это не цена "за услугу целиком" (например "м²", "окно", "шт") */
@@ -200,7 +202,7 @@ export interface Solution {
   videoUrl?: string;
   status: "draft" | "published" | "archived";
   recommendedProducts?: SolutionProduct[];
-  /** Кто проверил протокол (E-E-A-T): по умолчанию «Редакция технологов ChistoLab». */
+  /** Кто проверил протокол (E-E-A-T): по умолчанию «Редакция ChistoLab». */
   reviewedBy?: string;
   /** Источники и референсы, на которые опирается протокол (техкарты, стандарты ухода). */
   sources?: string[];

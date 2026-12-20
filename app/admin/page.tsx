@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getAllCampaigns } from "@/lib/ads/queries";
 import { isAdminAllowed } from "@/lib/admin/guard";
 import { DEMAND_WINDOW_DAYS, buildDemandRadar, percentDelta, type DemandRadar } from "@/lib/admin/demand-radar";
+import { aggregateUsefulness, type UsefulnessTopic } from "@/lib/admin/usefulness";
 import { CampaignStatusSelect, LeadStatusSelect, SponsorManager } from "@/components/admin/controls";
 import { landingStaticParams, pickLandingCompanies, resolveLandingParams } from "@/lib/landing";
 import {
@@ -18,6 +19,7 @@ import {
   getIntentKeywords,
   getPartnerLeads,
   getPlacementStats,
+  getUsefulnessEventStats,
 } from "@/lib/db/queries";
 import { SURFACE_LABELS } from "@/lib/solutions/meta";
 import { cn } from "@/lib/utils";
@@ -45,6 +47,11 @@ const LEAD_ROLE_LABELS: Record<string, string> = {
   other: "Другое",
 };
 
+const USEFULNESS_ENTITY_LABELS: Record<string, string> = {
+  "/": "Главная",
+  "/assistant": "ИИ-технолог",
+};
+
 const ACQUISITION_CHANNEL_LABELS: Record<string, string> = {
   organic_search: "Поиск",
   paid_search: "Платный поиск",
@@ -64,7 +71,7 @@ function formatDate(date?: Date | null): string {
 export default async function AdminPage() {
   if (!isAdminAllowed(await headers())) notFound();
 
-  const [brandLeads, partnerLeads, solutions, campaigns, brands, keywords, categories, companies, signals, companyStats, placementStats, acquisitionStats, acquisitionLandingStats] =
+  const [brandLeads, partnerLeads, solutions, campaigns, brands, keywords, categories, companies, signals, companyStats, placementStats, acquisitionStats, acquisitionLandingStats, usefulnessRows] =
     await Promise.all([
       getBrandLeads(),
       getPartnerLeads(),
@@ -79,9 +86,12 @@ export default async function AdminPage() {
       getPlacementStats(DEMAND_WINDOW_DAYS),
       getAcquisitionStats(DEMAND_WINDOW_DAYS),
       getAcquisitionLandingStats(DEMAND_WINDOW_DAYS),
+      getUsefulnessEventStats(DEMAND_WINDOW_DAYS),
     ]);
   const brandName = new Map(brands.map((b) => [b.id, b.name]));
   const radar = buildDemandRadar({ keywords, solutions, categories, companies, ...signals });
+  const usefulnessTopics = aggregateUsefulness(usefulnessRows);
+  const solutionTitleBySlug = new Map(solutions.map((solution) => [solution.slug, solution.title]));
   // Кто сейчас выигрывает каждое спонсорское место «город × категория» —
   // тот же pickLandingCompanies, что рендерит публичные посадочные.
   const slotWinners = new Map<string, string[]>();
@@ -150,6 +160,7 @@ export default async function AdminPage() {
       </div>
 
       <DemandRadarSection radar={radar} />
+      <UsefulnessSection topics={usefulnessTopics} solutionTitleBySlug={solutionTitleBySlug} />
 
       <section className="mt-10">
         <h2 className="font-display text-lg font-semibold">Лиды брендов ({brandLeads.length})</h2>
@@ -458,6 +469,73 @@ function DeltaBadge({ current, delta }: { current: number; delta: number | null 
     </span>
   );
 }
+const USEFULNESS_REASON_LABELS: Record<string, string> = {
+  not_my_material: "Не мой материал",
+  did_not_help: "Не помогло",
+  too_complex: "Слишком сложно",
+  missing_media: "Не хватает фото/видео",
+  need_pro: "Нужен мастер",
+};
+
+/** Очередь улучшений контента по обезличенной оценке «Было ли полезно». */
+function UsefulnessSection({ topics, solutionTitleBySlug }: { topics: UsefulnessTopic[]; solutionTitleBySlug: Map<string, string> }) {
+  return (
+    <section className="mt-10">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-semibold">Полезность протоколов и ответов ИИ</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Zero-PII сигнал «Было ли полезно» за последние <span className="font-data">{DEMAND_WINDOW_DAYS}</span> дн.; причина не дублирует саму отрицательную оценку.
+          </p>
+        </div>
+      </div>
+
+      <div className="linear-beam data-surface mt-4 overflow-x-auto rounded-panel p-4">
+        {topics.length === 0 ? (
+          <p className="py-4 text-sm text-muted-foreground">Оценок пока нет. После первых голосов здесь появится очередь протоколов с негативным сигналом.</p>
+        ) : (
+          <table className="w-full min-w-[680px] text-left text-sm">
+            <thead className="text-xs text-muted-foreground">
+              <tr>
+                <th className="py-2 pr-3 font-medium">Страница / протокол</th>
+                <th className="px-3 py-2 text-right font-medium">Полезно</th>
+                <th className="px-3 py-2 text-right font-medium">Не помогло</th>
+                <th className="px-3 py-2 text-right font-medium">Негатив</th>
+                <th className="py-2 pl-3 font-medium">Причины</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {topics.map((topic) => {
+                const title = solutionTitleBySlug.get(topic.solutionId) ?? USEFULNESS_ENTITY_LABELS[topic.entityId] ?? (topic.solutionId || topic.entityId);
+                const context = topic.entityId === "/" ? "ответ ИИ на главной" : topic.entityId;
+                const href = topic.solutionId ? `/solutions/${topic.solutionId}` : topic.entityId;
+                return (
+                  <tr key={`${topic.key}:${topic.entityId}`}>
+                    <td className="py-2 pr-3">
+                      <a href={href} className="font-medium underline-offset-2 hover:underline">{title}</a>
+                      <div className="font-data text-[11px] text-muted-foreground">{context}</div>
+                    </td>
+                    <td className="px-3 py-2 text-right font-data text-xs text-success">{topic.useful}</td>
+                    <td className="px-3 py-2 text-right font-data text-xs text-danger">{topic.notUseful}</td>
+                    <td className="px-3 py-2 text-right font-data text-xs">
+                      {topic.negativeShare === null ? "—" : `${topic.negativeShare}%`}
+                    </td>
+                    <td className="py-2 pl-3 text-xs text-muted-foreground">
+                      {topic.reasons.length === 0
+                        ? "—"
+                        : topic.reasons.map((item) => `${USEFULNESS_REASON_LABELS[item.reason] ?? item.reason} ×${item.count}`).join("; ")}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </section>
+  );
+}
+
 
 /** «Радар спроса»: живая статистика для разговора с брендами и клининговыми компаниями. */
 function DemandRadarSection({ radar }: { radar: DemandRadar }) {

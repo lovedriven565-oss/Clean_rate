@@ -14,7 +14,7 @@ import { buildSolutionFaq, buildSolutionJsonLd, serializeJsonLd } from "../lib/s
 import { CATEGORY_GUIDES } from "../lib/landings/category-guides.js";
 import { CATEGORIES } from "../lib/categories.js";
 import { getFooterLandingLinksByCity } from "../lib/landing.js";
-import { absoluteUrl, cityAlternates, pageAlternates } from "../lib/site.js";
+import { absoluteUrl, cityAlternates, pageAlternates, pageSocialMeta } from "../lib/site.js";
 
 describe("regional SEO architecture", () => {
   it("exposes city hubs only for open cities", () => {
@@ -110,6 +110,22 @@ describe("sitemap", () => {
   });
 });
 
+describe("social metadata", () => {
+  it("keeps a fallback large image when a page overrides nested OpenGraph metadata", () => {
+    const meta = pageSocialMeta("/rating", "Рейтинг", "Описание");
+    assert.ok(meta.openGraph.images);
+    const ogImage = meta.openGraph.images[0];
+    assert.equal(ogImage.url, absoluteUrl("/opengraph-image"));
+    assert.equal(ogImage.width, 1200);
+    assert.equal(ogImage.height, 630);
+    assert.deepEqual(meta.twitter.images, [absoluteUrl("/opengraph-image")]);
+
+    const ownImageMeta = pageSocialMeta("/solutions/vino-na-divane", "Протокол", "Описание", "article", { includeFallbackImage: false });
+    assert.equal("images" in ownImageMeta.openGraph, false);
+    assert.equal("images" in ownImageMeta.twitter, false);
+  });
+});
+
 describe("solution structured data", () => {
   const solution = getFallbackSolutions()[0];
   const url = absoluteUrl(`/solutions/${solution.slug}`);
@@ -132,12 +148,22 @@ describe("solution structured data", () => {
     // author/publisher ссылаются на единый узел Organization по @id
     assert.equal((howTo.author as Record<string, unknown>)["@id"], `${absoluteUrl("/")}#organization`);
     assert.equal((howTo.publisher as Record<string, unknown>)["@id"], `${absoluteUrl("/")}#organization`);
-    // E-E-A-T: проверяющий, даты и источники присутствуют
+    // E-E-A-T: проверяющий, документированная дата контентной партии и честная дата реальной актуализации.
     assert.equal(typeof howTo.reviewedBy, "object");
-    assert.ok(typeof howTo.datePublished === "string");
+    assert.equal(howTo.datePublished, "2026-10-16");
     assert.ok(typeof howTo.dateModified === "string");
     // Свободный текст стоимости не должен попадать в estimatedCost
     assert.equal(howTo.estimatedCost, undefined);
+  });
+
+
+  it("omits dateModified for protocols without a verified editorial correction", () => {
+    const unreviewed = getFallbackSolutions().find((item) => item.slug === "mandarin-na-kovre");
+    assert.ok(unreviewed);
+    const graph = buildSolutionJsonLd(unreviewed, absoluteUrl(`/solutions/${unreviewed.slug}`), [], [])["@graph"] as Record<string, unknown>[];
+    const howTo = graph.find((node) => node["@type"] === "HowTo") as Record<string, unknown>;
+    assert.equal(howTo.datePublished, "2026-12-17");
+    assert.equal(howTo.dateModified, undefined);
   });
 
   it("escapes < in serialized JSON-LD", () => {

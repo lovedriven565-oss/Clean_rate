@@ -49,7 +49,7 @@ export async function Footer() {
   ];
 
   return (
-    <footer className="border-t border-border bg-cta text-cta-foreground [content-visibility:auto] [contain-intrinsic-size:auto_720px]">
+    <footer className="border-t border-border bg-cta text-cta-foreground">
       <div className="container grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)] lg:py-18">
         <div className="flex flex-col items-start gap-5">
           <Link href="/" prefetch={false} className="font-display font-bold tracking-tight text-cta-foreground">
@@ -70,7 +70,7 @@ export async function Footer() {
 
         {allColumns.map((column) => (
           <div key={column.title} className="flex flex-col gap-4">
-            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-cta-foreground/50">{column.title}</h3>
+            <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-cta-foreground/50">{column.title}</h2>
             <ul className="flex flex-col gap-3 text-sm text-cta-foreground/75">
               {column.links.map((link, i) => (
                 <li key={`${link.href}-${link.label}-${i}`}>
@@ -87,7 +87,7 @@ export async function Footer() {
       {cityLandingColumns.length > 0 && (
         <div className="container border-t border-cta-foreground/10 pb-14">
           <div className="pt-8">
-            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-cta-foreground/50">Услуги по городам</h3>
+            <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-cta-foreground/50">Услуги по городам</h2>
             <div className="mt-5 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {cityLandingColumns.map((city) => (
                 <div key={city.cityName} className="flex flex-col gap-3">

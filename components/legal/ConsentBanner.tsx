@@ -36,7 +36,7 @@ export function ConsentBanner() {
       aria-label="Согласие на аналитику"
       className="fixed inset-x-0 bottom-0 z-[70] border-t border-border bg-card shadow-[0_-8px_24px_hsl(var(--shadow-tint)/0.10)]"
     >
-      <div className="container flex flex-col items-start gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="container flex flex-col items-start gap-2 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-4">
         <div className="flex min-w-0 items-start gap-3">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden />
           <p className="text-xs leading-5 text-muted-foreground sm:text-sm sm:leading-6">
@@ -55,14 +55,14 @@ export function ConsentBanner() {
           <button
             type="button"
             onClick={() => choose("essential")}
-            className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-5 text-sm font-semibold text-foreground transition-colors hover:border-ink/40"
+            className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3 text-xs sm:min-h-11 sm:px-5 sm:text-sm font-semibold text-foreground transition-colors hover:border-ink/40"
           >
-            Только необходимые
+            <span className="sm:hidden">Необходимые</span><span className="hidden sm:inline">Только необходимые</span>
           </button>
           <button
             type="button"
             onClick={() => choose("all")}
-            className="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-ink-foreground transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
+            className="inline-flex min-h-11 items-center rounded-full bg-ink px-3 text-xs sm:min-h-11 sm:px-5 sm:text-sm font-semibold text-ink-foreground transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
           >
             Принять
           </button>

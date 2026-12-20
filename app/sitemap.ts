@@ -3,8 +3,9 @@ import {
   getAllBrands,
   getAllCompanies,
   getEntityTimestamps,
-  getSolutionSlugs,
+  getAllSolutions,
 } from "@/lib/db/queries";
+import { solutionCoverWebp } from "@/lib/solutions/covers";
 import { getCategoryBySlug } from "@/lib/categories";
 import { getIndexableCities, getIndexableLandingCitySlugs, getIndexableLandings } from "@/lib/landing";
 import { getCityBySlug, getMarketByCity } from "@/lib/markets";
@@ -23,8 +24,8 @@ import { absoluteUrl, cityAlternates, pageAlternates } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [solutionSlugs, brands, companies, timestamps] = await Promise.all([
-    getSolutionSlugs(),
+  const [solutions, brands, companies, timestamps] = await Promise.all([
+    getAllSolutions(),
     getAllBrands(),
     getAllCompanies(),
     getEntityTimestamps(),
@@ -34,8 +35,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const openMarketCompanies = companies.filter((company) => getMarketByCity(company.city).enabled);
   const landings = getIndexableLandings(openMarketCompanies);
   const cityHubs = getIndexableCities(openMarketCompanies);
-  // Дата статичных страниц — последний контентный срез статей/структуры.
-  const staticDate = new Date("2026-02-14T00:00:00.000Z");
+  // Даты статичных страниц — по последнему содержательному изменению конкретной страницы,
+  // а не по дате деплоя: lastmod не должен быть ни выдуманно свежим, ни архивным для всего сайта.
+  const staticDate = new Date("2026-09-06T00:00:00.000Z");
+  const assistantDate = new Date("2026-12-20T00:00:00.000Z");
+  const solutionsMethodologyDate = new Date("2026-12-15T00:00:00.000Z");
+  const ratingMethodologyDate = new Date("2026-11-26T00:00:00.000Z");
+  const partnersDate = new Date("2026-11-16T00:00:00.000Z");
+  const brandsPartnersDate = new Date("2026-11-26T00:00:00.000Z");
+  const privacyDate = new Date("2026-12-15T00:00:00.000Z");
+  const termsDate = new Date("2026-11-26T00:00:00.000Z");
 
   // Для агрегаторов lastmod — реальный максимум updatedAt их сущностей,
   // а не зашитая дата: иначе краулер видит вечно «старые» /rating и /solutions.
@@ -76,15 +85,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/zima"), lastModified: solutionsUpdated, changeFrequency: "weekly", priority: 0.85 },
     { url: absoluteUrl("/pered-novym-godom"), lastModified: solutionsUpdated, changeFrequency: "weekly", priority: 0.85 },
     { url: absoluteUrl("/novyj-god"), lastModified: solutionsUpdated, changeFrequency: "weekly", priority: 0.85 },
-    { url: absoluteUrl("/solutions/methodology"), lastModified: staticDate, changeFrequency: "monthly", priority: 0.6 },
-    { url: absoluteUrl("/assistant"), lastModified: staticDate, changeFrequency: "monthly", priority: 0.7 },
+    { url: absoluteUrl("/solutions/methodology"), lastModified: solutionsMethodologyDate, changeFrequency: "monthly", priority: 0.6 },
+    { url: absoluteUrl("/assistant"), lastModified: assistantDate, changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/rating"), lastModified: companiesUpdated, changeFrequency: "daily", priority: 0.9 },
-    { url: absoluteUrl("/rating/methodology"), lastModified: staticDate, changeFrequency: "monthly", priority: 0.5 },
+    { url: absoluteUrl("/rating/methodology"), lastModified: ratingMethodologyDate, changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/brands"), lastModified: brandsUpdated, changeFrequency: "weekly", priority: 0.7 },
-    { url: absoluteUrl("/for-partners"), lastModified: staticDate, changeFrequency: "monthly", priority: 0.5 },
-    { url: absoluteUrl("/for-brands"), lastModified: staticDate, changeFrequency: "monthly", priority: 0.5 },
-    { url: absoluteUrl("/privacy"), lastModified: staticDate, changeFrequency: "yearly", priority: 0.2 },
-    { url: absoluteUrl("/terms"), lastModified: staticDate, changeFrequency: "yearly", priority: 0.2 },
+    { url: absoluteUrl("/for-partners"), lastModified: partnersDate, changeFrequency: "monthly", priority: 0.5 },
+    { url: absoluteUrl("/for-brands"), lastModified: brandsPartnersDate, changeFrequency: "monthly", priority: 0.5 },
+    { url: absoluteUrl("/privacy"), lastModified: privacyDate, changeFrequency: "yearly", priority: 0.2 },
+    { url: absoluteUrl("/terms"), lastModified: termsDate, changeFrequency: "yearly", priority: 0.2 },
   ];
 
   return [
@@ -105,13 +114,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           cityAlternates(city, undefined, { includeCitySlugs: cityHubSlugs }).languages ?? {},
       },
     })),
-    ...solutionSlugs.map((slug) => {
-      const path = `/solutions/${slug}`;
+    ...solutions.map((solution) => {
+      const path = `/solutions/${solution.slug}`;
       return {
         url: absoluteUrl(path),
-        lastModified: timestamps.solutions.get(slug) ?? staticDate,
+        lastModified: timestamps.solutions.get(solution.slug) ?? staticDate,
         changeFrequency: "monthly" as const,
         priority: 0.8,
+        images: [absoluteUrl(solutionCoverWebp(solution, 1280))],
         alternates: { languages: pageAlternates(path).languages ?? {} },
       };
     }),

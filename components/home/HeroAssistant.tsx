@@ -53,7 +53,7 @@ export function HeroAssistantProvider({ children }: { children: ReactNode }) {
       setActive(true);
       trackEvent({
         entityType: "page",
-        entityId: "/assistant",
+        entityId: "/",
         eventType: "view",
         metadata: {
           placement: "home.assistant",
@@ -167,15 +167,22 @@ export function HeroMobileAnswerSlot() {
 
   useEffect(() => {
     if (!showAnswer) return;
-    const id = window.setTimeout(() => {
-      ref.current?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
-    }, 80);
-    return () => window.clearTimeout(id);
+    // Браузерный scroll anchoring при подстановке длинного ответа может сдвинуть страницу
+    // в середину карточки. Поэтому после догрузки ответа повторно выравниваем именно слот,
+    // даже если его верхняя кромка уже была в viewport мгновение назад.
+    const scrollToAnswer = () => ref.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    const first = window.setTimeout(scrollToAnswer, 80);
+    // Динамическая карточка может догрузиться после первого скролла и сдвинуть layout.
+    const afterChunk = window.setTimeout(scrollToAnswer, 420);
+    return () => {
+      window.clearTimeout(first);
+      window.clearTimeout(afterChunk);
+    };
   }, [showAnswer, answer]);
 
   if (!showAnswer) return null;
   return (
-    <div ref={ref} className="mt-4 scroll-mt-24 lg:hidden">
+    <div ref={ref} className="mt-4 scroll-mt-[72px] lg:hidden">
       <HeroAnswerCard />
     </div>
   );
