@@ -270,6 +270,45 @@ describe("assistant consultant", () => {
     assert.equal(answer.steps.length, 0);
   });
 
+  it("does not give routine hot-cycle cleaning for a burning smell in a washing machine", async () => {
+    const answer = await consult({
+      env: null,
+      query: "горелый запах из стиральной машины",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(answer.steps.length, 0);
+  });
+
+  it("routes shower mold odor to mold remediation instead of acid descaling", async () => {
+    const answer = await consult({
+      env: null,
+      query: "запах плесени на душевой кабине",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+    assert.notEqual(answer.solution?.slug, "vodny-kamen-dushevaya");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("routes kettle glass stains to the kettle protocol instead of window cleaning", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно на стекле чайника",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "nakip-v-chaynike");
+    assert.notEqual(answer.solution?.slug, "guide-moika-okon-bez-razvodov");
+    assert.ok(answer.steps.length > 0);
+  });
+
   it("summarizes through the LLM layer when AI is bound", async () => {
     const ai = {
       async run(model: string) {

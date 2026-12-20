@@ -77,7 +77,7 @@ export const SOLUTION_CHEMICAL_ALIASES: Record<string, string[]> = {
     "холодильник", "морозилка", "морозильная", "камера", "полки", "дренаж", "протухло", "рыба", "мясо",
   ],
   "guide-chistka-duhovki-mikrovolnovki": [
-    "духовка", "духовой", "противень", "микроволновка", "свч", "печь", "пригорело", "стеклокерамика", "плита",
+    "духовка", "духовой", "противень", "микроволновка", "свч", "печь", "пригорело", "пригоревший", "подгоревший", "еда", "еды", "пища", "пищи", "стеклокерамика", "плита",
   ],
   "guide-moika-pola-bez-razvodov": [
     "пол", "полы", "ламинат", "паркет", "кварцвинил", "линолеум", "швабра", "моп",
@@ -126,7 +126,7 @@ const GENERIC_ACTION_STEMS = new Set(
 const LOW_SIGNAL_CONTEXT_STEMS = new Set(
   [
     "пятно", "пятна", "загрязнение", "грязь", "след", "следы", "развод", "разводы",
-    "запах", "запахи", "вонь", "аромат", "дым", "гарь", "горелый", "горелого", "паленый",
+    "запах", "запахи", "вонь", "аромат", "дым", "гарь", "горелый", "горелого", "паленый", "пригоревший", "подгоревший",
     "квартира", "дом", "комната", "помещение",
     "свежее", "свежий", "старое", "старый", "засохшее", "срочно", "быстро", "самому",
     "самостоятельно", "народными", "средство", "средствами", "можно", "нужно",
@@ -143,6 +143,7 @@ const ODOR_OBJECT_CONTEXT_STEMS = new Set(
     "квартира", "дом", "комната", "помещение", "кухня", "ванная", "туалет", "санузел",
     "балкон", "лоджия", "подвал", "гараж", "машина", "автомобиль", "авто", "салон",
     "холодильник", "морозилка", "шкаф", "гардероб", "обувь", "кроссовки", "сапоги", "кеды", "ковер",
+    "душ", "душевая", "кабина",
     "ковролин", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита", "чайник", "вытяжка", "камин",
     "стиральная", "посудомоечная", "кондиционер", "увлажнитель",
   ].flatMap((w) => tokenizeRussianStems(w))
@@ -183,6 +184,11 @@ function stemsOf(words: string[]): Set<string> {
   return new Set(words.flatMap((word) => tokenizeRussianStems(word)));
 }
 
+/** Морфологический fallback по словам, а не по подстроке: «еды» не должно совпадать с «следы». */
+function rawContainsStem(rawText: string, stem: string): boolean {
+  return rawText.split(/[^a-zа-я0-9]+/u).some((word) => word.length > 0 && word.startsWith(stem));
+}
+
 const SHOE_OBJECT_STEMS = stemsOf(["обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли"]);
 const VEHICLE_OBJECT_STEMS = stemsOf(["машина", "автомобиль", "авто", "салон"]);
 const APPLIANCE_OBJECT_GROUPS: Array<[string, Set<string>]> = [
@@ -196,11 +202,36 @@ const APPLIANCE_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["appliance:conditioner", stemsOf(["кондиционер", "увлажнитель"])],
 ];
 
+const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым"]);
+const COMBUSTION_EVIDENCE_STEMS = stemsOf([
+  "горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым", "пригорело", "подгорело", "плавится", "электрика", "сигарета", "сигаретный", "табак",
+]);
+
 function highRiskObjectGroups(stems: Set<string>): Set<string> {
   const groups = new Set<string>();
   if ([...SHOE_OBJECT_STEMS].some((stem) => stems.has(stem))) groups.add("shoes");
   if ([...VEHICLE_OBJECT_STEMS].some((stem) => stems.has(stem))) groups.add("vehicle");
   for (const [group, groupStems] of APPLIANCE_OBJECT_GROUPS) {
+    if ([...groupStems].some((stem) => stems.has(stem))) groups.add(group);
+  }
+  return groups;
+}
+
+const BROAD_OBJECT_GROUPS: Array<[string, Set<string>]> = [
+  ["textile", stemsOf(["ковер", "ковролин", "дорожка", "палас", "диван", "кресло", "матрас", "обивка", "мебель"])],
+  ["bathroom", stemsOf(["ванная", "ванна", "туалет", "санузел", "душ", "душевая", "кабина", "унитаз", "раковина", "умывальник", "сантехника", "санфаянс"])],
+  ["storage", stemsOf(["шкаф", "гардероб"])],
+  ["balcony", stemsOf(["балкон", "лоджия"])],
+  ["living-space", stemsOf(["квартира", "дом", "комната", "помещение", "спальня"])],
+  ["kitchen", stemsOf(["кухня"])],
+  ["structure", stemsOf(["стена", "обои", "потолок", "пол"])],
+  ["glazing", stemsOf(["окно", "стекло", "стеклопакет", "рама", "подоконник", "зеркало"])],
+  ["clothing", stemsOf(["одежда", "пуховик"])],
+];
+
+function objectGroups(stems: Set<string>): Set<string> {
+  const groups = highRiskObjectGroups(stems);
+  for (const [group, groupStems] of BROAD_OBJECT_GROUPS) {
     if ([...groupStems].some((stem) => stems.has(stem))) groups.add(group);
   }
   return groups;
@@ -290,6 +321,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       effectiveSubjectStems.includes(machineStem) &&
       !effectiveSubjectStems.some((stem) => stem.startsWith("стиральн") || stem.startsWith("посудомоечн"))
   );
+  const hasCombustionCue = isOdorQuery && effectiveSubjectStems.some((stem) => COMBUSTION_QUERY_STEMS.has(stem));
 
   const scored = solutions
     .map((s): RankedSolutionMatch => {
@@ -304,8 +336,15 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
 
       const primaryStems = new Set(tokenizeRussianStems(primaryText));
       const secondaryStems = new Set(tokenizeRussianStems(secondaryText));
+      // Объект совместимости проверяем по title/searchKeywords, а не по контекстным alias'ам:
+      // «балкон» в гиде мойки окон — место установки окна, а не доказательство протокола плесени балкона.
+      const objectEvidenceText = [s.title, ...s.searchKeywords].join(" ");
+      const objectEvidenceStems = new Set(tokenizeRussianStems(objectEvidenceText));
+      const objectTitleStems = new Set(tokenizeRussianStems(s.title));
       const rawPrimary = primaryText.toLowerCase().replace(/ё/g, "е");
       const rawSecondary = secondaryText.toLowerCase().replace(/ё/g, "е");
+      const rawObjectEvidence = objectEvidenceText.toLowerCase().replace(/ё/g, "е");
+      const rawObjectTitle = s.title.toLowerCase().replace(/ё/g, "е");
 
       let hits = 0;
       let primaryHits = 0;
@@ -313,22 +352,32 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       let specificPrimaryHits = 0;
       let odorSourceHits = 0;
       let objectPrimaryHits = 0;
-      const candidateObjectStems = new Set([...primaryStems].filter((stem) => SURFACE_OBJECT_CONTEXT_STEMS.has(stem)));
+      const matchedProblemSourceStems = new Set<string>();
+      const candidateObjectStems = new Set([...objectEvidenceStems].filter((stem) => SURFACE_OBJECT_CONTEXT_STEMS.has(stem)));
       for (const stem of effectiveSubjectStems) {
-        if (primaryStems.has(stem) || rawPrimary.includes(stem)) {
+        if (primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)) {
           hits += 3;
           primaryHits += 1;
           matchedTokens += 1;
           if (specificSubjectStems.has(stem)) specificPrimaryHits += 1;
           // Материал в чужом протоколе («пластик» в инструкции про суперклей) не доказывает,
           // что этот протокол умеет убирать ЗАПАХ этого материала.
-          if (problemSourceStems.has(stem) && !MATERIAL_CONTEXT_STEMS.has(stem)) odorSourceHits += 1;
-          if (queryObjectStems.has(stem)) objectPrimaryHits += 1;
-        } else if (secondaryStems.has(stem) || rawSecondary.includes(stem)) {
+          if (problemSourceStems.has(stem) && !MATERIAL_CONTEXT_STEMS.has(stem)) {
+            odorSourceHits += 1;
+            matchedProblemSourceStems.add(stem);
+          }
+        } else if (secondaryStems.has(stem) || rawContainsStem(rawSecondary, stem)) {
           hits += 1;
           matchedTokens += 1;
         }
       }
+
+      objectPrimaryHits = effectiveSubjectStems.filter(
+        (stem) => queryObjectStems.has(stem) && (objectEvidenceStems.has(stem) || rawContainsStem(rawObjectEvidence, stem))
+      ).length;
+      const objectTitleHits = effectiveSubjectStems.filter(
+        (stem) => queryObjectStems.has(stem) && (objectTitleStems.has(stem) || rawContainsStem(rawObjectTitle, stem))
+      ).length;
 
       // Если ни один предметный корень не совпал — не притягиваем протокол за одно слово «помыть»
       if (matchedTokens === 0) {
@@ -345,18 +394,24 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       }
 
       for (const stem of actionStems) {
-        if (primaryStems.has(stem) || rawPrimary.includes(stem)) {
+        if (primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)) {
           hits += 2;
           primaryHits += 1;
         }
       }
 
+      const combustionEvidence = [...COMBUSTION_EVIDENCE_STEMS].some((stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem));
+      // Если протокол прямо совпал с названным сгоревшим источником («еда», «табак»),
+      // это само по себе доказательство; combustionEvidence нужен, когда источник выражен
+      // только состоянием «пригорело/гарь» без конкретного вещества.
+      const combustionMismatch = hasCombustionCue && !combustionEvidence && odorSourceHits === 0;
       const odorCausingSourceHit =
-        odorSourceHits > 0 && [...problemSourceStems].some((stem) => ODOR_CAUSING_SOURCE_STEMS.has(stem));
+        odorSourceHits > 0 && [...matchedProblemSourceStems].some((stem) => ODOR_CAUSING_SOURCE_STEMS.has(stem));
       const odorRelevant =
         s.problemType === "odor" ||
         odorCausingSourceHit ||
-        [...ODOR_QUERY_STEMS].some((stem) => primaryStems.has(stem) || rawPrimary.includes(stem));
+        combustionEvidence ||
+        [...ODOR_QUERY_STEMS].some((stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem));
       const applianceMismatch =
         bareMachineQuery && (rawPrimary.includes("стиральн") || rawPrimary.includes("посудомоечн"));
       // Если пользователь назвал другой объект, протокол с явным несовпадающим объектом не считается
@@ -365,15 +420,36 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       const candidateHighRiskGroups = highRiskObjectGroups(candidateObjectStems);
       const sharesHighRiskGroup = [...queryHighRiskGroups].some((group) => candidateHighRiskGroups.has(group));
       const involvesHighRiskObject = queryHighRiskGroups.size > 0 || candidateHighRiskGroups.size > 0;
-      const objectMismatch =
-        involvesHighRiskObject &&
+      // Для high-risk объекта недостаточно совпасть по вторичному материалу:
+      // «стекло чайника» не делает оконный гид инструкцией для чайника.
+      const queryHighRiskMismatch =
+        queryHighRiskGroups.size > 0 && candidateObjectStems.size > 0 && !sharesHighRiskGroup;
+      const candidateHighRiskMismatch =
+        candidateHighRiskGroups.size > 0 &&
         queryObjectStems.size > 0 &&
-        candidateObjectStems.size > 0 &&
         objectPrimaryHits === 0 &&
         !sharesHighRiskGroup;
+      const queryAllObjectGroups = objectGroups(queryObjectStems);
+      const candidateAllObjectGroups = objectGroups(candidateObjectStems);
+      const sharesObjectGroup = [...queryAllObjectGroups].some((group) => candidateAllObjectGroups.has(group));
+      // Если обе стороны явно назвали разные классы объектов («душ» и «квартира»,
+      // «чайник» и «окно»), совпадение по химии или материалу не делает протокол переносимым.
+      const incompatibleObjectGroups =
+        queryObjectStems.size > 0 &&
+        candidateObjectStems.size > 0 &&
+        queryAllObjectGroups.size > 0 &&
+        candidateAllObjectGroups.size > 0 &&
+        !sharesObjectGroup;
+      const objectMismatch =
+        (involvesHighRiskObject && queryObjectStems.size > 0 && candidateObjectStems.size > 0 &&
+          (queryHighRiskMismatch || candidateHighRiskMismatch)) ||
+        incompatibleObjectGroups;
+      // Явное совпадение объекта важнее абстрактно похожей химии: «плесень на балконе»
+      // должна выбирать балконный протокол, а не просто любой гид про плесень.
+      hits += objectPrimaryHits * 2 + objectTitleHits * 2;
       const broadGeneralGuide = s.id === "guide-generalnaya-uborka-kvartiry";
       const sourceMissing = problemSourceStems.size > 0 && odorSourceHits === 0;
-      const weakEvidence = applianceMismatch || objectMismatch || sourceMissing || (isOdorQuery
+      const weakEvidence = applianceMismatch || objectMismatch || combustionMismatch || sourceMissing || (isOdorQuery
         ? !odorRelevant || specificPrimaryHits === 0
         : specificPrimaryHits === 0 && !broadGeneralGuide);
 
