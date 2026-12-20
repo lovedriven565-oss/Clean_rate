@@ -575,6 +575,81 @@ describe("assistant consultant", () => {
     assert.equal(finished.solution?.slug, "guide-moika-pola-bez-razvodov");
   });
 
+  it("does not guess a beverage protocol for an unspecified wool carpet stain", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно на ковре из шерсти",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+    assert.ok(!/вин|глинтвейн|шампанск/i.test(answer.solution?.title ?? ""));
+  });
+
+  it("treats cat fur as animal hair rather than the carpet material", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как убрать мочу и шерсть кошки с ковра",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+    assert.ok(answer.steps.length > 0);
+
+    const dryFur = await consult({
+      env: null,
+      query: "как убрать шерсть кошки с ковра",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(dryFur.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("preserves process-specific laundry protocols without inventing a stain source", async () => {
+    const answer = await consult({
+      env: null,
+      query: "разводы на пуховике после стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "razvody-na-puhovike-posle-stirki");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("distinguishes oiled wood from uncoated bare wood", async () => {
+    const oiled = await consult({
+      env: null,
+      query: "как мыть деревянный пол покрытый маслом без лака",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(oiled.solution?.slug, "guide-moika-pola-bez-razvodov");
+    assert.ok(oiled.steps.length > 0);
+
+    const compactOiled = await consult({
+      env: null,
+      query: "как помыть масляный деревянный пол",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(compactOiled.solution?.slug, "guide-moika-pola-bez-razvodov");
+
+    const bare = await consult({
+      env: null,
+      query: "как мыть деревянный пол без покрытия",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(bare.mode, "empty");
+  });
+
   it("does not turn post-renovation odor or dust into flood or acid-residue instructions", async () => {
     const odor = await consult({
       env: null,
