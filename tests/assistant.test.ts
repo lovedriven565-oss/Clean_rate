@@ -380,6 +380,64 @@ describe("assistant consultant", () => {
     assert.ok(dampLaundry.steps.length > 0);
   });
 
+  it("keeps mattress-cover protocols available when laundering is only context", async () => {
+    const blood = await consult({
+      env: null,
+      query: "пятно крови на чехле матраса после стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(blood.solution?.slug, "krov-na-matrase");
+    assert.ok(blood.steps.length > 0);
+
+    const urine = await consult({
+      env: null,
+      query: "запах мочи на матрасе после стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(urine.solution?.slug, "mocha-i-zapah-matras");
+    assert.ok(urine.steps.length > 0);
+  });
+
+  it("does not transfer textile stain chemistry to hard or delicate-leather materials", async () => {
+    for (const query of ["пятно кофе на пластике", "пятно кофе на деревянном столе", "пятно вина на кожаном диване"]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.equal(answer.steps.length, 0, query);
+    }
+
+    const fabricWine = await consult({ env: null, query: "пятно вина на диване", solutions, keywords, safetyMap: emptySafety });
+    assert.equal(fabricWine.solution?.slug, "vino-na-divane");
+
+    const leatherSweat = await consult({ env: null, query: "пятно пота на кожаном диване", solutions, keywords, safetyMap: emptySafety });
+    assert.equal(leatherSweat.solution?.slug, "pota-na-obivke");
+  });
+
+  it("does not turn post-renovation odor or dust into flood or acid-residue instructions", async () => {
+    const odor = await consult({
+      env: null,
+      query: "запах в квартире после ремонта",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(odor.mode, "empty");
+    assert.notEqual(odor.solution?.slug, "zapah-syrosti-posle-potopa");
+
+    const dust = await consult({
+      env: null,
+      query: "пыль после ремонта на полу",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(dust.solution?.slug, "guide-moika-pola-bez-razvodov");
+    assert.notEqual(dust.solution?.slug, "poslestroy-zatirka-plitka");
+  });
+
   it("keeps explicitly burned food odors in compatible appliance protocols", async () => {
     const oven = await consult({
       env: null,

@@ -65,7 +65,7 @@ export const SOLUTION_CHEMICAL_ALIASES: Record<string, string[]> = {
     "затхлый", "подвал", "сушка", "осушитель", "озонирование", "стяжка",
   ],
   "zapah-v-stiralnoy-mashine": [
-    "стирка", "белье", "белья", "болото", "затхлый", "манжета", "лоток", "барабан",
+    "стирка", "белье", "белья", "болото", "затхлый", "сырость", "манжета", "лоток", "барабан",
   ],
   "uborka-ofisa-posle-korporativa": [
     "офис", "корпоратив", "вечеринка", "праздник", "мероприятие", "бизнес", "коммерческий",
@@ -138,7 +138,7 @@ const GENERIC_ACTION_STEMS = new Set(
  */
 const LOW_SIGNAL_CONTEXT_STEMS = new Set(
   [
-    "пятно", "пятна", "загрязнение", "грязь", "след", "следы", "развод", "разводы",
+    "пятно", "пятна", "загрязнение", "грязь", "след", "следы", "развод", "разводы", "налет", "пыль",
     "запах", "запахи", "вонь", "аромат", "дым", "гарь", "горелый", "горелого", "паленый", "пригоревший", "подгоревший",
     "квартира", "дом", "комната", "помещение",
     "свежее", "свежий", "старое", "старый", "засохшее", "срочно", "быстро", "самому", "время",
@@ -163,7 +163,7 @@ const ODOR_OBJECT_CONTEXT_STEMS = new Set(
 );
 
 const GENERIC_PROBLEM_STEMS = new Set(
-  ["пятно", "загрязнение", "грязь", "след", "развод", "налет"].flatMap((w) => tokenizeRussianStems(w))
+  ["пятно", "загрязнение", "грязь", "след", "развод", "налет", "пыль"].flatMap((w) => tokenizeRussianStems(w))
 );
 
 /** Объекты не являются химическим источником пятна: при неуказанном веществе лучше общий гид объекта, чем случайный винный/кофейный протокол. */
@@ -179,8 +179,9 @@ const SURFACE_OBJECT_CONTEXT_STEMS = new Set(
 /** Материалы тоже не являются источником пятна: «замша на диване» не должна уводить в протокол замшевых сапог. */
 const MATERIAL_CONTEXT_STEMS = new Set(
   [
-    "замша", "замшевый", "нубук", "нубуковый", "кожа", "кожаный", "велюр", "велюровый", "флок", "шенилл",
-    "текстиль", "текстильный", "ткань", "тканевый", "пластик", "пластиковый", "дерево", "деревянный",
+    "замша", "замшевый", "нубук", "нубуковый", "кожа", "кожаный", "экокожа", "велюр", "велюровый", "флок", "шенилл",
+    "текстиль", "текстильный", "ткань", "тканевый", "хлопок", "лен", "шерсть", "рогожка", "жаккард",
+    "пластик", "пластиковый", "дерево", "деревянный", "стекло", "стеклянный",
     "ламинат", "паркет", "плитка", "керамика", "керамический", "металл", "металлический", "сталь", "стальной",
     "алюминий", "алюминиевый", "хром", "хромированный", "микрофибра", "синтетика", "синтетический",
   ].flatMap((w) => tokenizeRussianStems(w))
@@ -197,7 +198,12 @@ const LAUNDRY_DOMAIN_STEMS = new Set(
   )
 );
 
-const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS, ...PROCESS_CONTEXT_STEMS]);
+/** Событийный/временной контекст важен для сценария, но не является химическим источником. */
+const EVENT_CONTEXT_STEMS = new Set(
+  ["после", "ремонт", "время"].flatMap((w) => tokenizeRussianStems(w))
+);
+
+const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS, ...PROCESS_CONTEXT_STEMS, ...EVENT_CONTEXT_STEMS]);
 
 /** Источники, чей remediation-протокол одновременно устраняет и причину запаха. Не путать с пятном клея/сольвента: удаление пятна не является протоколом от запаха. */
 const ODOR_CAUSING_SOURCE_STEMS = new Set(
@@ -259,6 +265,16 @@ function objectGroups(stems: Set<string>): Set<string> {
     if ([...groupStems].some((stem) => stems.has(stem))) groups.add(group);
   }
   return groups;
+}
+
+const DELICATE_LEATHER_STEMS = stemsOf(["кожа", "кожаный", "экокожа", "замша", "замшевый", "нубук", "нубуковый"]);
+const HARD_MATERIAL_STEMS = stemsOf([
+  "пластик", "пластиковый", "дерево", "деревянный", "стекло", "стеклянный", "ламинат", "паркет",
+  "плитка", "керамика", "керамический", "металл", "металлический", "сталь", "стальной", "алюминий", "алюминиевый", "хром", "хромированный",
+]);
+
+function intersectsAny(left: Set<string>, right: Set<string>): boolean {
+  return [...left].some((stem) => right.has(stem));
 }
 
 export interface RankedSolutionMatch {
@@ -333,6 +349,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   const nonSourceContextStems = new Set([
     ...(isOdorQuery ? SURFACE_OBJECT_CONTEXT_STEMS : NON_SOURCE_CONTEXT_STEMS),
     ...PROCESS_CONTEXT_STEMS,
+    ...EVENT_CONTEXT_STEMS,
   ]);
   const problemSourceStems = new Set(
     effectiveSubjectStems.filter(
@@ -340,6 +357,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     )
   );
   const queryObjectStems = new Set(effectiveSubjectStems.filter((stem) => SURFACE_OBJECT_CONTEXT_STEMS.has(stem)));
+  const queryMaterialStems = new Set(effectiveSubjectStems.filter((stem) => MATERIAL_CONTEXT_STEMS.has(stem)));
   const hasUnspecifiedProblem = effectiveSubjectStems.some((stem) => GENERIC_PROBLEM_STEMS.has(stem)) &&
     !effectiveSubjectStems.some((stem) => specificSubjectStems.has(stem) && !NON_SOURCE_CONTEXT_STEMS.has(stem));
   const machineStem = tokenizeRussianStems("машина")[0];
@@ -381,6 +399,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       let primaryHits = 0;
       let matchedTokens = 0;
       let specificPrimaryHits = 0;
+      let specificNonEventPrimaryHits = 0;
       let odorSourceHits = 0;
       let objectPrimaryHits = 0;
       const matchedProblemSourceStems = new Set<string>();
@@ -390,7 +409,10 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
           hits += 3;
           primaryHits += 1;
           matchedTokens += 1;
-          if (specificSubjectStems.has(stem)) specificPrimaryHits += 1;
+          if (specificSubjectStems.has(stem)) {
+            specificPrimaryHits += 1;
+            if (!EVENT_CONTEXT_STEMS.has(stem)) specificNonEventPrimaryHits += 1;
+          }
           // Материал в чужом протоколе («пластик» в инструкции про суперклей) не доказывает,
           // что этот протокол умеет убирать ЗАПАХ этого материала.
           if (problemSourceStems.has(stem) && !MATERIAL_CONTEXT_STEMS.has(stem)) {
@@ -474,19 +496,34 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       const laundryDomainHit =
         [...LAUNDRY_DOMAIN_STEMS].some((stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)) ||
         candidateHighRiskGroups.has("appliance:washing");
-      const laundryMismatch = hasLaundryContext && !laundryDomainHit;
+      const laundryMismatch = hasLaundryContext && queryObjectStems.size === 0 && !laundryDomainHit;
       const objectMismatch =
         laundryMismatch ||
         (involvesHighRiskObject && queryObjectStems.size > 0 && candidateObjectStems.size > 0 &&
           (queryHighRiskMismatch || candidateHighRiskMismatch)) ||
         incompatibleObjectGroups;
+      const materialEvidenceStems = new Set(tokenizeRussianStems(`${s.material ?? ""} ${s.title}`));
+      const candidateSoftTextile =
+        s.surface === "upholstery" || s.surface === "carpet" || s.surface === "mattress" ||
+        intersectsAny(materialEvidenceStems, stemsOf(["текстиль", "ткань", "велюр", "флок", "шенилл", "рогожка", "жаккард", "хлопок", "лен", "шерсть"]));
+      const candidateDelicateLeather = intersectsAny(materialEvidenceStems, DELICATE_LEATHER_STEMS);
+      const queryHardMaterial = intersectsAny(queryMaterialStems, HARD_MATERIAL_STEMS);
+      const queryDelicateLeather = intersectsAny(queryMaterialStems, DELICATE_LEATHER_STEMS);
+      // Текстильная экстракция не переносится на пластик/дерево/стекло, а протокол
+      // для шенилла/рогожки не считается безопасным для кожи, замши или нубука.
+      const materialMismatch =
+        (queryHardMaterial && candidateSoftTextile) ||
+        // Общий объектный гид можно вернуть как навигационный/триажный результат:
+        // engine уже отдельно обрежет несовместимые шаги. А вот конкретный протокол
+        // пятна нельзя считать применимым к коже/замше без явной поддержки материала.
+        (queryDelicateLeather && !candidateDelicateLeather && !s.id.startsWith("guide-"));
       // Явное совпадение объекта важнее абстрактно похожей химии: «плесень на балконе»
       // должна выбирать балконный протокол, а не просто любой гид про плесень.
       hits += objectPrimaryHits * 2 + objectTitleHits * 2;
       const broadGeneralGuide = s.id === "guide-generalnaya-uborka-kvartiry";
       const sourceMissing = problemSourceStems.size > 0 && odorSourceHits === 0;
-      const weakEvidence = applianceMismatch || objectMismatch || combustionMismatch || sourceMissing || (isOdorQuery
-        ? !odorRelevant || specificPrimaryHits === 0
+      const weakEvidence = applianceMismatch || objectMismatch || materialMismatch || combustionMismatch || sourceMissing || (isOdorQuery
+        ? !odorRelevant || specificNonEventPrimaryHits === 0
         : specificPrimaryHits === 0 && !broadGeneralGuide);
 
       return {
