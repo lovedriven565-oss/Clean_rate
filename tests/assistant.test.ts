@@ -775,6 +775,44 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
   });
 
+  it("does not treat ordinary pet presence or carpet odor as urine evidence", async () => {
+    const answer = await consult({
+      env: null,
+      query: "запах на ковре, кошка ходит по ковру",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("honors a direct question-and-answer denial of urine", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Моча? Нет. Как убрать шерсть кошки с ковра",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("recognizes explicit oil and wax coating constructions", async () => {
+    for (const query of [
+      "деревянный пол с восковым покрытием без лака",
+      "деревянный пол с масляным покрытием без лака",
+    ]) {
+      const answer = await consult({
+        env: null,
+        query,
+        solutions,
+        keywords,
+        safetyMap: emptySafety,
+      });
+      assert.equal(answer.solution?.slug, "guide-moika-pola-bez-razvodov");
+    }
+  });
+
   it("distinguishes oiled wood from uncoated bare wood", async () => {
     const oiled = await consult({
       env: null,

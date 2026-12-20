@@ -238,9 +238,11 @@ function stemsOf(words: string[]): Set<string> {
 function rawContainsStem(rawText: string, stem: string): boolean {
   return rawText.split(/[^a-zа-я0-9]+/u).some((word) => {
     if (word.length === 0 || !word.startsWith(stem)) return false;
-    // Морфологический fallback допускает только короткое окончание. Иначе «вино»
-    // ложно совпадает с «виноградным», а это уже другой химический источник.
-    return word.length - stem.length <= (stem.length <= 3 ? 2 : 3);
+    // Морфологический fallback допускает только короткое окончание. Для коротких
+    // корней fallback отключён: «клей» и «клещи» — разные вещи, хотя оба начинаются с «кле».
+    // Нормальные формы всё равно совпадают через tokenizeRussianStems.
+    if (stem.length <= 3) return word === stem;
+    return word.length - stem.length <= 3;
   });
 }
 
@@ -440,6 +442,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   const normalizedRaw = normalizedQuery.toLowerCase().replace(/ё/g, "е");
   // Отрицание действует локально в пределах предложения: «моча собаки есть, кошка не пометила»
   // всё ещё требует urine-протокола, а «мочи нет» — нет. Точка отделяет «Нет запаха» от самой мочи.
+  const urineQuestionDenial = /(?:моч[a-zа-я0-9]*|писал[a-zа-я0-9]*|метк[a-zа-я0-9]*)\s*\?\s*нет(?:$|[^a-zа-я0-9])/iu.test(normalizedRaw);
   const urineSentences = normalizedRaw.split(/[.!?;]+/u);
   let sawUrineToken = false;
   let hasPositiveUrineToken = false;
@@ -457,7 +460,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         queryWords[index + 1] !== "нет"
     );
   }
-  const urineDenied = sawUrineToken && !hasPositiveUrineToken;
+  const urineDenied = urineQuestionDenial || (sawUrineToken && !hasPositiveUrineToken);
   const problemSourceStems = new Set(
     effectiveSubjectStems.filter(
       (stem) =>
@@ -519,7 +522,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   const oilOrWaxStainCue =
     /(?:маслян[a-zа-я0-9]*\s+пятн[a-zа-я0-9]*|пятн[a-zа-я0-9]*\s+(?:от\s+)?(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*))/iu.test(normalizedRaw);
   const positiveFinishConstruction =
-    /(?:покрыт[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|(?:пропитан|обработан)[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|(?:маслян|восков)[a-zа-я0-9]*\s+(?:дерев[a-zа-я0-9]+\s+)?пол[a-zа-я0-9]*|пол[a-zа-я0-9]*\s+(?:под|со|с)\s+(?:маслом|воском)|(?:^|[,.;\s])с\s+(?:маслом|воском))/iu.test(finishPositiveScanText);
+    /(?:покрыт[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|(?:пропитан|обработан)[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|(?:маслян|восков)[a-zа-я0-9]*\s+покрыт[a-zа-я0-9]*|(?:маслян|восков)[a-zа-я0-9]*\s+(?:дерев[a-zа-я0-9]+\s+)?пол[a-zа-я0-9]*|пол[a-zа-я0-9]*\s+(?:под|со|с)\s+(?:маслом|воском)|(?:^|[,.;\s])с\s+(?:маслом|воском))/iu.test(finishPositiveScanText);
   const hasOilOrWaxFinish = positiveFinishConstruction && !oilOrWaxStainCue;
   const explicitlyNoFinish =
     normalizedRaw.includes("без покрытия") || normalizedRaw.includes("необработанн") || normalizedRaw.includes("непокрыт");
@@ -745,17 +748,17 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         !(inherentResidueObjectHit && genericProblemTypeCompatible && ["stain", "scale", "postrenovation"].includes(s.problemType));
       // Шерсть животного — сухой механический контекст уборки, а не доказательство мочи.
       // При явной моче/метке pet-urine протокол остаётся доступным.
-      const animalHairUrineMismatch =
-        hasAnimalHairOwner &&
-        hasAnimalHairNoun &&
-        !hasUrineEvidence &&
-        candidateTitleSourceStems.some((stem) => ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
+      const candidateRequiresUrine = candidateTitleSourceStems.some((stem) => ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
+      const animalHairUrineMismatch = hasAnimalHairOwner && hasAnimalHairNoun && !hasUrineEvidence && candidateRequiresUrine;
+      // Присутствие животного или обычный запах ковра не доказывают мочу: enzyme-soak
+      // протокол применим только при явной моче/метке/письме на поверхности.
+      const urineEvidenceMissing = candidateRequiresUrine && !hasUrineEvidence;
       // Явное совпадение объекта важнее абстрактно похожей химии: «плесень на балконе»
       // должна выбирать балконный протокол, а не просто любой гид про плесень.
       hits += objectPrimaryHits * 2 + objectTitleHits * 2;
       const broadGeneralGuide = s.id === "guide-generalnaya-uborka-kvartiry";
       const sourceMissing = problemSourceStems.size > 0 && odorSourceHits === 0;
-      const weakEvidence = applianceMismatch || objectMismatch || materialMismatch || genericProblemMismatch || animalHairUrineMismatch || combustionMismatch || sourceMissing || (isOdorQuery
+      const weakEvidence = applianceMismatch || objectMismatch || materialMismatch || genericProblemMismatch || animalHairUrineMismatch || urineEvidenceMissing || combustionMismatch || sourceMissing || (isOdorQuery
         ? !odorRelevant || specificNonEventPrimaryHits === 0
         : specificPrimaryHits === 0 && !broadGeneralGuide);
 
