@@ -558,7 +558,9 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
                 negativeIndexes.add(index);
                 break;
               }
-              if (isOdorWord(words[scan]) || words[scan].startsWith("пахнет") || words[scan].startsWith("воняет")) {
+              // «Запаха» — чаще genitive в отрицательной конструкции, а не completed positive
+              // predicate. Positive clause terminator — nominative «запах» или сам глагол.
+              if (words[scan] === "запах" || words[scan].startsWith("пахнет") || words[scan].startsWith("воняет")) {
                 sawPositiveOdorPredicate = true;
               }
             }
@@ -583,12 +585,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     // на ковре не отменяет ковёр, уже подтверждённый как место загрязнения.
     return sawNegativeMention && !sawPositiveMention;
   };
-  // Object denial осмысленно только в чистом odor-troubleshooting: «нет запаха в машине»
-  // исключает machine как источник запаха. Если уже есть подтверждённое загрязнение
-  // («моча на ковре»), отсутствие запаха не отменяет сам объект и необходимость обработки.
-  const negatedObjectStems = new Set(
-    problemSourceStems.size === 0 ? [...rawQueryObjectStems].filter((stem) => objectRuledOutInQuery(stem)) : []
-  );
+  const negatedObjectStems = new Set([...rawQueryObjectStems].filter((stem) => objectRuledOutInQuery(stem)));
   const queryObjectStems = new Set([...rawQueryObjectStems].filter((stem) => !negatedObjectStems.has(stem)));
   const hasAnimalHairOwner = effectiveSubjectStems.some((stem) => ANIMAL_OWNER_STEMS.has(stem));
   const hasAnimalHairNoun = effectiveSubjectStems.some((stem) => ANIMAL_HAIR_NOUN_STEMS.has(stem));

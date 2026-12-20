@@ -923,6 +923,30 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
   });
 
+  it("keeps mold treatment when washer odor is ruled out", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах плесени в ванной, в стиральной машине запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+  });
+
+  it("applies a shared final odor denial to both coordinated appliances", async () => {
+    const answer = await consult({
+      env: null,
+      query: "В холодильнике запаха и микроволновке запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zapah-v-holodilnike");
+    assert.notEqual(answer.solution?.slug, "guide-zapah-i-moika-holodilnika");
+    assert.notEqual(answer.solution?.slug, "zhir-i-zapah-v-mikrovolnovke");
+  });
+
   it("does not leak one appliance denial across a completed positive clause", async () => {
     const answer = await consult({
       env: null,
