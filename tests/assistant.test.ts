@@ -1554,4 +1554,39 @@ describe("assistant consultant", () => {
     });
     assert.equal(answer.solution?.slug, "vosk-zhvachka-na-kovre");
   });
+  it("does not confuse Sunday with wax when an outlet is sparking", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Стиральная машина пахнет затхлостью, розетка искрит с воскресенья",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.notEqual(answer.solution?.slug, "zapah-v-stiralnoy-mashine");
+  });
+
+  it("does not recommend wet cleaning for a sparking range hood", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Жир на вытяжке, вытяжка искрит",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.notEqual(answer.solution?.slug, "zhir-vytyazhka-kuhnya");
+  });
+
+  it("keeps the routine sink and bath care guide", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Как помыть раковину",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-chistka-vanny-i-unitaza");
+  });
+
 });

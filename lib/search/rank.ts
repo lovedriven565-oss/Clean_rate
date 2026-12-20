@@ -691,9 +691,9 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     /(?:пластик|упаковк|пакет|пленк|контейнер)/iu.test(normalizedRaw);
   const positiveMeltingRaw = normalizedRaw
     .replace(/(?:ничего\s+не\s+(?:плавится|искрит)|не\s+(?:плавится|искрит)|(?:проводка|электрика|изоляция|шнур)\s+не\s+(?:плавится|искрит))/giu, " ");
-  const meltingBenignSubstance = /(?:воск|свеч|парафин|стеарин)/iu.test(positiveMeltingRaw);
+  const meltingBenignSubstance = /(?:^|[^a-zа-я0-9])(?:воск[аеуом]*|свеч[аеуои]*|парафин[аеуом]*|стеарин[аеуом]*)(?:$|[^a-zа-я0-9])/iu.test(positiveMeltingRaw);
   const meltingHazardContext =
-    /(?:провод|электр|изоляц|шнур|розетк|пластик|стиральн|посудомоечн|духовк|микроволновк|свч|холодильник|чайник|утюг|кондиционер)/iu.test(positiveMeltingRaw);
+    /(?:провод|электр|изоляц|шнур|розетк|пластик|стиральн|посудомоечн|духовк|микроволновк|свч|холодильник|чайник|утюг|кондиционер|вытяжк)/iu.test(positiveMeltingRaw);
   const hasMeltingHazardCue =
     !meltingBenignSubstance &&
     meltingHazardContext &&
@@ -812,11 +812,16 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         return groups.has("appliance:oven") || groups.has("appliance:microwave");
       });
       const inherentCookingSoil = queryCookingApplianceObject && /(?:жир|нагар|пригор|еда|пищ)/iu.test(s.title);
+      const queryBathroomFixtureObject = [...queryObjectStems].some((stem) => {
+        const groups = objectGroups(new Set([stem]));
+        return groups.has("bathroom");
+      });
+      const inherentBathroomSoil = queryBathroomFixtureObject && /(?:нал[её]т|желтизн|ржавчин|известков)/iu.test(s.title);
       const routineSourceMismatch =
         routineObjectCareQuery &&
         s.problemType !== "general" &&
         hasUnmatchedCandidateSource &&
-        !inherentCookingSoil &&
+        !(inherentCookingSoil || inherentBathroomSoil) &&
         candidateTitleSourceStems.some((stem) =>
           ROUTINE_CHEMICAL_SOURCE_STEMS.has(stem) ||
           [...ROUTINE_CHEMICAL_SOURCE_STEMS].some((sourceStem) =>
