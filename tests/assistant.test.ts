@@ -1436,4 +1436,60 @@ describe("assistant consultant", () => {
     assert.notEqual(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
   });
 
+  it("does not run a washer cycle when wiring is melting", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Стиральная машина пахнет затхлостью, плавится проводка",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.notEqual(answer.solution?.slug, "zapah-v-stiralnoy-mashine");
+  });
+
+  it("uses the routine window guide for bedroom windows", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Как помыть окна в спальне",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-moika-okon-bez-razvodov");
+  });
+
+  it("keeps the tobacco guide for tobacco-stained apartment walls", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах табака на стенах в квартире",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-tabaka-v-kvartire");
+  });
+
+  it("keeps the apartment tobacco guide for a bedroom", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах сигарет в спальне",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-tabaka-v-kvartire");
+  });
+
+  it("does not use wallpaper instructions for stained upholstery", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Фломастер на обивке в спальне",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "flomaster-ruchka-na-divane");
+  });
+
 });

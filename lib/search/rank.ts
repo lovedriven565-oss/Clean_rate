@@ -172,7 +172,7 @@ const SURFACE_OBJECT_CONTEXT_STEMS = new Set(
   [
     ...ODOR_OBJECT_CONTEXT_STEMS,
     ...[
-      "стена", "обои", "потолок", "потолке", "пол", "окно", "стекло", "скатерть", "одежда", "пуховик", "фасад", "сантехника",
+      "стена", "обои", "потолок", "потолке", "пол", "окно", "стекло", "скатерть", "одежда", "пуховик", "фасад", "обивка", "сантехника",
       "утюг", "духовой", "стол", "столешница", "мебель", "плитка", "керамика", "ламинат", "паркет", "пластик", "дерево", "деревянный",
     ].flatMap((w) =>
       tokenizeRussianStems(w)
@@ -207,6 +207,7 @@ const LAUNDRY_DOMAIN_STEMS = new Set(
 const EVENT_CONTEXT_STEMS = new Set(
   ["после", "ремонт", "время"].flatMap((w) => tokenizeRussianStems(w))
 );
+const EVENT_SPECIFIC_STEMS = stemsOf(["потоп", "затопление", "пожар", "задымление"]);
 
 const GRAMMAR_CONTEXT_STEMS = new Set(["не", "нет", "только", "есть", "был", "была", "было", "идет", "идёт", "исходит", "просто"].flatMap((w) => tokenizeRussianStems(w)));
 
@@ -276,6 +277,7 @@ const ANIMAL_URINE_EVIDENCE_STEMS = stemsOf(["моча", "писал", "опис
 
 const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело", "дым"]);
 const INDEPENDENT_SMOKE_STEMS = stemsOf(["дым", "гарь"]);
+const MELTING_HAZARD_STEMS = stemsOf(["плавится", "оплавилась", "оплавленный", "искрит"]);
 const BURN_EVENT_STEMS = stemsOf(["горелый", "горелого", "паленый", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело"]);
 const COMBUSTION_EVIDENCE_STEMS = stemsOf([
   "горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым", "пригорело", "подгорело", "плавится", "электрика", "сигарета", "сигаретный", "табак",
@@ -403,6 +405,7 @@ export interface RankedSolutionMatch {
   /** Совпадения по словам источника запаха («табак», «моча», «горелый пластик»). */
   odorSourceHits: number;
   objectPrimaryHits?: number;
+  objectTitleHits?: number;
   specializedFixtureObjectMatch?: boolean;
   postrenovationObjectMatch?: boolean;
   /** true — протокол совпал только по общему типу проблемы/локации и не доказал химическую применимость. */
@@ -671,6 +674,9 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     !plasticPackagingDenied &&
     /(?:пригор|подгор|горит|горело|горела|дым)/iu.test(normalizedRaw) &&
     /(?:пластик|упаковк|пакет|пленк|контейнер)/iu.test(normalizedRaw);
+  const positiveMeltingRaw = normalizedRaw
+    .replace(/(?:ничего\s+не\s+(?:плавится|искрит)|не\s+(?:плавится|искрит)|(?:проводка|электрика|изоляция|шнур)\s+не\s+(?:плавится|искрит))/giu, " ");
+  const hasMeltingHazardCue = tokenizeRussianStems(positiveMeltingRaw).some((stem) => MELTING_HAZARD_STEMS.has(stem));
   const hasLaundryContext = effectiveSubjectStems.some((stem) => PROCESS_CONTEXT_STEMS.has(stem));
   const hasRepairContext = effectiveSubjectStems.some((stem) => tokenizeRussianStems("ремонт").includes(stem));
   const genericQueryProblemStems = effectiveSubjectStems.filter((stem) => GENERIC_PROBLEM_STEMS.has(stem));
@@ -801,7 +807,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       // не является тем, что могло гореть.
       const combustibleSourceHit =
         !hasPlasticCombustionCue && [...matchedProblemSourceStems].some((stem) => COMBUSTIBLE_SOURCE_STEMS.has(stem));
-      const combustionMismatch = hasPlasticCombustionCue || (hasCombustionCue && !combustibleSourceHit);
+      const combustionMismatch = hasMeltingHazardCue || hasPlasticCombustionCue || (hasCombustionCue && !combustibleSourceHit);
       const odorCausingSourceHit =
         odorSourceHits > 0 && [...matchedProblemSourceStems].some((stem) => ODOR_CAUSING_SOURCE_STEMS.has(stem));
       const combustionSourceHit = hasCombustionCue && combustibleSourceHit;
@@ -868,6 +874,8 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         !sharesHighRiskGroup;
       const queryAllObjectGroups = objectGroups(queryObjectStems);
       const candidateAllObjectGroups = objectGroups(candidateObjectStems);
+      const candidateTitleObjectStems = new Set([...objectTitleStems].filter((stem) => SURFACE_OBJECT_CONTEXT_STEMS.has(stem)));
+      const candidateTitleObjectGroups = objectGroups(candidateTitleObjectStems);
       const sharesObjectGroup = [...queryAllObjectGroups].some((group) => candidateAllObjectGroups.has(group));
       // Если обе стороны явно назвали разные классы объектов («душ» и «квартира»,
       // «чайник» и «окно»), совпадение по химии или материалу не делает протокол переносимым.
@@ -878,17 +886,28 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         candidateTargetFamilies.size > 0 &&
         ![...queryTargetFamilies].some((family) => candidateTargetFamilies.has(family));
       const querySpecificLocations = new Set([...queryAllObjectGroups].filter((group) => SPECIFIC_LOCATION_GROUPS.has(group)));
-      const candidateSpecificLocations = new Set([...candidateAllObjectGroups].filter((group) => SPECIFIC_LOCATION_GROUPS.has(group)));
+      // Для location compatibility canonical title важнее SEO-keyword: «балкон» в ключах
+      // оконного гида — место установки окна, а не ограничение протокола балконом.
+      const candidateSpecificLocations = new Set([...candidateTitleObjectGroups].filter((group) => SPECIFIC_LOCATION_GROUPS.has(group)));
+      const wholeHomeCandidate = candidateTitleObjectGroups.has("living-space");
+      const sharesSpecificLocation = [...querySpecificLocations].some((group) => candidateSpecificLocations.has(group));
       const locationMismatch =
         querySpecificLocations.size > 0 &&
         candidateSpecificLocations.size > 0 &&
-        ![...querySpecificLocations].some((group) => candidateSpecificLocations.has(group));
+        !sharesSpecificLocation &&
+        !wholeHomeCandidate;
+      const locationContainedByWholeHome = querySpecificLocations.size > 0 && wholeHomeCandidate;
+      // Если протокол сам декларирует покрытие объекта в title/material (например, табак — стены),
+      // формально разные target families не должны отменять доказанное покрытие.
+      const declaredCoverageStems = new Set(tokenizeRussianStems(`${s.title} ${s.material ?? ""}`));
+      const declaredTargetCoverage = [...allQueryObjectStems].some((stem) => declaredCoverageStems.has(stem));
+      const effectiveTargetFamilyMismatch = targetFamilyMismatch && !declaredTargetCoverage;
       const incompatibleObjectGroups =
         queryObjectStems.size > 0 &&
         candidateObjectStems.size > 0 &&
         queryAllObjectGroups.size > 0 &&
         candidateAllObjectGroups.size > 0 &&
-        (!sharesObjectGroup || targetFamilyMismatch || locationMismatch);
+        ((!sharesObjectGroup && !locationContainedByWholeHome) || effectiveTargetFamilyMismatch || locationMismatch);
       const laundryDomainHit =
         [...LAUNDRY_DOMAIN_STEMS].some((stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)) ||
         candidateHighRiskGroups.has("appliance:washing");
@@ -942,6 +961,14 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         s.problemType === "postrenovation" &&
         (objectPrimaryHits > 0 || candidateSupportsQueryMaterial) &&
         (genericQueryProblemStems.length === 0 || genericProblemEvidenceHit);
+      const candidateEventStems = new Set(
+        tokenizeRussianStems(`${s.title} ${s.searchKeywords.join(" ")}`).filter((stem) => EVENT_SPECIFIC_STEMS.has(stem))
+      );
+      const eventFamily = (stem: string) => stem.startsWith("затоп") ? "затоп" : stem;
+      const queryEventFamilies = new Set(effectiveSubjectStems.filter((stem) => EVENT_SPECIFIC_STEMS.has(stem) || stem.startsWith("затоп")).map(eventFamily));
+      const eventMismatch =
+        candidateEventStems.size > 0 &&
+        ![...candidateEventStems].some((stem) => queryEventFamilies.has(eventFamily(stem)));
       // Неназванная «пыль/налёт/грязь» не должна открыть протокол конкретного вещества только
       // потому, что он упоминает тот же материал. Общие object-care гиды и протоколы,
       // которые сами прямо называют этот тип загрязнения, остаются доступны.
@@ -968,7 +995,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       hits += objectPrimaryHits * 2 + objectTitleHits * 2;
       const broadGeneralGuide = s.id === "guide-generalnaya-uborka-kvartiry";
       const sourceMissing = problemSourceStems.size > 0 && odorSourceHits === 0;
-      const weakEvidence = applianceMismatch || objectMismatch || materialMismatch || genericProblemMismatch || animalHairUrineMismatch || urineEvidenceMissing || combustionMismatch || sourceMissing || (isOdorQuery
+      const weakEvidence = applianceMismatch || objectMismatch || materialMismatch || genericProblemMismatch || eventMismatch || animalHairUrineMismatch || urineEvidenceMissing || combustionMismatch || sourceMissing || (isOdorQuery
         ? !odorRelevant || specificNonEventPrimaryHits === 0
         : specificPrimaryHits === 0 && !broadGeneralGuide);
 
@@ -981,6 +1008,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         specificPrimaryHits,
         odorSourceHits,
         objectPrimaryHits,
+        objectTitleHits,
         specializedFixtureObjectMatch: exactSpecializedFixtureObjectHit,
         postrenovationObjectMatch,
         // Конкретный источник/объект («горелый пластик») важнее общего слова «запах».
@@ -995,7 +1023,8 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
 
   // Если в запросе есть только общие действия + поверхность (1 предметный корень, например «помыть окно»),
   // базовый технологический гид (isGuide) получает приоритет перед аварийным послестроем.
-  const onlyGeneralSurfaceQuery = effectiveSubjectStems.length <= 1 && actionStems.length > 0;
+  const nonLocationSubjectStems = effectiveSubjectStems.filter((stem) => !LOCATION_OBJECT_STEMS.has(stem));
+  const onlyGeneralSurfaceQuery = nonLocationSubjectStems.length <= 1 && actionStems.length > 0;
 
   scored.sort((a, b) => {
     if ((a.postrenovationObjectMatch ?? false) !== (b.postrenovationObjectMatch ?? false)) {
@@ -1011,7 +1040,13 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     if ((onlyGeneralSurfaceQuery || hasUnspecifiedProblem || animalHairDryCleanup) && a.isGuide !== b.isGuide) {
       return a.isGuide ? -1 : 1;
     }
+    if (onlyGeneralSurfaceQuery) {
+      const aExactObjectGuide = a.isGuide && (a.objectTitleHits ?? 0) > 0;
+      const bExactObjectGuide = b.isGuide && (b.objectTitleHits ?? 0) > 0;
+      if (aExactObjectGuide !== bExactObjectGuide) return aExactObjectGuide ? -1 : 1;
+    }
     return (
+      (b.objectPrimaryHits ?? 0) - (a.objectPrimaryHits ?? 0) ||
       b.matchedTokens - a.matchedTokens ||
       b.primaryHits - a.primaryHits ||
       b.hits - a.hits
