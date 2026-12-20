@@ -207,7 +207,7 @@ const EVENT_CONTEXT_STEMS = new Set(
   ["после", "ремонт", "время"].flatMap((w) => tokenizeRussianStems(w))
 );
 
-const GRAMMAR_CONTEXT_STEMS = new Set(["не", "нет", "только"].flatMap((w) => tokenizeRussianStems(w)));
+const GRAMMAR_CONTEXT_STEMS = new Set(["не", "нет", "только", "есть", "был", "была", "было", "идет", "идёт", "исходит", "просто"].flatMap((w) => tokenizeRussianStems(w)));
 
 const QUESTION_FUNCTION_WORDS = new Set([
   "а", "в", "во", "на", "у", "из", "с", "со", "по", "от", "до", "под", "над", "для", "про", "о", "об", "обо",
@@ -467,7 +467,8 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
             ANIMAL_URINE_EVIDENCE_STEMS.has(stem) ||
             ANIMAL_OWNER_STEMS.has(stem) ||
             SURFACE_OBJECT_CONTEXT_STEMS.has(stem) ||
-            LOCATION_OBJECT_STEMS.has(stem)
+            LOCATION_OBJECT_STEMS.has(stem) ||
+            GENERIC_PROBLEM_STEMS.has(stem)
           ))
         );
       });
@@ -513,40 +514,59 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       (isOdorWord(words[index]) && words[index + 1] === "нет") ||
       (words[index] === "нет" && isOdorWord(words[index + 1])) ||
       (words[index] === "не" && words[index + 1]?.startsWith("пахнет"));
-    const stopWords = new Set(["и", "а", "но", "или", "потому", "что"]);
+    const clauseBreaks = new Set(["а", "но", "или", "потому", "что"]);
     const prepositions = new Set(["в", "во", "из", "на"]);
+    const isScanStop = (words: string[], index: number) => {
+      const word = words[index];
+      if (clauseBreaks.has(word ?? "")) return true;
+      if (word !== "и") return false;
+      const next = words[index + 1] ?? "";
+      // «Холодильник и нет запаха» — координация клауз, а «холодильник и
+      // микроволновка запаха нет» — координация объектов с общим отрицанием.
+      return next === "нет" || next === "не" || isOdorWord(next) || next.startsWith("пахнет");
+    };
     let sawPositiveMention = false;
     let sawNegativeMention = false;
-    normalizedRaw.split(/[.!?;,]+/u).forEach((clause) => {
-      const words = clause.split(/[^a-zа-я0-9]+/u).filter(Boolean);
-      const negativeIndexes = new Set<number>();
-      for (let index = 0; index < words.length; index += 1) {
-        if (matchesStem(words[index])) {
-          for (let scan = index + 1; scan < Math.min(words.length, index + 5); scan += 1) {
-            if (stopWords.has(words[scan])) break;
-            if (isNegationAt(words, scan)) {
-              negativeIndexes.add(index);
-              break;
+    const objectSentences = normalizedRaw.match(/[^.!?;]+[.!?;]?/gu) ?? [normalizedRaw];
+    objectSentences.forEach((sentence, sentenceIndex) => {
+      const nextWords = (objectSentences[sentenceIndex + 1] ?? "").split(/[^a-zа-я0-9]+/u).filter(Boolean);
+      const answerStartsWithNo = nextWords[0] === "нет" || nextWords[0] === "неа";
+      sentence.split(",").forEach((clause) => {
+        const clauseAsksAboutOdor = clause.includes("?") && /(?:запах|пахнет|воняет|вонь)/iu.test(clause);
+        const questionAnsweredNo = answerStartsWithNo && clauseAsksAboutOdor;
+        const words = clause.split(/[^a-zа-я0-9]+/u).filter(Boolean);
+        const negativeIndexes = new Set<number>();
+        words.forEach((word, index) => {
+          if (questionAnsweredNo && matchesStem(word)) negativeIndexes.add(index);
+        });
+        for (let index = 0; index < words.length; index += 1) {
+          if (matchesStem(words[index])) {
+            for (let scan = index + 1; scan < Math.min(words.length, index + 6); scan += 1) {
+              if (isScanStop(words, scan)) break;
+              if (isNegationAt(words, scan)) {
+                negativeIndexes.add(index);
+                break;
+              }
             }
           }
+          if (!isNegationAt(words, index)) continue;
+          let objectStart = index + 2;
+          if (prepositions.has(words[objectStart] ?? "")) objectStart += 1;
+          for (let scan = objectStart; scan < Math.min(words.length, objectStart + 5); scan += 1) {
+            if (isScanStop(words, scan)) break;
+            if (matchesStem(words[scan])) negativeIndexes.add(scan);
+          }
         }
-        if (!isNegationAt(words, index)) continue;
-        let objectStart = index + 2;
-        if (prepositions.has(words[objectStart] ?? "")) objectStart += 1;
-        for (let scan = objectStart; scan < Math.min(words.length, objectStart + 4); scan += 1) {
-          if (stopWords.has(words[scan])) break;
-          if (matchesStem(words[scan])) negativeIndexes.add(scan);
-        }
-      }
-      words.forEach((word, index) => {
-        if (!matchesStem(word)) return;
-        if (negativeIndexes.has(index)) sawNegativeMention = true;
-        else sawPositiveMention = true;
+        words.forEach((word, index) => {
+          if (!matchesStem(word)) return;
+          if (negativeIndexes.has(index)) sawNegativeMention = true;
+          else sawPositiveMention = true;
+        });
       });
     });
-    // «На ковре запаха нет» не отменяет ковёр, если в другой клаузе пользователь уже
-    // подтвердил загрязнение на нём. Отрицание исключает объект, только когда все его
-    // mentions относятся к отсутствию запаха.
+    // Отрицание исключает объект, только когда нет другого positive mention: вопрос
+    // «в машине запах? — нет» не является подтверждением машины, а отрицание запаха
+    // на ковре не отменяет ковёр, уже подтверждённый как место загрязнения.
     return sawNegativeMention && !sawPositiveMention;
   };
   const negatedObjectStems = new Set([...rawQueryObjectStems].filter((stem) => objectRuledOutInQuery(stem)));

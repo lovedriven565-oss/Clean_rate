@@ -890,6 +890,41 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
   });
 
+  it("honors a urine denial phrased as traces of urine", async () => {
+    const answer = await consult({
+      env: null,
+      query: "На ковре есть следы мочи? Нет, просто запах",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("does not treat an odor appliance question as confirmation after a negative answer", async () => {
+    const answer = await consult({
+      env: null,
+      query: "В стиральной машине есть запах? Нет. Запах идет из холодильника",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-zapah-i-moika-holodilnika");
+  });
+
+  it("applies a shared odor denial to coordinated appliances", async () => {
+    const answer = await consult({
+      env: null,
+      query: "В холодильнике и микроволновке запаха нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zapah-v-holodilnike");
+    assert.notEqual(answer.solution?.slug, "guide-zapah-i-moika-holodilnika");
+    assert.notEqual(answer.solution?.slug, "zhir-i-zapah-v-mikrovolnovke");
+  });
+
   it("keeps a positive appliance protocol when another appliance is ruled out", async () => {
     const answer = await consult({
       env: null,
