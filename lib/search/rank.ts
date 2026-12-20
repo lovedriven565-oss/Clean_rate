@@ -22,6 +22,9 @@ export const SOLUTION_CHEMICAL_ALIASES: Record<string, string[]> = {
   "mocha-i-zapah-matras": [
     "моча", "писал", "описался", "памперс", "горшок", "рвота", "тошнота", "ураты", "аммиак",
   ],
+  "zapah-tabaka-v-kvartire": [
+    "табак", "сигарета", "сигареты", "сигаретный", "сигаретного", "дым", "курение", "курево", "пепел", "пепельница", "никотин",
+  ],
   "zapah-zhivotnyh-kover": [
     "кот", "кошка", "кошачий", "собака", "пес", "щенок", "котенок", "животное", "питомец",
     "метка", "пометил", "напрудил", "написал", "лоток",
@@ -111,8 +114,66 @@ const GENERIC_ACTION_STEMS = new Set(
     "почистить", "чистить", "чистка", "очистить", "отчистить",
     "убрать", "уборка", "убраться", "удалить", "удаление",
     "вывести", "оттереть", "протереть", "освежить", "сделать", "дома", "своими", "руками",
+    "пролил", "пролила", "разлил", "разлила", "испачкал", "испачкала",
   ].flatMap((w) => tokenizeRussianStems(w))
 );
+
+/**
+ * Общие типы проблемы и широкие локации не доказывают применимость конкретного
+ * протокола: совпадение только по «запах + квартира» не должно подставлять
+ * аварийный протокол после потопа под запрос про горелый пластик.
+ */
+const LOW_SIGNAL_CONTEXT_STEMS = new Set(
+  [
+    "пятно", "пятна", "загрязнение", "грязь", "след", "следы", "развод", "разводы",
+    "запах", "запахи", "вонь", "аромат", "квартира", "дом", "комната", "помещение",
+    "свежее", "свежий", "старое", "старый", "засохшее", "срочно", "быстро", "самому",
+    "самостоятельно", "народными", "средство", "средствами", "можно", "нужно",
+  ].flatMap((w) => tokenizeRussianStems(w))
+);
+
+const ODOR_QUERY_STEMS = new Set(
+  ["запах", "запахи", "вонь", "воняет", "пахнет", "аромат"].flatMap((w) => tokenizeRussianStems(w))
+);
+
+/** Объекты/локации при запахе — не источник загрязнения: «запах пластика в холодильнике» не равен обычному запаху холодильника. */
+const ODOR_OBJECT_CONTEXT_STEMS = new Set(
+  [
+    "квартира", "дом", "комната", "помещение", "кухня", "ванная", "туалет", "санузел",
+    "балкон", "лоджия", "подвал", "гараж", "машина", "автомобиль", "авто", "салон",
+    "холодильник", "морозилка", "шкаф", "гардероб", "обувь", "кроссовки", "ковер",
+    "ковролин", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита",
+    "стиральная", "посудомоечная", "кондиционер", "увлажнитель",
+  ].flatMap((w) => tokenizeRussianStems(w))
+);
+
+const GENERIC_PROBLEM_STEMS = new Set(
+  ["пятно", "загрязнение", "грязь", "след", "развод", "налет"].flatMap((w) => tokenizeRussianStems(w))
+);
+
+/** Объекты не являются химическим источником пятна: при неуказанном веществе лучше общий гид объекта, чем случайный винный/кофейный протокол. */
+const SURFACE_OBJECT_CONTEXT_STEMS = new Set(
+  [
+    ...ODOR_OBJECT_CONTEXT_STEMS,
+    ...["стена", "обои", "потолок", "пол", "окно", "стекло", "скатерть", "одежда", "пуховик", "фасад", "сантехника"].flatMap((w) =>
+      tokenizeRussianStems(w)
+    ),
+  ]
+);
+
+export interface RankedSolutionMatch {
+  solution: Solution;
+  hits: number;
+  primaryHits: number;
+  matchedTokens: number;
+  isGuide: boolean;
+  /** Совпадение по предметному слову в title/keywords/aliases, а не только по «запаху» или шагам. */
+  specificPrimaryHits: number;
+  /** Совпадения по словам источника запаха («табак», «моча», «горелый пластик»). */
+  odorSourceHits: number;
+  /** true — протокол совпал только по общему типу проблемы/локации и не доказал химическую применимость. */
+  weakEvidence: boolean;
+}
 
 function aliasesForSolution(s: Solution): string[] {
   return SOLUTION_CHEMICAL_ALIASES[s.id] ?? SOLUTION_CHEMICAL_ALIASES[s.slug] ?? [];
@@ -145,16 +206,43 @@ export function rankSolutions(
  * - Предметные основы (вещество, поверхность, объект) дают основной вес (3 балла в заголовке/ключах, 1 балл в описании);
  * - Общие глаголы («помыть», «почистить») дают бонус (+1) ТОЛЬКО если уже совпал хотя бы один предметный токен.
  */
-export function rankSolutionsByTokens(solutions: Solution[], normalizedQuery: string): Solution[] {
+/** true — запрос называет проблему и объект, но не называет вещество/источник («пятно на диване»). */
+export function hasUnspecifiedProblemQuery(normalizedQuery: string): boolean {
+  const queryStems = tokenizeRussianStems(normalizedQuery);
+  const subjectStems = queryStems.filter((stem) => !GENERIC_ACTION_STEMS.has(stem));
+  const effectiveSubjectStems = subjectStems.length > 0 ? subjectStems : queryStems;
+  const specificSubjectStems = effectiveSubjectStems.filter((stem) => !LOW_SIGNAL_CONTEXT_STEMS.has(stem));
+  return (
+    effectiveSubjectStems.some((stem) => GENERIC_PROBLEM_STEMS.has(stem)) &&
+    !specificSubjectStems.some((stem) => !SURFACE_OBJECT_CONTEXT_STEMS.has(stem))
+  );
+}
+
+export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQuery: string): RankedSolutionMatch[] {
   const queryStems = tokenizeRussianStems(normalizedQuery);
   if (queryStems.length === 0) return [];
 
   const subjectStems = queryStems.filter((stem) => !GENERIC_ACTION_STEMS.has(stem));
   const actionStems = queryStems.filter((stem) => GENERIC_ACTION_STEMS.has(stem));
   const effectiveSubjectStems = subjectStems.length > 0 ? subjectStems : queryStems;
+  const specificSubjectStems = new Set(effectiveSubjectStems.filter((stem) => !LOW_SIGNAL_CONTEXT_STEMS.has(stem)));
+  const isOdorQuery = effectiveSubjectStems.some((stem) => ODOR_QUERY_STEMS.has(stem));
+  const problemSourceStems = new Set(
+    effectiveSubjectStems.filter(
+      (stem) => specificSubjectStems.has(stem) && !ODOR_QUERY_STEMS.has(stem) && !SURFACE_OBJECT_CONTEXT_STEMS.has(stem)
+    )
+  );
+  const hasUnspecifiedProblem = effectiveSubjectStems.some((stem) => GENERIC_PROBLEM_STEMS.has(stem)) &&
+    !effectiveSubjectStems.some((stem) => specificSubjectStems.has(stem) && !SURFACE_OBJECT_CONTEXT_STEMS.has(stem));
+  const machineStem = tokenizeRussianStems("машина")[0];
+  const bareMachineQuery = Boolean(
+    machineStem &&
+      effectiveSubjectStems.includes(machineStem) &&
+      !effectiveSubjectStems.some((stem) => stem.startsWith("стиральн") || stem.startsWith("посудомоечн"))
+  );
 
   const scored = solutions
-    .map((s) => {
+    .map((s): RankedSolutionMatch => {
       const surfaceLabel = (SURFACE_LABELS as Record<string, string>)[s.surface] ?? s.surface;
       const aliases = aliasesForSolution(s);
       const primaryText = [s.title, ...s.searchKeywords, ...aliases].join(" ");
@@ -172,11 +260,15 @@ export function rankSolutionsByTokens(solutions: Solution[], normalizedQuery: st
       let hits = 0;
       let primaryHits = 0;
       let matchedTokens = 0;
+      let specificPrimaryHits = 0;
+      let odorSourceHits = 0;
       for (const stem of effectiveSubjectStems) {
         if (primaryStems.has(stem) || rawPrimary.includes(stem)) {
           hits += 3;
           primaryHits += 1;
           matchedTokens += 1;
+          if (specificSubjectStems.has(stem)) specificPrimaryHits += 1;
+          if (problemSourceStems.has(stem)) odorSourceHits += 1;
         } else if (secondaryStems.has(stem) || rawSecondary.includes(stem)) {
           hits += 1;
           matchedTokens += 1;
@@ -185,7 +277,16 @@ export function rankSolutionsByTokens(solutions: Solution[], normalizedQuery: st
 
       // Если ни один предметный корень не совпал — не притягиваем протокол за одно слово «помыть»
       if (matchedTokens === 0) {
-        return { solution: s, hits: 0, primaryHits: 0, matchedTokens: 0, isGuide: s.id.startsWith("guide-") };
+        return {
+          solution: s,
+          hits: 0,
+          primaryHits: 0,
+          matchedTokens: 0,
+          isGuide: s.id.startsWith("guide-"),
+          specificPrimaryHits: 0,
+          odorSourceHits: 0,
+          weakEvidence: false,
+        };
       }
 
       for (const stem of actionStems) {
@@ -195,12 +296,27 @@ export function rankSolutionsByTokens(solutions: Solution[], normalizedQuery: st
         }
       }
 
+      const odorRelevant =
+        s.problemType === "odor" || [...ODOR_QUERY_STEMS].some((stem) => primaryStems.has(stem) || rawPrimary.includes(stem));
+      const applianceMismatch =
+        bareMachineQuery && (rawPrimary.includes("стиральн") || rawPrimary.includes("посудомоечн"));
+      const broadGeneralGuide = s.id === "guide-generalnaya-uborka-kvartiry";
+      const sourceMissing = problemSourceStems.size > 0 && odorSourceHits === 0;
+      const weakEvidence = applianceMismatch || sourceMissing || (isOdorQuery
+        ? !odorRelevant || specificPrimaryHits === 0
+        : specificPrimaryHits === 0 && !broadGeneralGuide);
+
       return {
         solution: s,
         hits,
         primaryHits,
         matchedTokens,
         isGuide: s.id.startsWith("guide-"),
+        specificPrimaryHits,
+        odorSourceHits,
+        // Конкретный источник/объект («горелый пластик») важнее общего слова «запах».
+        // Без доказательства в title/keywords/aliases вторичное совпадение в шагах не считается.
+        weakEvidence,
       };
     })
     // Случайное попадание ОДНОГО корня только в текст шагов/материала (например, «стол»
@@ -213,7 +329,7 @@ export function rankSolutionsByTokens(solutions: Solution[], normalizedQuery: st
   const onlyGeneralSurfaceQuery = effectiveSubjectStems.length <= 1 && actionStems.length > 0;
 
   scored.sort((a, b) => {
-    if (onlyGeneralSurfaceQuery && a.isGuide !== b.isGuide && a.matchedTokens === b.matchedTokens) {
+    if ((onlyGeneralSurfaceQuery || hasUnspecifiedProblem) && a.isGuide !== b.isGuide) {
       return a.isGuide ? -1 : 1;
     }
     return (
@@ -222,7 +338,19 @@ export function rankSolutionsByTokens(solutions: Solution[], normalizedQuery: st
       b.hits - a.hits
     );
   });
-  return scored.map((x) => x.solution);
+  return scored;
+}
+
+/**
+ * Токен-ранкер с русской морфологией и весами полей:
+ * - Предметные основы (вещество, поверхность, объект) дают основной вес (3 балла в заголовке/ключах, 1 балл в описании);
+ * - Общие глаголы («помыть», «почистить») дают бонус (+1) ТОЛЬКО если уже совпал хотя бы один предметный токен;
+ * - совпадение только по generic-словам («запах», «квартира») отбрасывается как недоказанная подстановка.
+ */
+export function rankSolutionsByTokens(solutions: Solution[], normalizedQuery: string): Solution[] {
+  return rankSolutionsByTokensDetailed(solutions, normalizedQuery)
+    .filter((match) => !match.weakEvidence)
+    .map((match) => match.solution);
 }
 
 /** Объединение двух ранкеров без дублей, порядок первого сохраняется. */

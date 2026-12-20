@@ -128,6 +128,96 @@ describe("assistant consultant", () => {
     assert.ok(answer.alternatives.length > 0);
   });
 
+  it("does not substitute flooding or tobacco protocols for an unknown burnt-plastic odor", async () => {
+    const answer = await consult({
+      env: null,
+      query: "запах горелого пластика в квартире",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(answer.steps.length, 0);
+    assert.equal(answer.products.length, 0);
+    assert.match(answer.text, /не выдумываем непроверенные рецепты/i);
+  });
+
+  it("does not let the LLM force-match a weak generic odor retrieval conflict", async () => {
+    const calls: string[] = [];
+    const ai = {
+      async run(model: string) {
+        calls.push(model);
+        return { response: "zapah-syrosti-posle-potopa" };
+      },
+    } as unknown as Ai;
+    const answer = await consult({
+      env: { AI: ai },
+      query: "запах горелого пластика в квартире",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(calls.length, 0);
+  });
+
+  it("keeps exact tobacco-odor matching while rejecting unknown odor sources in a matching object", async () => {
+    const tobacco = await consult({
+      env: null,
+      query: "запах сигаретного дыма",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(tobacco.solution?.slug, "zapah-tabaka-v-kvartire");
+    assert.ok(tobacco.steps.length > 0);
+
+    const unknownPlastic = await consult({
+      env: null,
+      query: "запах пластика в холодильнике",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(unknownPlastic.mode, "empty");
+    assert.equal(unknownPlastic.steps.length, 0);
+  });
+
+  it("prefers the object guide for an unspecified stain instead of guessing wine chemistry", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно на диване",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-divana");
+    assert.ok(answer.steps.length > 0);
+  });
+
+  it("does not treat a bare машина as a washing machine, but keeps explicit стиральная машина", async () => {
+    const ambiguous = await consult({
+      env: null,
+      query: "запах в машине",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(ambiguous.mode, "empty");
+
+    const explicit = await consult({
+      env: null,
+      query: "запах в стиральной машине",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(explicit.solution?.slug, "zapah-v-stiralnoy-mashine");
+    assert.ok(explicit.steps.length > 0);
+  });
+
   it("summarizes through the LLM layer when AI is bound", async () => {
     const ai = {
       async run(model: string) {
@@ -216,7 +306,7 @@ describe("assistant consultant", () => {
     assert.equal(switched.solution?.slug, "flomaster-ruchka-na-divane");
   });
 
-  it("does not present the wet sneaker protocol as instructions for suede or nubuck", async () => {
+  it("uses the suede-safe dry-care protocol instead of wet generic sneaker instructions", async () => {
     const answer = await consult({
       env: null,
       query: "как почистить замшевые кроссовки",
@@ -224,15 +314,14 @@ describe("assistant consultant", () => {
       keywords,
       safetyMap: emptySafety,
     });
-    assert.equal(answer.solution?.slug, "gryaz-na-belyh-krossovkah");
-    assert.equal(answer.verdict.recommendation, "pro");
-    assert.equal(answer.steps.length, 0);
-    assert.match(answer.firstAid ?? "", /не мочите замшу/i);
-    assert.ok(answer.warnings.some((warning) => /влажный протокол не подходит/i.test(warning)));
+    assert.equal(answer.solution?.slug, "sol-na-zamshevoy-obuvi");
+    assert.ok(answer.steps.length > 0);
+    assert.match(answer.text, /щётк|пен[аы] для чистки замши/i);
+    assert.ok(answer.warnings.some((warning) => /не используйте воду, уксус/i.test(warning)));
     assert.doesNotMatch(answer.text, /Взбейте пену/);
   });
 
-  it("does not mix blocked suede care with dried-stain instructions from the wet protocol", async () => {
+  it("does not invent chemical softening instructions for a dry mechanical suede protocol", async () => {
     const answer = await consult({
       env: null,
       query: "как почистить замшевые кроссовки",
@@ -241,7 +330,9 @@ describe("assistant consultant", () => {
       keywords,
       safetyMap: emptySafety,
     });
-    assert.equal(answer.steps.length, 0);
+    assert.equal(answer.solution?.slug, "sol-na-zamshevoy-obuvi");
+    assert.ok(answer.steps.length > 0);
+    assert.ok(answer.warnings.some((warning) => /не скоблите корочку всухую/i.test(warning)));
     assert.ok(!answer.warnings.some((warning) => /размягчите загрязнение составом/i.test(warning)));
     assert.ok(!answer.text.includes("составом из шага"));
   });
