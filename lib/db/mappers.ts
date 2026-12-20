@@ -81,8 +81,9 @@ export function mapCompanyRow(
   ratings: RatingRow[],
   equipment: EquipmentRow[]
 ): Company {
-  const hasRating = ratings.length > 0;
-  const primaryRating = ratings[0];
+  // Для открытых рынков BY/RU основной проверяемый источник — Яндекс; Google используется,
+  // только если яндекс-строки нет. Иначе порядок выборки из SQLite мог бы менять оценку компании.
+  const primaryRating = ratings.find((rating) => rating.source === "yandex") ?? ratings.find((rating) => rating.source === "google");
   return {
     id: row.id,
     slug: row.slug,
@@ -93,9 +94,10 @@ export function mapCompanyRow(
     verified: row.verified === 1,
     promoted: row.promoted === 1,
     equipment: equipment.map((e) => e.brand_id),
-    baseRating: hasRating ? primaryRating.rating : 0,
-    reviewCount: hasRating ? primaryRating.review_count : 0,
-    ratingSource: hasRating ? mapRatingSource(primaryRating.source) : "unverified",
+    baseRating: primaryRating?.rating ?? 0,
+    reviewCount: primaryRating?.review_count ?? 0,
+    ratingSource: primaryRating ? mapRatingSource(primaryRating.source) : "unverified",
+    ratingSourceUrl: primaryRating?.source_url,
     priceFrom: row.price_from ?? undefined,
     priceUnit: row.price_unit ?? undefined,
     coverImage: row.cover_image ?? undefined,

@@ -14,6 +14,7 @@
 import { checkProductSafety, hasVerifiedCompatibility } from "@/lib/ads/eligibility";
 import { ASSISTANT_GUIDES } from "@/lib/assistant/guides";
 import { relatedSolutions, SURFACE_LABELS, SEVERITY_LABELS } from "@/lib/solutions/meta";
+import { getSolutionAnswerGuide } from "@/lib/solutions/answer-engine";
 import { mergeRanked, rankSolutions, rankSolutionsByTokens } from "@/lib/search/rank";
 import { EMBEDDING_MODEL, SEMANTIC_THRESHOLD, type SemanticEnv } from "@/lib/search/semantic";
 import type {
@@ -29,6 +30,7 @@ import type {
   SolutionSurface,
 } from "@/lib/types";
 import { classifyIntent } from "@/lib/search/intent-router";
+import { pluralize } from "@/lib/format";
 
 /**
  * LLM переформулирует и адаптирует строго факты протокола под ситуацию пользователя.
@@ -113,8 +115,6 @@ export interface AssistantSolutionSummary {
   diyCostNote?: string;
   proTimeNote?: string;
   whenToCallPro: string;
-  /** true — протокол собран ИИ-технологом индивидуально под нестандартный запрос вне статической базы */
-  isCustom?: boolean;
   /** true — базовая технологическая карта (гид) без отдельной страницы /solutions/[slug] */
   isGuide?: boolean;
 }
@@ -466,33 +466,33 @@ export function buildVerdict(solution: Solution, context?: AssistantContext): As
   if (timing === "washed") {
     return {
       recommendation: "pro",
-      badge: "Высокий риск ореола · Рекомендуем экстракцию мастером",
+      badge: "Риск ореола: лучше мастер",
       summary:
-        "Если пятно уже замывали бытовым мылом, пеной или «Ванишем», щелочной ПАВ и часть пигмента ушли вглубь наполнителя. Повторное замывание сверху часто даёт жёсткий контурный развод — надёжнее промыть участок профессиональным экстрактором с кислотным ополаскивателем.",
+        "Повторное замывание часто закрепляет контурный ореол. Надёжнее промыть участок экстрактором с кислотным ополаскиванием.",
     };
   }
 
   if (timing === "dried") {
     return {
       recommendation: "caution",
-      badge: "Застарелое загрязнение · Строго по времени выдержки",
+      badge: "Въевшееся загрязнение",
       summary:
-        "Высохший пигмент или кристаллы уже связались с волокнами. Не трите поверхность силой: дайте составу из протокола поработать положенное время. Если через 1–2 подхода след не сходит — остановитесь и вызовите мастера, чтобы не повредить структуру материала.",
+        "Не трите силой: дайте составу время. Если после 1–2 подходов след остаётся, остановитесь и вызовите мастера.",
     };
   }
 
   if (isDelicate) {
     return {
       recommendation: "caution",
-      badge: `Деликатное покрытие (${material}) · Обязателен тест на скрытом участке`,
-      summary: `Для покрытия «${material}» критически важно проверить состав на незаметном участке или шве и строго соблюдать ограничения из блока «Осторожно» ниже.`,
+      badge: "Деликатное покрытие: нужен тест",
+      summary: `Сначала проверьте состав на скрытом участке «${material}», затем строго соблюдайте ограничения ниже.`,
     };
   }
 
   if (solution.severity === "extreme") {
     return {
       recommendation: "caution",
-      badge: "Сложная задача · Оцените масштаб перед началом",
+      badge: "Сложная задача: оцените масштаб",
       summary: `${solution.whenToCallPro}`,
     };
   }
@@ -500,15 +500,15 @@ export function buildVerdict(solution: Solution, context?: AssistantContext): As
   if (solution.severity === "set") {
     return {
       recommendation: "caution",
-      badge: "Загрязнение уже въелось · Действуйте без спешки и без абразива",
-      summary: `Застарелое загрязнение обычно требует точной выдержки состава и одного-двух бережных повторов. Не усиливайте химию и не трите силой: если после протокола остаётся след — остановитесь и оцените вариант с мастером.`,
+      badge: "Въевшееся загрязнение",
+      summary: `Нужна точная выдержка и 1–2 бережных повтора. Не усиливайте химию и не трите силой.`,
     };
   }
 
   return {
     recommendation: "diy",
-    badge: "Высокий шанс вывести дома по протоколу",
-    summary: `При свежем загрязнении задача решается самостоятельно за ${solution.diySteps.length} шага${solution.diyCostNote ? ` (бюджет: ${solution.diyCostNote})` : ""}. Главное — начать с первого шага и не нарушать запреты для покрытия.`,
+    badge: "Можно вывести дома",
+    summary: `${pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])}${solution.diyCostNote ? ` · бюджет: ${solution.diyCostNote}` : ""}. Начните с первого действия и не нарушайте запреты.`,
   };
 }
 
@@ -542,6 +542,7 @@ export function buildProtocolAnswer(
   const surfaceLabel =
     (SURFACE_LABELS as Record<string, string>)[solution.surface] ?? solution.surface;
   const targetMaterial = context?.material ?? solution.material ?? surfaceLabel.toLowerCase();
+  const guide = getSolutionAnswerGuide(solution);
   const timingNote =
     context?.timing === "washed"
       ? "Так как пятно уже пытались замывать, главная задача — сначала вытянуть остатки бытовой пены влажной микрофиброй без втирания и оценить, не ушёл ли пигмент в глубину наполнителя."
@@ -563,12 +564,18 @@ export function buildProtocolAnswer(
     .slice(0, 3);
 
   const parts = [
-    `По вашему запросу «${query}» подобрана инструкция «${solution.title}» (покрытие: ${targetMaterial}).`,
+    guide.directAnswer,
+    `Подобрана инструкция «${solution.title}» (покрытие: ${targetMaterial}).`,
     timingNote,
-    "",
-    "Шаги по протоколу:",
-    steps,
   ];
+  if (guide.decisionRows.length > 0) {
+    parts.push(
+      "",
+      "Выбор по ситуации:",
+      guide.decisionRows.map((row) => `${row.situation}: ${row.action}`).join("\n")
+    );
+  }
+  parts.push("", "Шаги по протоколу:", steps);
   if (solution.warnings.length > 0) {
     parts.push("", `Осторожно: ${solution.warnings.join(" ")}`);
   }
@@ -588,7 +595,8 @@ export const ASSISTANT_SYSTEM_PROMPT = [
   "2. Если пользователь спрашивает про смежное загрязнение (например, морс или сок вместо вина, какао вместо кофе), прямо поясни, почему этот протокол подходит по химическому составу пятна, и проведи по его шагам.",
   "3. Обязательно учитывай уточнения пользователя (свежее или высохшее пятно, замывали ли уже мылом/Ванишем, какой материал поверхности).",
   "4. Пиши чётко, живо, без воды и без markdown-разметки (без звёздочек ** и решёток #), разделяя мысль на 3 коротких абзаца:",
-  "   — Абзац 1 (Суть и первое действие): почему пятно ведёт себя так на этом покрытии и что сделать прямо сейчас в первую очередь (с учётом советов технолога из шагов).",
+  "   Запрещены пустые вводные вроде «это распространённая проблема», «действовать нужно быстро», «не паникуйте». Первое предложение ответа — конкретное действие пользователя.",
+  "   — Абзац 1 (Суть и первое действие): начни с редакционного прямого ответа протокола и адаптируй его под состояние/материал пользователя; не пересказывай очевидное.",
   "   — Абзац 2 (Главный риск и выбор средства): чего нельзя делать и почему применимость средства нужно проверять по инструкции производителя; не обещай безопасность по pH.",
   "   — Абзац 3 (Прогноз: когда справитесь сами, а когда нужен мастер): честный критерий, в какой ситуации домашняя чистка поможет, а когда лучше не рисковать вещью и вызвать мастера с экстрактором/спецоборудованием.",
 ].join("\n");
@@ -605,6 +613,10 @@ export function buildGroundedPrompt(
     (SURFACE_LABELS as Record<string, string>)[solution.surface] ?? solution.surface;
   const severityLabel =
     (SEVERITY_LABELS as Record<string, string>)[solution.severity] ?? solution.severity;
+  const guide = getSolutionAnswerGuide(solution);
+  const decisionLines = guide.decisionRows
+    .map((row) => `- ${row.situation}: ${row.action}${row.why ? ` Причина: ${row.why}` : ""}`)
+    .join("\n");
   const steps = solution.diySteps
     .map((s) => `${s.order}. ${s.instruction}${s.tip ? ` [Важный нюанс: ${s.tip}]` : ""}`)
     .join("\n");
@@ -629,6 +641,8 @@ export function buildGroundedPrompt(
     "Запрещено выдумывать средства, концентрации, шаги и совместимость. Если данных не хватает — скажи прямо и посоветуй обратиться к мастеру.",
     "",
     `ПРОТОКОЛ: ${solution.title}`,
+    `Редакционный прямой ответ (начни с него, не копируй дословно без необходимости): ${guide.directAnswer}`,
+    decisionLines ? `Проверенные ветки по состоянию и материалу:\n${decisionLines}` : "",
     `Поверхность: ${surfaceLabel}${solution.material ? `, базовый материал: ${solution.material}` : ""} (сложность по базе: ${severityLabel})`,
     context?.material ? `Уточнённый материал пользователя: ${context.material}` : "",
     timingLabel ? `Состояние загрязнения у пользователя: ${timingLabel}` : "",
@@ -644,256 +658,6 @@ export function buildGroundedPrompt(
   ]
     .filter(Boolean)
     .join("\n");
-}
-
-/**
- * Системный промпт для открытого режима ИИ-технолога ChistoLab:
- * когда запрос пользователя выходит за рамки готовых карточек базы
- * (например, «как помыть натяжной потолок», «чем оттереть суперклей со стола», «как отмыть утюг»),
- * модель генерирует полноценный технологический протокол по строгим химическим законам безопасности.
- */
-export const OPEN_EXPERT_SYSTEM_PROMPT = [
-  "Ты — главный технолог по клинингу и химчистке платформы ChistoLab (chistolab.pro).",
-  "Пользователь задал вопрос по чистке/уборке, для которого в статической базе ещё нет готовой карточки.",
-  "Предложи предварительный ответ в формате JSON. Достоверность и применимость к материалу не проверены; прямо скажи об этом и предложи проверить инструкцию производителя или обратиться к специалисту.",
-  "ЖЕЛЕЗНЫЕ ЗАКОНЫ ХИМИЧЕСКОЙ БЕЗОПАСНОСТИ CHISTOLAB (нарушать запрещено):",
-  "1. Кислоты (pH < 6, уксус, лимонная/соляная кислота) СТРОГО ЗАПРЕЩЕНЫ на мраморе, травертине, известняке, эмали ванн, акриле, алюминии, хромированной эконом-фурнитуре и чёрной матовой сантехнике (PVD).",
-  "2. Щелочи (pH > 9.5, каустик, антижиры, сода с трением) СТРОГО ЗАПРЕЩЕНЫ на алюминии, шерсти, шёлке, вискозе, коже, нубуке, ламинате, паркете и каталитической эмали духовок.",
-  "3. Горячая вода (> 40°C), пар и фен СТРОГО ЗАПРЕЩЕНЫ на белковых пятнах (кровь, яйцо, молоко) и запахах мочи — белок сворачивается и закрепляется навсегда.",
-  "4. Ацетон, растворитель 646 и бензин СТРОГО ЗАПРЕЩЕНЫ на ПВХ-пластике, лакированном дереве, синтетических тканях, флоке, акриле и натяжных потолках.",
-  "5. На любом деликатном покрытии обязателен предварительный тест на скрытом участке.",
-  "Если вопрос НЕ имеет никакого отношения к уборке, чистке, пятнам, запахам или уходу за домом/вещами — верни JSON: {\"isCleaningTopic\": false}.",
-  "Для любого вопроса по чистке/уборке верни ТОЛЬКО валидный JSON без markdown-обёрток со следующей структурой:",
-  "{",
-  '  "isCleaningTopic": true,',
-  '  "title": "Краткое и точное название задачи",',
-  '  "surface": "upholstery" | "mattress" | "carpet" | "floor" | "window" | "kitchen" | "bathroom" | "wall" | "other",',
-  '  "material": "уточнённый материал поверхности",',
-  '  "problemType": "stain" | "odor" | "scale" | "postrenovation" | "general",',
-  '  "relatedCategory": "apartments" | "offices" | "upholstery" | "windows" | "post-renovation" | "deep-cleaning",',
-  '  "recommendation": "diy" | "caution" | "pro",',
-  '  "badge": "Короткий статус вердикта (например: Можно справиться дома · Пошаговый протокол)",',
-  '  "summary": "Пояснение вердикта в 1–2 предложениях",',
-  '  "text": "Предварительный ответ в 2–3 абзацах: ограничения, первое действие и необходимость проверить инструкцию производителя; не обещай безопасность по pH",',
-  '  "steps": [',
-  '    { "order": 1, "instruction": "Чёткое действие шага 1", "tip": "Профессиональный нюанс технолога" },',
-  '    { "order": 2, "instruction": "Чёткое действие шага 2", "tip": "Профессиональный нюанс технолога" },',
-  '    { "order": 3, "instruction": "Чёткое действие шага 3" }',
-  "  ],",
-  '  "warnings": ["Строгий запрет 1 с объяснением последствия для материала", "Строгий запрет 2"],',
-  '  "whenToCallPro": "В каком случае домашняя чистка опасна и нужен профессионал со спецтехникой"',
-  "}",
-].join("\n");
-
-const VALID_SURFACES = new Set<SolutionSurface>([
-  "upholstery", "mattress", "carpet", "floor", "window", "facade", "kitchen", "bathroom", "wall", "other",
-]);
-const VALID_PROBLEM_TYPES = new Set<SolutionProblemType>([
-  "stain", "odor", "scale", "postrenovation", "general",
-]);
-const VALID_CATEGORIES = new Set<CategoryId>([
-  "apartments", "offices", "upholstery", "windows", "post-renovation", "deep-cleaning",
-]);
-
-/** Минимальные маркеры клининговой темы — страховка от ложного isCleaningTopic:false. */
-const CLEANING_TOPIC_HINT_RE =
-  /чист|мыт|мойк|пятн|загрязн|оттер|отмы|вывест|вывод|налет|налёт|запах|кле|жир|пыль|уборк|развод|копоть|нагар|плесен|грибок|ржавчин|след|воня/i;
-
-interface OpenExpertJson {
-  isCleaningTopic?: boolean;
-  title?: string;
-  surface?: string;
-  material?: string;
-  problemType?: string;
-  relatedCategory?: string;
-  recommendation?: "diy" | "caution" | "pro";
-  badge?: string;
-  summary?: string;
-  text?: string;
-  steps?: Array<{ order?: number; instruction?: string; tip?: string }>;
-  warnings?: string[];
-  whenToCallPro?: string;
-  diyCostNote?: string;
-  proTimeNote?: string;
-}
-
-/**
- * Генерирует индивидуальный технологический протокол через Cloudflare LLM для любого
- * вопроса по чистке, которого ещё нет в статической базе, с соблюдением законов pH.
- */
-export async function generateOpenExpertAnswer(
-  ai: Ai,
-  query: string,
-  context: AssistantContext | undefined,
-  pool: Solution[]
-): Promise<AssistantAnswer | null> {
-  const contextLines = [
-    context?.material ? `Уточнённый материал пользователя: ${context.material}` : "",
-    context?.timing === "fresh"
-      ? "Состояние: свежее загрязнение"
-      : context?.timing === "dried"
-        ? "Состояние: уже высохло / застарелое"
-        : context?.timing === "washed"
-          ? "Состояние: уже пытались замывать мылом или бытовой химией"
-          : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  const userPrompt = contextLines ? `${contextLines}\n\nВОПРОС: ${query}` : `ВОПРОС: ${query}`;
-
-  const raw = await runChatCompletionWithFallback(
-    ai,
-    [
-      { role: "system", content: OPEN_EXPERT_SYSTEM_PROMPT },
-      { role: "user", content: userPrompt },
-    ],
-    1400,
-    0.2
-  );
-
-  if (!raw) return null;
-
-  try {
-    // Пробуем извлечь JSON-объект из ответа модели
-    const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      try {
-        const parsed = JSON.parse(jsonMatch[0]) as OpenExpertJson;
-        // Вопрос явно про чистку, но модель ошибочно вернула isCleaningTopic:false —
-        // не выбрасываем ответ, а собираем протокол из остальных полей.
-        if (parsed.isCleaningTopic === false && !CLEANING_TOPIC_HINT_RE.test(query)) {
-          return null;
-        }
-        const surface: SolutionSurface = VALID_SURFACES.has(parsed.surface as SolutionSurface)
-          ? (parsed.surface as SolutionSurface)
-          : "other";
-        const problemType: SolutionProblemType = VALID_PROBLEM_TYPES.has(
-          parsed.problemType as SolutionProblemType
-        )
-          ? (parsed.problemType as SolutionProblemType)
-          : "general";
-        const relatedCategory: CategoryId = VALID_CATEGORIES.has(parsed.relatedCategory as CategoryId)
-          ? (parsed.relatedCategory as CategoryId)
-          : "apartments";
-
-        const steps: DiyStep[] = (parsed.steps ?? [])
-          .filter((s) => Boolean(s.instruction?.trim()))
-          .map((s, idx) => ({
-            order: s.order ?? idx + 1,
-            instruction: s.instruction!.trim(),
-            tip: s.tip?.trim() || undefined,
-          }));
-
-        const warnings = [
-          "Ответ сгенерирован ИИ и не проверен специалистом. Проверьте инструкцию производителя и при сомнениях обратитесь к мастеру.",
-          ...(parsed.warnings ?? []).map((w) => w.trim()).filter(Boolean),
-        ];
-        const recommendation = parsed.recommendation === "pro" ? "pro" : "caution";
-
-        const closestAlternatives: AssistantAlternative[] = pool
-          .filter((s) => s.surface === surface || s.relatedCategory === relatedCategory)
-          .slice(0, 3)
-          .map((s) => ({
-            id: s.id,
-            slug: s.slug,
-            title: s.title,
-            surface: s.surface,
-            problemType: s.problemType,
-          }));
-
-        return {
-          mode: "answer",
-          text:
-            parsed.text?.trim() ||
-            `Предварительный ответ ИИ по запросу «${query}» не проверен специалистом.`,
-          verdict: {
-            recommendation,
-            badge: "Предварительный ответ ИИ",
-            summary: "Ответ не проверен специалистом. Уточните материал и проверьте инструкцию производителя.",
-          },
-          firstAid: steps[0]?.instruction,
-          solution: {
-            id: "custom-ai-protocol",
-            slug: "custom-ai-protocol",
-            title: parsed.title?.trim() || `Разбор задачи: ${query}`,
-            surface,
-            material: parsed.material?.trim() || context?.material,
-            problemType,
-            severity: context?.timing === "washed" ? "extreme" : context?.timing === "dried" ? "set" : "fresh",
-            relatedCategory,
-            whenToCallPro:
-              parsed.whenToCallPro?.trim() ||
-              "Если после первой бережной попытки загрязнение не сходит или покрытие деликатное — остановитесь и вызовите профильного мастера.",
-            isCustom: true,
-          },
-          steps,
-          products: [],
-          warnings,
-          alternatives: closestAlternatives,
-          materialOptions: getMaterialOptions(surface),
-          followUpQuestions: [
-            `Какие ограничения у средства для задачи «${parsed.title?.trim() || query}»?`,
-            "Что делать, если пятно или налёт уже застарелые?",
-            "Как не оставить разводов и ореола после высыхания?",
-          ],
-          confidence: 0,
-        };
-      } catch {
-        // Модель ответила прозой без JSON — ниже отдадим текстовую консультацию
-      }
-    }
-  } catch (err) {
-    console.error("[assistant:open_expert_error]", err);
-  }
-
-  // Фолбэк: модель вернула содержательный текст без JSON —
-  // текстовая консультация технолога лучше тупикового «нет протокола».
-  const prose = raw.replace(/```(?:json)?/gi, "").trim();
-  const looksLikeJsonFragment = prose.startsWith("{") || prose.startsWith("[");
-  if (!looksLikeJsonFragment && prose.length >= 80) {
-    const closestAlternatives: AssistantAlternative[] = pool.slice(0, 3).map((s) => ({
-      id: s.id,
-      slug: s.slug,
-      title: s.title,
-      surface: s.surface,
-      problemType: s.problemType,
-    }));
-    return {
-      mode: "answer",
-      text: prose.slice(0, 3000),
-      verdict: {
-        recommendation: "caution",
-        badge: "Предварительный ответ ИИ",
-        summary: "Ответ не проверен специалистом. Уточните материал и проверьте инструкцию производителя.",
-      },
-      solution: {
-        id: "custom-ai-protocol",
-        slug: "custom-ai-protocol",
-        title: `Разбор задачи: ${query}`,
-        surface: "other",
-        material: context?.material,
-        problemType: "general",
-        severity: context?.timing === "washed" ? "extreme" : "fresh",
-        relatedCategory: "apartments",
-        whenToCallPro:
-          "Если загрязнение не сходит после первой бережной попытки или покрытие деликатное — остановитесь и вызовите профильного мастера.",
-        isCustom: true,
-      },
-      steps: [],
-      products: [],
-      warnings: ["Ответ сгенерирован ИИ и не проверен специалистом. Проверьте инструкцию производителя и при сомнениях обратитесь к мастеру."],
-      alternatives: closestAlternatives,
-      materialOptions: getMaterialOptions("other"),
-      followUpQuestions: [
-        "Какие ограничения у средств для деликатного покрытия?",
-        "Что делать, если загрязнение уже застарелое?",
-        "В каком случае лучше вызвать профессионала?",
-      ],
-      confidence: 0,
-    };
-  }
-  return null;
 }
 
 function formatEstimateSummaryForPrompt(
@@ -941,15 +705,9 @@ export async function consult(params: {
   const primary = ordered[0];
 
   if (!primary) {
-    // Если точного протокола в базе нет, но подключён Cloudflare Workers AI —
-    // генерируем полноценный индивидуальный протокол по законам химической безопасности ChistoLab!
-    if (env?.AI && query.length >= 3) {
-      const openAnswer = await generateOpenExpertAnswer(env.AI, query, effectiveContext, pool);
-      if (openAnswer) {
-        return openAnswer;
-      }
-    }
-
+    // Вне проверенной базы рецепты не генерируем: LLM-классификатор выше уже попробовал
+    // сопоставить формулировку с существующим протоколом. Непроверенная химическая инструкция
+    // опаснее честного пробела, который попадает в «Радар спроса» для редакционного покрытия.
     const fallbackAlternatives: AssistantAlternative[] = pool
       .slice(0, 4)
       .map((s) => ({

@@ -19,7 +19,7 @@ import {
   seedSolutionProducts,
   seedSolutions,
 } from "@/db/seed-data";
-import { getSolutionDefaultSources, SOLUTION_REVIEWER, SOLUTION_SEED_DATE } from "@/lib/solutions/editorial";
+import { getSolutionDefaultSources, SOLUTION_REVIEWER, solutionSeedDateModified, solutionSeedDatePublished } from "@/lib/solutions/editorial";
 
 // --- Маппинг seed-data в типы UI ---
 
@@ -37,6 +37,7 @@ function seedCompanyToCompany(seed: (typeof seedCompanies)[number]): Company {
     baseRating: seed.rating?.rating ?? 0,
     reviewCount: seed.rating?.reviewCount ?? 0,
     ratingSource: seed.ratingSource,
+    ratingSourceUrl: seed.rating?.sourceUrl,
     priceFrom: seed.priceFrom,
     priceUnit: seed.priceUnit,
     coverImage: seed.coverImage,
@@ -113,8 +114,8 @@ function seedSolutionToSolution(seed: (typeof seedSolutions)[number]): Solution 
     recommendedProducts: products,
     reviewedBy: seed.reviewedBy ?? SOLUTION_REVIEWER,
     sources: seed.sources?.length ? seed.sources : getSolutionDefaultSources(seed),
-    datePublished: SOLUTION_SEED_DATE,
-    dateModified: SOLUTION_SEED_DATE,
+    datePublished: solutionSeedDatePublished(seed.slug),
+    dateModified: solutionSeedDateModified(seed.slug),
   };
 }
 

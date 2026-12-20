@@ -52,8 +52,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description,
     alternates: cityAlternates(city, category, { includeCitySlugs: indexableSlugs }),
-    ...pageSocialMeta(`/${city}/${category}`, title, description),
-    robots: indexable ? undefined : { index: false, follow: true },
+    ...pageSocialMeta(`/${city}/${category}`, title, description, "website", { includeFallbackImage: false }),
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
@@ -131,7 +131,7 @@ export default async function CategoryCityPage({ params }: { params: Promise<Par
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Главная", item: absoluteUrl("/") },
           { "@type": "ListItem", position: 2, name: "Рейтинг компаний", item: absoluteUrl("/rating") },
-          { "@type": "ListItem", position: 3, name: city.nameIn, item: absoluteUrl(`/${city.slug}`) },
+          { "@type": "ListItem", position: 3, name: city.name, item: absoluteUrl(`/${city.slug}`) },
           { "@type": "ListItem", position: 4, name: `${category.name} в ${city.nameIn}`, item: url },
         ],
       },
@@ -156,12 +156,12 @@ export default async function CategoryCityPage({ params }: { params: Promise<Par
         />
 
         <section className="bg-fresh relative overflow-hidden border-b border-border">
-          <div className="container relative py-12 sm:py-16">
+          <div className="container relative py-9 sm:py-16">
             <Breadcrumbs
               items={[
                 { label: "Главная", href: "/" },
                 { label: "Рейтинг компаний", href: "/rating" },
-                { label: city.nameIn, href: `/${city.slug}` },
+                { label: city.name, href: `/${city.slug}` },
                 { label: `${category.name} · ${city.name}` },
               ]}
             />
@@ -190,7 +190,7 @@ export default async function CategoryCityPage({ params }: { params: Promise<Par
           </div>
         </section>
 
-        <section className="container py-10 sm:py-14">
+        <section className="container py-6 sm:py-14">
           {categoryAd && <AdCreative ad={categoryAd} className="mb-6" />}
 
           {/* Спонсорская полка — первой строкой над органикой (как в ProPanel решений),

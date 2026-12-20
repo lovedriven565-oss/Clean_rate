@@ -8,9 +8,9 @@ import { getAllSolutions } from "@/lib/db/queries";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 import { serializeJsonLd } from "@/lib/solutions/structured-data";
 
-const title = "Решения задач чистоты: пятна, запахи, налёт, после ремонта";
+const title = "Решения задач чистоты: пятна, запахи и налёт";
 const description =
-  "База решений «Два пути»: пошаговый протокол, чтобы справиться самому, и честная смета с компаниями вашего города, если нужен мастер. Пятна на диване и матрасе, налёт, жир, последствия ремонта.";
+  "Пошаговые протоколы чистоты: что сделать самому в первые минуты, чего избегать и когда вызвать мастера. Пятна, запахи, налёт, жир и последствия ремонта.";
 
 export const metadata: Metadata = {
   title,
@@ -47,7 +47,7 @@ export default async function SolutionsPage() {
       <main id="content" className="flex-1">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
         <section className="bg-fresh relative overflow-hidden border-b border-border">
-          <div className="container relative py-12 sm:py-16">
+          <div className="container relative py-9 sm:py-16">
 
             <nav aria-label="Хлебные крошки" className="text-xs text-muted-foreground">
               <ol className="flex items-center gap-2">
@@ -78,7 +78,7 @@ export default async function SolutionsPage() {
           </div>
         </section>
 
-        <section className="container py-10 sm:py-14">
+        <section className="container py-6 sm:py-14">
           <SolutionsExplorer solutions={solutions} />
         </section>
 

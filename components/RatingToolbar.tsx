@@ -145,7 +145,7 @@ export function RatingToolbar({
     <button
       onClick={() => onVerifiedChange(!verifiedOnly)}
       className={cn(
-        "inline-flex min-h-9 items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+        "inline-flex min-h-11 sm:min-h-9 items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
         verifiedOnly
           ? "border-foreground bg-foreground text-background"
           : "border-border bg-card text-muted-foreground hover:text-foreground"
@@ -159,7 +159,7 @@ export function RatingToolbar({
   const resetControl = hasActiveFilters && (
     <button
       onClick={onReset}
-      className="inline-flex min-h-9 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+      className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
     >
       <X className="h-3.5 w-3.5" />
       Сбросить
@@ -226,7 +226,7 @@ export function RatingToolbar({
           <button
             onClick={() => onCategoryChange("all")}
             className={cn(
-              "min-h-9 shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+              "min-h-11 sm:min-h-9 shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
               activeCategory === "all"
                 ? "border-foreground bg-foreground text-background"
                 : "border-border bg-card text-muted-foreground hover:text-foreground"
@@ -241,7 +241,7 @@ export function RatingToolbar({
                 key={category.id}
                 onClick={() => onCategoryChange(category.id)}
                 className={cn(
-                  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+                  "inline-flex min-h-11 sm:min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
                   activeCategory === category.id
                     ? "border-foreground bg-foreground text-background"
                     : "border-border bg-card text-muted-foreground hover:text-foreground"

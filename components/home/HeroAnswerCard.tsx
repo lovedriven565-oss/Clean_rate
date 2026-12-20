@@ -13,8 +13,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import { HeroAnswerClose, HeroAnswerSkeleton, useHeroAssistant, type HeroAskContext } from "@/components/home/HeroAssistant";
+import { UsefulnessFeedback } from "@/components/feedback/UsefulnessFeedback";
 import { buildAssistantHref, type AssistantTiming } from "@/lib/assistant/engine";
 import { trackEvent } from "@/lib/analytics";
+import { pluralize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const TIMING_CHIPS: { value: AssistantTiming; label: string }[] = [
@@ -23,16 +25,16 @@ const TIMING_CHIPS: { value: AssistantTiming; label: string }[] = [
   { value: "washed", label: "Замывали" },
 ];
 
-const MAX_STEPS = 3;
+const MAX_STEPS = 2;
 const MAX_MATERIALS = 4;
 const MAX_FOLLOW_UPS = 3;
 
 function trackCta(destination: string) {
   trackEvent({
     entityType: "page",
-    entityId: "home.hero_assistant",
-    eventType: "share",
-    metadata: { placement: "home.assistant", destination },
+    entityId: "/",
+    eventType: "cta",
+    metadata: { placement: "home.assistant", ctaType: destination },
   });
 }
 
@@ -47,9 +49,10 @@ export default function HeroAnswerCard() {
   if (!answer) return null;
 
   const { verdict, solution, steps, warnings, materialOptions, followUpQuestions } = answer;
-  const isCustom = Boolean(solution?.isCustom);
+  const visibleSteps = answer.firstAid ? steps.filter((step) => step.instruction !== answer.firstAid) : steps;
   const fullHref = buildAssistantHref(query, context.timing, { material: context.material });
-  const protocolHref = solution && !isCustom ? `/solutions/${solution.slug}` : "/solutions";
+  const hasProtocolPage = Boolean(solution && !solution.isGuide);
+  const protocolHref = hasProtocolPage ? `/solutions/${solution!.slug}` : "/solutions";
 
   function askWith(patch: HeroAskContext) {
     const next: HeroAskContext = { ...context, ...patch };
@@ -68,14 +71,16 @@ export default function HeroAnswerCard() {
   }
 
   return (
-    <div className="glass flex max-h-full flex-col overflow-hidden rounded-panel">
+    <div className="glass flex flex-col overflow-hidden rounded-panel">
       <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-3 sm:px-5">
         <div className="min-w-0">
           <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-teal">
             <Sparkles className="h-3.5 w-3.5" aria-hidden />
-            ИИ-технолог · ответ по протоколам
+            <span className="sm:hidden">ИИ-технолог</span>
+            <span className="hidden sm:inline">ИИ-технолог · ответ по протоколам</span>
           </p>
           <p className="mt-1 truncate text-sm font-semibold text-foreground">«{query}»</p>
+          <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">Предварительный разбор — проверьте средство на скрытом участке.</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {loading && <Loader2 className="h-4 w-4 animate-spin text-teal" aria-label="Обновляю ответ" />}
@@ -120,7 +125,42 @@ export default function HeroAnswerCard() {
             {solution.title}
           </p>
         )}
-        <p className="whitespace-pre-line text-sm leading-6 text-foreground">{answer.text}</p>
+
+        {answer.firstAid && (
+          <div className="rounded-control border border-lime/40 bg-lime/12 p-3">
+            <p className="font-data text-[11px] font-bold uppercase tracking-[0.14em] text-ink/70">
+              Сделайте сейчас
+            </p>
+            <p className="mt-1.5 text-[13px] font-semibold leading-5 text-foreground sm:text-sm sm:leading-6">{answer.firstAid}</p>
+          </div>
+        )}
+
+        {/* Два пути */}
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            href={protocolHref}
+            onClick={() => trackCta("protocol")}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control bg-lime px-1.5 text-[12px] whitespace-nowrap font-semibold text-ink transition-transform hover:-translate-y-0.5 active:scale-[0.98] sm:gap-2 sm:px-4 sm:text-sm"
+          >
+            <Check className="hidden h-4 w-4 sm:inline" aria-hidden />
+            {hasProtocolPage ? "Сделать самому" : "Все протоколы"}
+          </Link>
+          <Link
+            href="/rating"
+            onClick={() => trackCta("rating")}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-border bg-card px-1.5 text-[12px] whitespace-nowrap font-semibold text-foreground transition-colors hover:border-ink/40 sm:gap-2 sm:px-4 sm:text-sm"
+          >
+            <Flame className="hidden h-4 w-4 sm:inline" aria-hidden />
+            Вызвать мастера
+          </Link>
+        </div>
+
+        <UsefulnessFeedback
+          entityId="/"
+          placement="home.assistant"
+          solutionId={solution?.slug}
+          title="Ответ был полезен?"
+        />
 
         {/* Запреты — до инструкций */}
         {warnings.length > 0 && (
@@ -141,12 +181,12 @@ export default function HeroAnswerCard() {
         )}
 
         {/* Первые шаги протокола */}
-        {steps.length > 0 && (
+        {visibleSteps.length > 0 && (
           <ol className="space-y-2">
-            {steps.slice(0, MAX_STEPS).map((step, index) => (
+            {visibleSteps.slice(0, MAX_STEPS).map((step, index) => (
               <li key={step.order} className="flex gap-2.5 text-sm leading-6 text-foreground">
                 <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-teal/35 bg-teal/10 font-data text-xs font-bold text-teal">
-                  {index + 1}
+                  {step.order}
                 </span>
                 <span className="min-w-0">
                   {step.instruction}
@@ -160,11 +200,20 @@ export default function HeroAnswerCard() {
             ))}
           </ol>
         )}
-        {steps.length > MAX_STEPS && (
+        {visibleSteps.length > MAX_STEPS && (
           <p className="text-xs text-muted-foreground">
-            Всего {steps.length} шага — полный чек-лист на странице протокола.
+            Всего {pluralize(visibleSteps.length, ["шаг", "шага", "шагов"])} — полный чек-лист на странице протокола.
           </p>
         )}
+
+        <details className="rounded-control border border-border/70 bg-muted/25 p-3.5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground [&::-webkit-details-marker]:hidden">
+            Почему так
+            <span className="normal-case tracking-normal text-teal">Развернуть разбор</span>
+          </summary>
+          <p className="mt-2 whitespace-pre-line text-sm leading-6 text-foreground/90">{answer.text}</p>
+        </details>
+
 
         {/* Уточнение состояния пятна и материала — перезапрашивает ответ */}
         <div className="space-y-2 border-t border-border/70 pt-3">
@@ -181,7 +230,7 @@ export default function HeroAnswerCard() {
                   onClick={() => toggleTiming(chip.value)}
                   aria-pressed={active}
                   className={cn(
-                    "h-7 rounded-full border px-2.5 text-xs font-medium transition-colors",
+                    "min-h-11 rounded-full border px-3 py-2 text-xs font-medium transition-colors sm:min-h-8 sm:px-2.5 sm:py-0",
                     active
                       ? "border-teal bg-teal text-teal-foreground"
                       : "border-border bg-card/70 text-muted-foreground hover:border-teal/40 hover:text-foreground"
@@ -204,7 +253,7 @@ export default function HeroAnswerCard() {
                     onClick={() => toggleMaterial(mat)}
                     aria-pressed={active}
                     className={cn(
-                      "h-7 rounded-full border px-2.5 text-xs font-medium transition-colors",
+                      "min-h-11 rounded-full border px-3 py-2 text-xs font-medium transition-colors sm:min-h-8 sm:px-2.5 sm:py-0",
                       active
                         ? "border-teal bg-teal text-teal-foreground"
                         : "border-border bg-card/70 text-muted-foreground hover:border-teal/40 hover:text-foreground"
@@ -216,26 +265,6 @@ export default function HeroAnswerCard() {
               })}
             </div>
           )}
-        </div>
-
-        {/* Два пути */}
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Link
-            href={protocolHref}
-            onClick={() => trackCta("protocol")}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-lime px-4 text-sm font-semibold text-ink transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
-          >
-            <Check className="h-4 w-4" aria-hidden />
-            {isCustom ? "Все протоколы" : "Сделать самому"}
-          </Link>
-          <Link
-            href="/rating"
-            onClick={() => trackCta("rating")}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-ink/40"
-          >
-            <Flame className="h-4 w-4" aria-hidden />
-            Вызвать мастера
-          </Link>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">

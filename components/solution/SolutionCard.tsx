@@ -28,6 +28,9 @@ export function SolutionCard({ solution, className }: { solution: Solution; clas
           className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/35 via-transparent to-transparent" />
+        <span className="absolute bottom-2 left-2 rounded-full bg-ink/65 px-2 py-1 font-data text-[9px] font-bold uppercase tracking-[0.12em] text-white/92 backdrop-blur-sm">
+          Иллюстрация
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">

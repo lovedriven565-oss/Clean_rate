@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getAllCompanies } from "@/lib/db/queries";
 import { landingStaticParams, pickLandingCompanies, resolveLandingParams } from "@/lib/landing";
 import { OG_CONTENT_TYPE, OG_SIZE, renderOgCard } from "@/lib/og/template";
@@ -16,9 +17,7 @@ export function generateStaticParams() {
 export default async function Image({ params }: { params: Promise<{ city: string; category: string }> }) {
   const { city, category } = await params;
   const resolved = resolveLandingParams(city, category);
-  if (!resolved) {
-    return renderOgCard({ title: "Клининговые услуги" });
-  }
+  if (!resolved) notFound();
   const companies = await getAllCompanies();
   const { organic, sponsors } = pickLandingCompanies(companies, resolved.city.name, resolved.category.id, {
     countryCode: resolved.market.countryCode,

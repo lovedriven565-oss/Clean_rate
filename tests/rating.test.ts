@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { getFallbackCompanies } from "../lib/db/fallback.js";
+import { mapCompanyRow, type CompanyRow } from "../lib/db/mappers.js";
 import {
   calculateOrganicScore,
   calculateRelevanceScore,
@@ -35,6 +36,47 @@ describe("organic rating", () => {
     const organic = calculateRelevanceScore({ ...ratedCompany, promoted: false });
     const promoted = calculateRelevanceScore({ ...ratedCompany, promoted: true });
     assert.equal(promoted, organic);
+  });
+
+  it("keeps a public source URL for every seed company with a published external rating", () => {
+    const externallyRated = companies.filter(hasPublishedRating);
+    assert.ok(externallyRated.length > 0, "expected externally rated seed companies");
+    for (const company of externallyRated) {
+      assert.ok(company.ratingSourceUrl?.startsWith("https://"), `${company.slug}: missing public rating source URL`);
+    }
+  });
+
+
+  it("uses a deterministic yandex-first primary source when several external ratings exist", () => {
+    const row: CompanyRow = {
+      id: "company-test",
+      slug: "company-test",
+      name: "Тест",
+      legal_name: null,
+      city: "Минск",
+      address: null,
+      description: "Описание",
+      website_url: null,
+      phone: null,
+      email: null,
+      telegram_url: null,
+      price_from: null,
+      price_unit: null,
+      experience_years: null,
+      cover_image: null,
+      tags: null,
+      guarantees: null,
+      verified: 0,
+      promoted: 0,
+    };
+    const company = mapCompanyRow(row, [], [
+      { source: "google", source_url: "https://google.example/profile", rating: 4.1, review_count: 900 },
+      { source: "yandex", source_url: "https://yandex.example/profile", rating: 4.7, review_count: 20 },
+    ], []);
+    assert.equal(company.ratingSource, "yandex");
+    assert.equal(company.baseRating, 4.7);
+    assert.equal(company.reviewCount, 20);
+    assert.equal(company.ratingSourceUrl, "https://yandex.example/profile");
   });
 
   it("keeps the published score within the documented range", () => {

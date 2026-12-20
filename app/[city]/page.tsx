@@ -76,15 +76,15 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const indexableCities = getIndexableCities(companies);
   const indexable = indexableCities.some((c) => c.city === city);
   const title = `Клининговые компании в ${resolved.city.nameIn}: рейтинг, цены и услуги`;
-  const description = `Рейтинг клининговых компаний в ${resolved.city.nameIn}: уборка квартир, офисов, химчистка мебели, мытьё окон и клининг после ремонта. Цены, контакты и открытая методология ${SITE_NAME}.`;
+  const description = `Рейтинг клининговых компаний в ${resolved.city.nameIn}: уборка квартир и офисов, химчистка мебели, мытьё окон и уборка после ремонта. Цены, контакты и методика ${SITE_NAME}.`;
   return {
     title,
     description,
     alternates: cityAlternates(city, undefined, {
       includeCitySlugs: new Set(indexableCities.map((c) => c.city)),
     }),
-    ...pageSocialMeta(`/${city}`, title, description),
-    robots: indexable ? undefined : { index: false, follow: true },
+    ...pageSocialMeta(`/${city}`, title, description, "website", { includeFallbackImage: false }),
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
@@ -151,7 +151,7 @@ export default async function CityHubPage({ params }: { params: Promise<Params> 
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Главная", item: absoluteUrl("/") },
           { "@type": "ListItem", position: 2, name: "Рейтинг компаний", item: absoluteUrl("/rating") },
-          { "@type": "ListItem", position: 3, name: cityInfo.nameIn, item: url },
+          { "@type": "ListItem", position: 3, name: cityInfo.name, item: url },
         ],
       },
       {
@@ -175,12 +175,12 @@ export default async function CityHubPage({ params }: { params: Promise<Params> 
         />
 
         <section className="bg-fresh relative overflow-hidden border-b border-border">
-          <div className="container relative py-12 sm:py-16">
+          <div className="container relative py-9 sm:py-16">
             <Breadcrumbs
               items={[
                 { label: "Главная", href: "/" },
                 { label: "Рейтинг компаний", href: "/rating" },
-                { label: cityInfo.nameIn },
+                { label: cityInfo.name },
               ]}
             />
             <h1 className="mt-6 max-w-3xl font-display text-4xl font-bold leading-[1.05] tracking-[-0.04em] text-foreground sm:text-5xl">
@@ -197,7 +197,7 @@ export default async function CityHubPage({ params }: { params: Promise<Params> 
           </div>
         </section>
 
-        <section className="container py-10 sm:py-14">
+        <section className="container py-6 sm:py-14">
           <div className="mb-8">
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Услуги в городе</span>
             <h2 className="mt-3 font-display text-2xl font-bold tracking-[-0.03em] text-foreground sm:text-3xl">

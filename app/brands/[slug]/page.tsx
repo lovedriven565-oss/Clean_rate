@@ -14,6 +14,7 @@ import { getAllCompanies, getAllSolutions, getBrandSlugs, getBrandsByScore } fro
 import { prosChoiceIds } from "@/lib/brand-score";
 import { seedAffiliateProducts, seedProducts } from "@/db/seed-data";
 import { buildHumanSafetyBadge } from "@/lib/ph";
+import { getMarketByCity } from "@/lib/markets";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title,
     description: brand.description,
     alternates: pageAlternates(`/brands/${brand.slug}`),
-    ...pageSocialMeta(`/brands/${brand.slug}`, title, brand.description),
+    ...pageSocialMeta(`/brands/${brand.slug}`, title, brand.description, "website", { includeFallbackImage: false }),
   };
 }
 
@@ -45,7 +46,9 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
   const [companies, solutions] = await Promise.all([getAllCompanies(), getAllSolutions()]);
   const products = seedAffiliateProducts.filter((p) => p.brandId === brand.id);
   const proProducts = seedProducts.filter((p) => p.brandId === brand.id && p.status === "published");
-  const partnerCompanies = companies.filter((c) => c.equipment?.includes(brand.id));
+  // Закрытые рынки не получают внутреннюю ссылочную массу: профили остаются доступными
+  // по прямой ссылке, но не собирают краул-бюджет до запуска города.
+  const partnerCompanies = companies.filter((c) => c.equipment?.includes(brand.id) && getMarketByCity(c.city).enabled);
   const brandSolutions = solutions.filter((s) => s.recommendedProducts?.some((p) => p.brandId === brand.id));
   const prosChoice = prosChoiceIds(ranked).has(brand.id);
   const { verifiedCompanyCount, recommendedCount, alternativeCount, score } = brand.metrics;

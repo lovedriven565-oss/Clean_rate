@@ -49,10 +49,28 @@ export const AUDIENCE_LABELS: Record<SolutionAudience, string> = {
   both: "Дом и бизнес",
 };
 
+const ACCUSATIVE_PHRASE_REPLACEMENTS: [RegExp, string][] = [
+  [/^чёрная плесень/i, "чёрную плесень"],
+  [/^белая накипь/i, "белую накипь"],
+  [/^красная икра/i, "красную икру"],
+  [/^смола/i, "смолу"],
+  [/^сажа/i, "сажу"],
+  [/^жвачка/i, "жвачку"],
+  [/шариковая ручка/i, "шариковую ручку"],
+];
+
+function accusativeObjectPhrase(text: string): string {
+  return ACCUSATIVE_PHRASE_REPLACEMENTS.reduce(
+    (result, [pattern, replacement]) => result.replace(pattern, replacement),
+    text
+  );
+}
+
 /** Заголовок-запрос «Как убрать …»; для уборки помещений название уже действие, префикс не добавляется. */
 export function howToTitle(solution: Pick<Solution, "title" | "problemType">): string {
   if (solution.problemType === "general") return solution.title;
-  return `Как убрать ${solution.title.charAt(0).toLowerCase()}${solution.title.slice(1)}`;
+  const lowered = `${solution.title.charAt(0).toLowerCase()}${solution.title.slice(1)}`;
+  return `Как убрать ${accusativeObjectPhrase(lowered)}`;
 }
 
 export const PROBLEM_TYPES = Object.keys(PROBLEM_TYPE_LABELS) as SolutionProblemType[];
@@ -70,9 +88,14 @@ export function isSurface(value: string | null | undefined): value is SolutionSu
 export function solutionMetaTitle(solution: Solution): string {
   const topic = solution.searchKeywords[0] ?? solution.title;
   const capitalized = `${topic.charAt(0).toUpperCase()}${topic.slice(1)}`;
-  return capitalized.startsWith("Как ")
-    ? `${capitalized}: самому или с мастером`
-    : `${capitalized}: убрать самому или с мастером`;
+  const fullSuffix = capitalized.startsWith("Как ") ? ": самому или с мастером" : ": убрать самому или с мастером";
+  const compactSuffix = ": дома или мастер";
+  // В title-template добавляется « | ChistoLab». Длинный суффикс не должен вытеснять
+  // сам поисковый запрос: на длинных ключах лучше точная фраза + бренд, чем усечённый запрос.
+  const titleBudget = 60 - " | ChistoLab".length;
+  if (capitalized.length + fullSuffix.length <= titleBudget) return `${capitalized}${fullSuffix}`;
+  if (capitalized.length + compactSuffix.length <= titleBudget) return `${capitalized}${compactSuffix}`;
+  return capitalized;
 }
 
 /** Короткое описание для карточек и meta description — первый шаг протокола без хвоста. */

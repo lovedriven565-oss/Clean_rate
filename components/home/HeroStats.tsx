@@ -2,7 +2,7 @@
 
 import { Building2, FlaskConical, MapPinned, Sparkles } from "lucide-react";
 import { useRegion } from "@/components/providers/RegionProvider";
-import { formatMarketCurrency, pluralize } from "@/lib/format";
+import { formatMarketCurrency, pluralForm } from "@/lib/format";
 import { ENABLED_MARKETS, type CurrencyCode } from "@/lib/markets";
 
 export interface HeroStatsData {
@@ -29,23 +29,23 @@ export function HeroStats({ stats }: { stats: HeroStatsData }) {
     {
       icon: FlaskConical,
       value: String(stats.protocolCount),
-      label: pluralize(stats.protocolCount, ["протокол", "протокола", "протоколов"]),
+      label: pluralForm(stats.protocolCount, ["протокол", "протокола", "протоколов"]),
     },
     {
       icon: Sparkles,
       value: String(stats.productCount),
-      label: pluralize(stats.productCount, ["средство", "средства", "средств"]) + " и техника",
+      label: pluralForm(stats.productCount, ["средство", "средства", "средств"]) + " и техники",
     },
     resolved
       ? {
           icon: Building2,
           value: String(cityCompanies),
-          label: `${pluralize(cityCompanies, ["компания", "компании", "компаний"])} · ${city.name}`,
+          label: `${pluralForm(cityCompanies, ["компания", "компании", "компаний"])} · ${city.name}`,
         }
       : {
           icon: Building2,
           value: String(totalCompanies),
-          label: pluralize(totalCompanies, ["компания", "компании", "компаний"]) + " в каталоге",
+          label: pluralForm(totalCompanies, ["компания", "компании", "компаний"]) + " в каталоге",
         },
     {
       icon: MapPinned,
@@ -61,19 +61,16 @@ export function HeroStats({ stats }: { stats: HeroStatsData }) {
   ];
 
   return (
-    <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+    <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
       {items.map((m) => (
-        <div key={m.label} className="flex items-start gap-3">
+        <li key={m.label} className="flex items-start gap-3">
           <m.icon className="mt-1 size-5 shrink-0 text-teal" aria-hidden />
           <div className="min-w-0">
-            <dt className="sr-only">{m.label}</dt>
-            <dd>
-              <span className="font-data text-2xl font-bold text-foreground">{m.value}</span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">{m.label}</span>
-            </dd>
+            <span className="font-data text-2xl font-bold text-foreground">{m.value}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">{m.label}</span>
           </div>
-        </div>
+        </li>
       ))}
-    </dl>
+    </ul>
   );
 }

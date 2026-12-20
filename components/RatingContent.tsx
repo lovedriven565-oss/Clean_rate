@@ -172,7 +172,7 @@ function RatingView({ companies, categories, categoryAds }: RatingContentProps) 
           count={filtered.length}
         />
 
-        <section className="container py-8 sm:py-12">
+        <section className="container py-5 sm:py-12">
           {categoryAd && <LazyAdCreative key={categoryAd.campaignId} ad={categoryAd} className="mb-6" />}
 
           {filtered.length === 0 ? (

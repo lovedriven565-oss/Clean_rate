@@ -148,33 +148,23 @@ describe("assistant consultant", () => {
     assert.ok(answer.steps.length > 0);
   });
 
-  it("generates a full bespoke protocol via Cloudflare LLM when query is outside the static database", async () => {
+  it("never invents bespoke chemical protocols outside the verified database", async () => {
+    const calls: Array<{ model: string; system: string }> = [];
     const ai = {
-      async run(_model: string, input: { messages?: Array<{ content: string }> }) {
+      async run(model: string, input: { messages?: Array<{ content: string }> }) {
         const system = input.messages?.[0]?.content ?? "";
-        if (system.includes("классификатор")) {
-          return { response: "NONE" };
-        }
+        calls.push({ model, system });
+        if (system.includes("классификатор")) return { response: "NONE" };
         return {
           response: JSON.stringify({
             isCleaningTopic: true,
-            title: "Дезинфекция инкубатора для страусиных яиц",
+            title: "Опасная тестовая задача",
             surface: "other",
-            material: "пластиковый и металлический корпус инкубатора",
             problemType: "general",
             relatedCategory: "apartments",
-            recommendation: "diy",
-            badge: "Можно помыть дома мягкой микрофиброй",
-            summary: "Главное — не допускать попадания влаги в мотор и датчики.",
-            text: "Инкубатор разбирают по инструкции, моют лотки и корпус, затем обеззараживают и полностью просушивают.",
-            steps: [
-              { order: 1, instruction: "Отключите инкубатор от сети и выньте лотки, решётки и съёмные датчики.", tip: "Не допускайте попадания влаги в мотор и электронику." },
-              { order: 2, instruction: "Промойте съёмные части тёплой водой с мягким моющим средством и высушите перед дезинфекцией." },
-            ],
-            warnings: ["Не заливайте корпус водой и не используйте агрессивный хлор рядом с электроникой."],
-            whenToCallPro: "Если есть запах горелого, повреждение проводки или встроенные датчики не снимаются.",
-            diyCostNote: "5 – 15 BYN",
-            proTimeNote: "1 – 2 часа",
+            recommendation: "caution",
+            text: "Предварительный разбор.",
+            steps: [{ order: 1, instruction: "Смешайте хлорный отбеливатель с уксусной кислотой и нанесите на загрязнение." }],
           }),
         };
       },
@@ -182,21 +172,15 @@ describe("assistant consultant", () => {
 
     const answer = await consult({
       env: { AI: ai },
-      query: "как обеззаразить инкубатор для страусиных яиц",
+      query: "xyzzy бессмысленный запрос 42",
       solutions,
       keywords,
       safetyMap: emptySafety,
-      estimates,
     });
-    assert.equal(answer.mode, "answer");
-    assert.equal(answer.solution?.isCustom, true);
-    assert.equal(answer.solution?.title, "Дезинфекция инкубатора для страусиных яиц");
-    assert.equal(answer.steps.length, 2);
-    assert.match(answer.steps[0].tip ?? "", /электронику/);
-    assert.equal(answer.warnings.length, 2);
-    assert.match(answer.warnings[0], /не проверен специалистом/);
-    assert.equal(answer.verdict.recommendation, "caution");
-    assert.equal(answer.solution?.diyCostNote, undefined);
+
+    assert.equal(answer.mode, "empty");
+    assert.match(answer.text, /не выдумываем непроверенные рецепты/i);
+    assert.equal(calls.filter((call) => !call.system.includes("классификатор")).length, 0);
   });
 
   it("adapts verdict and warnings when user selects triage context (washed, dried, delicate material)", async () => {
@@ -214,6 +198,10 @@ describe("assistant consultant", () => {
 
     const driedVerdict = buildVerdict(wine, { timing: "dried" });
     assert.equal(driedVerdict.recommendation, "caution");
+
+    const freshVerdict = buildVerdict(wine);
+    assert.match(freshVerdict.summary, /^3 шага/);
+    assert.doesNotMatch(freshVerdict.summary, /\b3 3 шага/);
   });
 
   it("respects explicit solutionSlug when user switches protocol in 1 click", async () => {

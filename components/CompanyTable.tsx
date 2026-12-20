@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CompanyAvatar } from "@/components/CompanyAvatar";
 import { CompanyContactActions } from "@/components/CompanyContactActions";
-import { calculateOrganicScore, hasPublishedRating, ratingSourceLabel } from "@/lib/rating";
+import { calculateOrganicScore, hasPublishedRating } from "@/lib/rating";
+import { RatingSourceLink } from "@/components/RatingSourceLink";
 import { formatCompanyPriceFrom, formatNumber, formatRating } from "@/lib/format";
 import { getCategoryName } from "@/lib/categories";
 import { cn } from "@/lib/utils";
@@ -85,11 +86,11 @@ function CompanyTableRow({ company, rank, placement }: { company: Company; rank?
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h3 className="font-display text-base font-semibold text-foreground">
+              <p className="font-display text-base font-semibold text-foreground">
                 <Link href={`/companies/${company.slug}`} className="transition-colors hover:text-link">
                   {company.name}
                 </Link>
-              </h3>
+              </p>
               {company.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" aria-label="Проверено" />}
               {company.promoted && <StatusBadge variant="sponsor" />}
             </div>
@@ -123,7 +124,7 @@ function CompanyTableRow({ company, rank, placement }: { company: Company; rank?
                 {formatRating(company.baseRating)}
                 <span className="font-normal text-muted-foreground">({formatNumber(company.reviewCount)})</span>
               </span>
-              <span className="text-[10px] text-muted-foreground lg:block">{ratingSourceLabel(company.ratingSource)}</span>
+              <RatingSourceLink company={company} className="text-[10px] lg:block" />
             </span>
           ) : (
             <span className="text-xs text-muted-foreground">

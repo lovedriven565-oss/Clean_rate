@@ -26,7 +26,7 @@ export function PlatformHero({ stats }: { stats: HeroStatsData }) {
             <span className="text-teal">сами или с мастером</span>
           </h1>
           <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground">
-            Опишите, что и где испачкалось: технолог ответит по проверенным протоколам
+            Опишите, что и где испачкалось: ИИ-технолог ответит по проверенным протоколам
             со средствами или подберёт клинера в вашем городе.
           </p>
         </div>
@@ -38,6 +38,7 @@ export function PlatformHero({ stats }: { stats: HeroStatsData }) {
 
             <div className="mt-7">
               <HeroSearch />
+              <HeroMobileAnswerSlot />
               <p className="mt-2 text-xs leading-5 text-muted-foreground">
                 Примеры: «вино на диване», «соль на ботинках», «белые кроссовки» — ответ появится сразу на этой странице.
               </p>
@@ -47,8 +48,6 @@ export function PlatformHero({ stats }: { stats: HeroStatsData }) {
                 </div>
               )}
             </div>
-
-            <HeroMobileAnswerSlot />
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <a

@@ -2,12 +2,8 @@ import type { Solution } from "@/lib/types";
 
 /**
  * Уникальная обложка на опубликованное решение; новые решения получают фолбэк по поверхности/типу.
- * Фото: Pexels License — kofe-na-tekstile №4097999, krov-na-matrase №9497355,
- * poslestroy-okna-skotch №8811390, zapah-syrosti-posle-potopa №4570108;
- * flomaster-ruchka-na-divane и vosk-zhvachka-na-kovre пока берут обложку по поверхности;
- * новогодние кластеры — editorial illustrations, созданные как предметные обложки без имитации результатов испытаний;
- * остальные — из public/shelves (stains 5659651, odors 13450868, renovation 9908376,
- * kitchen 4850197, bathroom 7587870, office 12526862).
+ * Все опубликованные протоколы имеют предметную editorial illustration: сцену/материал и безопасные
+ * инструменты без текста, логотипов, людей и имитации результатов испытаний.
  */
 const SLUG_COVERS: Record<string, string> = {
   "vino-na-divane": "/covers/vino-na-divane.jpg",
@@ -20,17 +16,36 @@ const SLUG_COVERS: Record<string, string> = {
   "vodny-kamen-dushevaya": "/covers/vodny-kamen-dushevaya.jpg",
   "uborka-ofisa-posle-korporativa": "/covers/uborka-ofisa-posle-korporativa.jpg",
   "zapah-syrosti-posle-potopa": "/covers/zapah-syrosti-posle-potopa.jpg",
-  "zapah-zhivotnyh-kover": "/shelves/odors.jpg",
+  "flomaster-ruchka-na-divane": "/covers/flomaster-ruchka-na-divane.jpg",
+  "vosk-zhvachka-na-kovre": "/covers/vosk-zhvachka-na-kovre.jpg",
+  "zapah-zhivotnyh-kover": "/covers/zapah-zhivotnyh-kover.jpg",
   "chernaya-plesen-shvy-vannaya": "/covers/chernaya-plesen-shvy-vannaya.jpg",
   "nalet-chernaya-santehnika": "/covers/nalet-chernaya-santehnika.jpg",
+  "sledy-reziny-kleya-laminat": "/covers/sledy-reziny-kleya-laminat.jpg",
+  "zheltyy-nalet-unitaz": "/covers/zheltyy-nalet-unitaz.jpg",
+  "chay-na-obivke": "/covers/chay-na-obivke.jpg",
+  "sok-na-kovre": "/covers/sok-na-kovre.jpg",
+  "shokolad-na-kovre": "/covers/shokolad-na-kovre.jpg",
+  "krov-na-kovre": "/covers/krov-na-kovre.jpg",
+  "plesen-na-stenah": "/covers/plesen-na-stenah.jpg",
   "zhir-na-kuhonnyh-fasadah": "/covers/zhir-na-kuhonnyh-fasadah.jpg",
+  "pota-na-obivke": "/covers/pota-na-obivke.jpg",
+  "mel-flomaster-na-oboyah": "/covers/mel-flomaster-na-oboyah.jpg",
   "gryaz-na-belyh-krossovkah": "/covers/gryaz-na-belyh-krossovkah.jpg",
-  "sledy-reziny-kleya-laminat": "/shelves/renovation.jpg",
-  "zapah-v-stiralnoy-mashine": "/shelves/bathroom.jpg",
-  "zapah-v-holodilnike": "/shelves/kitchen.jpg",
-  "zhir-v-duhovom-shkafu": "/shelves/kitchen.jpg",
-  "zhir-i-zapah-v-mikrovolnovke": "/shelves/kitchen.jpg",
-  "nakip-v-chaynike": "/shelves/kitchen.jpg",
+  "zapah-v-stiralnoy-mashine": "/covers/zapah-v-stiralnoy-mashine.jpg",
+  "zapah-v-holodilnike": "/covers/zapah-v-holodilnike.jpg",
+  "zhir-v-duhovom-shkafu": "/covers/zhir-v-duhovom-shkafu.jpg",
+  "zhir-i-zapah-v-mikrovolnovke": "/covers/zhir-i-zapah-v-mikrovolnovke.jpg",
+  "nakip-v-chaynike": "/covers/nakip-v-chaynike.jpg",
+  "sol-na-kozhanoy-obuvi": "/covers/sol-na-kozhanoy-obuvi.jpg",
+  "sol-na-zamshevoy-obuvi": "/covers/sol-na-zamshevoy-obuvi.jpg",
+  "razvody-na-puhovike-posle-stirki": "/covers/razvody-na-puhovike-posle-stirki.jpg",
+  "nakip-v-uvlazhnitele-vozduha": "/covers/nakip-v-uvlazhnitele-vozduha.jpg",
+  "bely-nalet-ot-uvlazhnitelya-na-mebeli": "/covers/bely-nalet-ot-uvlazhnitelya-na-mebeli.jpg",
+  "kondensat-plesen-na-otkosah-okna": "/covers/kondensat-plesen-na-otkosah-okna.jpg",
+  "zapah-tabaka-v-kvartire": "/covers/zapah-tabaka-v-kvartire.jpg",
+  "vosk-ot-svechi-na-skateri": "/covers/vosk-ot-svechi-na-skateri.jpg",
+  "glintveyn-na-kovre": "/covers/glintveyn-na-kovre.jpg",
   "mandarin-na-kovre": "/covers/mandarin-na-kovre.jpg",
   "krasnaya-ikra-na-kovre": "/covers/krasnaya-ikra-na-kovre.jpg",
   "blestki-na-kovre": "/covers/blestki-na-kovre.jpg",
@@ -72,7 +87,7 @@ export function solutionCover(s: Pick<Solution, "slug" | "problemType" | "surfac
   return SLUG_COVERS[s.slug] ?? SURFACE_COVERS[s.surface] ?? TYPE_COVERS[s.problemType] ?? "/covers/uborka-ofisa-posle-korporativa.jpg";
 }
 
-/** Webp-производная 640px для LCP/превью; исходный jpg остаётся canonical-архивом. */
-export function solutionCoverWebp(s: Pick<Solution, "slug" | "problemType" | "surface">): string {
-  return solutionCover(s).replace(/\.jpg$/, "-640.webp");
+/** Webp-производная для LCP/превью и image SEO; исходный jpg остаётся canonical-архивом. */
+export function solutionCoverWebp(s: Pick<Solution, "slug" | "problemType" | "surface">, width: 640 | 1280 = 640): string {
+  return solutionCover(s).replace(/\.jpg$/, `-${width}.webp`);
 }

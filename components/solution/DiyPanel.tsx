@@ -154,7 +154,12 @@ export function DiyPanel({
                 solution,
                 note: product.note,
               });
-              const label = product.note ?? product.productName ?? seedProduct?.name ?? brand?.name ?? "Средство";
+              const [noteProduct, ...noteRest] = product.note?.split("—") ?? [];
+              const rawCompatibilityNote = noteRest.join("—").trim();
+              const compatibilityNote = rawCompatibilityNote
+                ? rawCompatibilityNote.charAt(0).toUpperCase() + rawCompatibilityNote.slice(1)
+                : "";
+              const label = product.productName ?? noteProduct?.trim() ?? seedProduct?.name ?? brand?.name ?? "Средство";
               const buyUrl = brand && brand.affiliateUrl !== "#" ? brand.affiliateUrl : null;
               const isPrimary = product.role === "recommended";
               const roleLabel = isPrimary ? "Основной состав" : "Альтернатива";
@@ -206,6 +211,10 @@ export function DiyPanel({
                       <div className="mt-2">
                         <span className="block text-sm font-semibold text-foreground">{label}</span>
                       </div>
+                    )}
+
+                    {compatibilityNote && (
+                      <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{compatibilityNote}</p>
                     )}
 
                     {safetyBadge.prohibitedLabels.length > 0 && (

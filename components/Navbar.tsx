@@ -54,9 +54,14 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
   useEffect(() => {
     if (!open) return;
     const { overflow } = document.body.style;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
     document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", closeOnEscape);
     };
   }, [open]);
 
@@ -128,6 +133,7 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
               onClick={() => setOpen((value) => !value)}
               aria-label={open ? "Закрыть меню" : "Открыть меню"}
               aria-expanded={open}
+              aria-controls="mobile-navigation"
               className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-border bg-card text-foreground lg:hidden"
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -175,7 +181,7 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
       </div>
 
       {open && (
-        <nav className="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-border/70 bg-card/95 backdrop-blur-xl lg:hidden">
+        <nav id="mobile-navigation" aria-label="Мобильная навигация" className="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-border/70 bg-card/95 backdrop-blur-xl lg:hidden">
           <div className="container flex flex-col gap-1 py-4">
             <div className="mb-3 flex items-center justify-between gap-3 md:hidden">
               <div className="min-w-0 flex-1">

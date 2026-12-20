@@ -2,7 +2,7 @@ import { getAllCompanies, getAllSolutions } from "@/lib/db/queries";
 import { absoluteUrl, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 import { getIndexableLandings } from "@/lib/landing";
 import { CATEGORIES, getCategorySlug } from "@/lib/categories";
-import { ENABLED_MARKETS, openCities } from "@/lib/markets";
+import { ENABLED_MARKETS, getCityBySlug, openCities } from "@/lib/markets";
 
 export const dynamic = "force-dynamic";
 
@@ -21,15 +21,19 @@ export async function GET() {
     ``,
     `> ${SITE_TAGLINE}. Платформа объединяет пошаговые протоколы очистки`,
     `> поверхностей, открытый рейтинг клининговых компаний и каталог профессиональных`,
-    `> брендов и средств для рынка Беларуси, России и Казахстана.`,
+    `> брендов и средств. Сейчас открыты рынки: Беларусь и Россия.`,
     ``,
     `## Принципы`,
     ``,
     `- Рейтинг компаний считается по открытым источникам отзывов; платные размещения`,
     `  помечены отдельно и не влияют на органическую позицию.`,
-    `- Каждый протокол решения проверен редакцией технологов и содержит ограничения,`,
-    `  шаги DIY и критерий эскалации к профессионалу.`,
+    `- Каждый протокол проверен редакцией по документам производителей и открытым`,
+    `  источникам; содержит ограничения, шаги DIY и критерий эскалации к профессионалу.`,
+    `- Страницы протоколов начинаются с короткого прямого ответа, затем дают ветки`,
+    `  по состоянию/материалу, запреты, чек-лист DIY и смету мастера.`,
     `- Цены — ориентиры из открытых смет и карточек компаний, а не оферта платформы.`,
+    `- ИИ-консультант формулирует ответы только по проверенным протоколам базы;`,
+    `  если точной карты нет, он показывает пробел и не выдумывает непроверенный рецепт.`,
     ``,
     `## Ключевые разделы`,
     ``,
@@ -47,13 +51,14 @@ export async function GET() {
     ``,
     `## Города`,
     ``,
-    ...cityHubs.map((city) => `- [${city.nameIn}](${absoluteUrl(`/${city.slug}`)}): клининговые компании и услуги`),
+    ...cityHubs.map((city) => `- [${city.name}](${absoluteUrl(`/${city.slug}`)}): клининговые компании и услуги`),
     ``,
     `## Услуги по городам (индексируемые посадочные)`,
     ``,
     ...indexableLandings.map(({ city, category }) => {
       const cat = CATEGORIES.find((c) => getCategorySlug(c.id) === category);
-      return `- [${cat?.name ?? category} в ${city}](${absoluteUrl(`/${city}/${category}`)})`;
+      const cityName = getCityBySlug(city)?.city.nameIn ?? city;
+      return `- [${cat?.name ?? category} в ${cityName}](${absoluteUrl(`/${city}/${category}`)})`;
     }),
     ``,
     `## Протоколы решений`,

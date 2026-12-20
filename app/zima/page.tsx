@@ -10,15 +10,15 @@ import { WINTER_SOLUTION_SLUGS } from "@/lib/solutions/winter";
 import { serializeJsonLd } from "@/lib/solutions/structured-data";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 
-const title = "Зимние проблемы дома: соль, конденсат, плесень и праздничные пятна";
+const title = "Зимние проблемы дома: соль, конденсат и плесень";
 const description =
-  "Быстрые зимние протоколы ChistoLab: что сделать в первые минуты при соли на обуви, конденсате на окнах, белом налёте от увлажнителя, воске и глинтвейне. Понятные шаги безопасно и по-русски.";
+  "Зимние протоколы ChistoLab: соль на обуви, конденсат, налёт от увлажнителя, воск и глинтвейн. Первое действие, запреты и точка вызова мастера.";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: pageAlternates("/zima"),
-  ...pageSocialMeta("/zima", title, description),
+  ...pageSocialMeta("/zima", title, description, "website", { includeFallbackImage: false }),
 };
 
 const QUICK_ACTIONS = [
@@ -139,7 +139,7 @@ export default async function WinterPage() {
               </h2>
             </div>
             <Link href="/assistant" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal hover:underline">
-              Спросить технолога
+              Спросить ИИ-технолога
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>

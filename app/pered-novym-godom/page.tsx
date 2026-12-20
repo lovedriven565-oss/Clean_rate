@@ -25,15 +25,15 @@ import { PRE_NEW_YEAR_SOLUTION_SLUGS } from "@/lib/solutions/pre-new-year";
 import { serializeJsonLd } from "@/lib/solutions/structured-data";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 
-const title = "Уборка перед Новым годом: что гости действительно заметят";
+const title = "Уборка перед Новым годом: что заметят гости";
 const description =
-  "Короткий предновогодний план ChistoLab: духовка, вытяжка, фасады, холодильник, санузел, хрустальная люстра и конденсат на окнах. Что мыть в первую очередь, что не трогать и когда звать мастера.";
+  "Предновогодний план уборки: духовка, вытяжка, фасады, холодильник, санузел и люстра. Что гости заметят первым и когда лучше вызвать мастера.";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: pageAlternates("/pered-novym-godom"),
-  ...pageSocialMeta("/pered-novym-godom", title, description),
+  ...pageSocialMeta("/pered-novym-godom", title, description, "website", { includeFallbackImage: false }),
 };
 
 const ZONES = [

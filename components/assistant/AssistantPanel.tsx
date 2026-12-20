@@ -41,8 +41,11 @@ import { buildProCompanies } from "@/lib/solutions/diagnostic";
 import { SURFACE_LABELS } from "@/lib/solutions/meta";
 import { useAssistantConsult } from "@/lib/assistant/useAssistantConsult";
 import { PhotoAssist } from "@/components/assistant/PhotoAssist";
+import { UsefulnessFeedback } from "@/components/feedback/UsefulnessFeedback";
 import type { Brand, Company, PriceEstimate, Solution, SolutionSurface } from "@/lib/types";
 import { cn, scrollBehavior } from "@/lib/utils";
+
+const ASSISTANT_PHOTO_BETA_ENABLED = process.env.NEXT_PUBLIC_PHOTO_BETA === "1";
 
 const QUICK_SCENARIOS = [
   "Как помыть окна без разводов",
@@ -253,7 +256,7 @@ export function AssistantPanel({
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Опишите задачу: «пролил гранатовый сок на велюр», «запах мочи на матрасе»…"
+                placeholder="Сок на велюре, запах мочи…"
                 aria-label="Вопрос технологу по чистке"
                 className="h-12 border-border/80 bg-card/80 pl-11 pr-4 text-[15px] shadow-none focus:border-teal"
               />
@@ -286,7 +289,7 @@ export function AssistantPanel({
                   onClick={() => handleTimingToggle(opt.value)}
                   aria-pressed={active}
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+                    "inline-flex min-h-11 items-center sm:min-h-8 gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
                     active
                       ? "border-teal bg-teal text-teal-foreground"
                       : "border-border/80 bg-card/70 text-muted-foreground hover:border-teal/40 hover:text-foreground"
@@ -320,19 +323,22 @@ export function AssistantPanel({
             ))}
           </div>
 
-          {/* Фото-триаж (бета, за NEXT_PUBLIC_PHOTO_BETA): ответ идёт в общий рендер */}
-          <div className="border-t border-border/60 pt-3">
-            <PhotoAssist
-              timing={timing}
-              onAnswer={(next) => {
-                setQuery("По фото загрязнения");
-                setSelectedSlug(undefined);
-                setCheckedSteps({});
-                applyAnswer(next);
-                answerRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
-              }}
-            />
-          </div>
+          {/* Фото-триаж (бета, за NEXT_PUBLIC_PHOTO_BETA): ответ идёт в общий рендер.
+              Когда бета выключена, не оставляем пустой визуальный контейнер. */}
+          {ASSISTANT_PHOTO_BETA_ENABLED && (
+            <div className="border-t border-border/60 pt-3">
+              <PhotoAssist
+                timing={timing}
+                onAnswer={(next) => {
+                  setQuery("По фото загрязнения");
+                  setSelectedSlug(undefined);
+                  setCheckedSteps({});
+                  applyAnswer(next);
+                  answerRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+                }}
+              />
+            </div>
+          )}
         </form>
       </Panel>
 
@@ -372,9 +378,7 @@ export function AssistantPanel({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-teal/10 px-3 py-1 text-xs font-semibold text-teal">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    {answer.solution.isCustom
-                      ? "Индивидуальный разбор ИИ-консультанта"
-                      : "Инструкция ChistoLab"}
+                    Инструкция ChistoLab
                   </span>
                   <span className="rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground">
                     {SURFACE_LABELS[answer.solution.surface as SolutionSurface] ?? answer.solution.surface}
@@ -388,7 +392,7 @@ export function AssistantPanel({
                 </span>
               )}
 
-              {answer.solution && !answer.solution.isCustom && !answer.solution.isGuide && (
+              {answer.solution && !answer.solution.isGuide && (
                 <Link
                   href={`/solutions/${answer.solution.slug}`}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-teal hover:underline"
@@ -404,6 +408,10 @@ export function AssistantPanel({
                 {answer.solution.title}
               </h2>
             )}
+
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+              Предварительный разбор ИИ по проверенной базе. Он не заменяет инструкцию производителя изделия; перед применением проверьте средство на скрытом участке.
+            </p>
 
             {/* Уточнение материала поверхности в 1 клик */}
             {answer.materialOptions.length > 0 && (
@@ -517,6 +525,14 @@ export function AssistantPanel({
                 </div>
               </div>
             )}
+
+            <UsefulnessFeedback
+              entityId="/assistant"
+              placement="assistant.full"
+              solutionId={answer.solution?.slug}
+              title="Разбор был полезен?"
+              className="mt-5"
+            />
           </Panel>
 
           {/* ДВА ПУТИ: Путь 1 (Сделать самому + Химия) и Путь 2 (Вызвать мастера + Смета + Компании) */}
@@ -691,7 +707,7 @@ export function AssistantPanel({
                                 {brand && (
                                   <Link
                                     href={`/brands/${brand.slug}`}
-                                    className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-muted/50 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-teal/30 hover:text-foreground"
+                                    className="inline-flex min-h-11 items-center sm:min-h-8 gap-1 rounded-full border border-border bg-muted/50 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-teal/30 hover:text-foreground"
                                   >
                                     О бренде
                                   </Link>
@@ -701,7 +717,7 @@ export function AssistantPanel({
                                     href={buyUrl}
                                     target="_blank"
                                     rel="sponsored nofollow noopener"
-                                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-teal/25 bg-teal/10 px-3 text-xs font-semibold text-teal transition-colors hover:bg-teal hover:text-teal-foreground"
+                                    className="inline-flex min-h-11 shrink-0 items-center sm:min-h-8 gap-1.5 rounded-full border border-teal/25 bg-teal/10 px-3 text-xs font-semibold text-teal transition-colors hover:bg-teal hover:text-teal-foreground"
                                   >
                                     <ShoppingCart className="h-3.5 w-3.5" />
                                     Купить
@@ -836,7 +852,7 @@ export function AssistantPanel({
                                     clickType: "telegram",
                                   })
                                 }
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-teal/40 hover:text-teal"
+                                className="inline-flex h-11 w-11 items-center sm:h-9 sm:w-9 justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-teal/40 hover:text-teal"
                               >
                                 <MessageCircle className="h-4 w-4" />
                               </a>
@@ -856,10 +872,10 @@ export function AssistantPanel({
                 )}
 
                 <Link
-                  href={answer.solution.isCustom ? "/solutions" : `/solutions/${answer.solution.slug}`}
+                  href={answer.solution.isGuide ? "/solutions" : `/solutions/${answer.solution.slug}`}
                   className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-teal/30 bg-teal/5 px-4 text-xs font-semibold text-teal transition-colors hover:bg-teal/10"
                 >
-                  {answer.solution.isCustom
+                  {answer.solution.isGuide
                     ? "Смотреть все проверенные протоколы"
                     : `Открыть полную карту протокола «${answer.solution.title}»`}
                   <ArrowRight className="h-3.5 w-3.5" />

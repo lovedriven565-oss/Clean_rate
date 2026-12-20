@@ -2,7 +2,7 @@ import { classifyAcquisition, type AcquisitionMetadata } from "@/lib/analytics/a
 
 export type ClickType = "phone" | "website" | "telegram";
 export type AnalyticsEntityType = "company" | "brand" | "supplier" | "product" | "page";
-export type AnalyticsEventType = "impression" | "view" | "phone" | "website" | "telegram" | "lead" | "download" | "share" | "feedback";
+export type AnalyticsEventType = "impression" | "view" | "cta" | "phone" | "website" | "telegram" | "lead" | "download" | "share" | "feedback";
 
 export interface ClickPayload {
   companyId: string;
@@ -29,7 +29,7 @@ export interface AnalyticsPayload {
 export const YM_ID = process.env.NEXT_PUBLIC_YM_ID ? Number(process.env.NEXT_PUBLIC_YM_ID) : undefined;
 
 /** События, которые дублируются целями в Метрику (конверсии, а не просмотры/показы). */
-const YM_GOALS = new Set<AnalyticsEventType>(["phone", "telegram", "website", "lead", "share", "feedback"]);
+const YM_GOALS = new Set<AnalyticsEventType>(["cta", "phone", "telegram", "website", "lead", "share", "feedback"]);
 
 type YmFn = (id: number, method: string, ...args: unknown[]) => void;
 

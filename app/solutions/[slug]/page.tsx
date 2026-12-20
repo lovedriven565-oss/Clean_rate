@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronDown, Hand, ShieldAlert, Sparkles } from "lucide-react";
+import { ChevronDown, ShieldAlert } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -10,6 +10,8 @@ import { AdPlacement } from "@/components/ads/AdPlacement";
 import { DiyPanel } from "@/components/solution/DiyPanel";
 import { ProPanel } from "@/components/solution/ProPanel";
 import { SolutionCard } from "@/components/solution/SolutionCard";
+import { SolutionAnswerPanel } from "@/components/solution/SolutionAnswerPanel";
+import { UsefulnessFeedback } from "@/components/feedback/UsefulnessFeedback";
 import {
   getAllBrands,
   getAllCompanies,
@@ -27,13 +29,14 @@ import {
   SURFACE_LABELS,
   relatedSolutions,
   solutionMetaTitle,
-  solutionSummary,
 } from "@/lib/solutions/meta";
 import { buildSolutionFaq, buildSolutionJsonLd, serializeJsonLd } from "@/lib/solutions/structured-data";
 import { buildProCompanies } from "@/lib/solutions/diagnostic";
 import { ENABLED_MARKETS } from "@/lib/markets";
 import type { Company } from "@/lib/types";
 import { SOLUTION_METHODOLOGY_URL, SOLUTION_SOURCE_LABELS } from "@/lib/solutions/editorial";
+import { solutionAnswerMetaDescription } from "@/lib/solutions/answer-engine";
+import { editorialCollectionsForSolution } from "@/lib/solutions/editorial-collections";
 
 function toProCompany(c: Company): Company {
   return {
@@ -53,6 +56,10 @@ function toProCompany(c: Company): Company {
     telegramUrl: c.telegramUrl,
     experienceYears: c.experienceYears,
   };
+}
+
+function editorialDateLabel(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }).replace(/\.$/, "");
 }
 
 /** ProPanel и DIY-эскалации достаточно лидеров каждого открытого рынка; полная база компаний не сериализуется в RSC-пayload дважды. */
@@ -95,12 +102,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const solution = await getSolutionBySlug(slug);
   if (!solution) return {};
   const title = solutionMetaTitle(solution);
-  const description = `${solutionSummary(solution, 120)} Пошаговый протокол, чего нельзя делать, и смета мастера в вашем городе.`;
+  const description = solutionAnswerMetaDescription(solution);
   return {
     title,
     description,
     alternates: pageAlternates(`/solutions/${solution.slug}`),
-    ...pageSocialMeta(`/solutions/${solution.slug}`, title, description, "article"),
+    ...pageSocialMeta(`/solutions/${solution.slug}`, title, description, "article", { includeFallbackImage: false }),
   };
 }
 
@@ -117,11 +124,16 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
   ]);
 
   const related = relatedSolutions(solution, allSolutions);
+  const editorialCollections = editorialCollectionsForSolution(solution.slug);
   const faq = buildSolutionFaq(solution, estimates);
   const url = absoluteUrl(`/solutions/${solution.slug}`);
   const adContext = { solutionSlug: solution.slug, surface: solution.surface, categoryId: solution.relatedCategory ?? undefined };
   const proCompanies = proCompanyCandidates(companies, solution);
   const proPanelSolution = toProPanelSolution(solution);
+  const publishedLabel = solution.datePublished ? editorialDateLabel(solution.datePublished) : undefined;
+  const modifiedLabel = solution.dateModified && solution.dateModified.slice(0, 10) !== solution.datePublished?.slice(0, 10)
+    ? editorialDateLabel(solution.dateModified)
+    : undefined;
   const jsonLd = buildSolutionJsonLd(solution, url, faq, [
     { name: "Главная", url: absoluteUrl("/") },
     { name: "Решения", url: absoluteUrl("/solutions") },
@@ -159,42 +171,31 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
                 <h1 className="mt-5 max-w-3xl font-display text-3xl font-bold leading-[1.08] tracking-[-0.04em] text-foreground sm:text-5xl">
                   {solution.title}
                 </h1>
+
+                <SolutionAnswerPanel solution={solution} />
               </div>
 
-              {/* Баннер с обложкой: первое «Не делайте» прямо на фото — предупреждение
-                  до прокрутки к чек-листу и на любом экране */}
+              {/* Тематическая обложка ниже прямого ответа: визуальный контекст без ложного статуса «испытания». */}
               <div className="data-surface relative order-3 min-h-[240px] overflow-hidden rounded-panel sm:min-h-[300px] lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:min-h-full">
                 {/* Тематическая обложка протокола — иллюстрация, не «доказательство результата» */}
                 {/* eslint-disable-next-line @next/next/no-img-element -- статичный webp обходится без холодного on-demand optimizer и весит ~20КБ вместо исходных 200КБ */}
                 <img
                   src={solutionCoverWebp(solution)}
-                  alt={`${solution.title} — тематическая обложка протокола`}
+                  srcSet={`${solutionCoverWebp(solution)} 640w, ${solutionCoverWebp(solution).replace("-640.webp", "-1280.webp")} 1280w`}
+                  sizes="(min-width: 1024px) 40vw, calc(100vw - 2rem)"
+                  alt={`Тематическая иллюстрация: ${solution.title.toLowerCase()}`}
                   fetchPriority="high"
                   decoding="async"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
+                <div aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink/65 to-transparent" />
+                <p className="absolute bottom-3 left-3 rounded-full bg-ink/70 px-3 py-1.5 font-data text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
+                  Предметная иллюстрация · точные шаги в тексте
+                </p>
               </div>
 
               <div className="min-w-0 order-2 lg:order-none lg:col-start-1">
                 <ShareButton url={url} title={solution.title} text={`${solution.title}: протокол «два пути»`} />
-
-                {/* Mobile path switcher — сразу под заголовком для мгновенного перехода к ответу */}
-                <div className="mt-5 grid grid-cols-2 gap-2 lg:hidden">
-                  <a
-                    href="#diy"
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-border bg-card text-sm font-semibold text-foreground"
-                  >
-                    <Hand className="h-4 w-4 text-teal" />
-                    Сделать самому
-                  </a>
-                  <a
-                    href="#pro"
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-lime text-sm font-semibold text-ink"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    Вызвать мастера
-                  </a>
-                </div>
               </div>
             </div>
           </div>
@@ -222,6 +223,14 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
             </div>
           </div>
 
+          <UsefulnessFeedback
+            entityId={`/solutions/${solution.slug}`}
+            placement="solution.protocol"
+            solutionId={solution.slug}
+            title="Протокол был полезен?"
+            className="mt-6"
+          />
+
           <div className="mt-6 flex items-center gap-2.5 rounded-control border border-border/70 bg-muted/30 px-4 py-3 text-xs leading-5 text-muted-foreground">
             <ShieldAlert className="h-4 w-4 shrink-0 text-star" aria-hidden />
             <p>
@@ -233,8 +242,8 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
           <div className="mt-4 rounded-control border border-border/70 bg-card px-4 py-3 text-xs leading-5 text-muted-foreground">
             <p>
               {solution.reviewedBy ? `Проверено: ${solution.reviewedBy}.` : "Проверено редакцией ChistoLab."}
-              {solution.dateModified &&
-                ` Актуализировано ${new Date(solution.dateModified).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}`}
+              {publishedLabel && ` Опубликовано ${publishedLabel}.`}
+              {modifiedLabel && ` Актуализировано ${modifiedLabel}.`}
             </p>
             {solution.sources && solution.sources.length > 0 && (
               <div className="mt-1.5">
@@ -309,6 +318,20 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
                 Все решения
               </Link>
             </div>
+            {editorialCollections.length > 0 && (
+              <div className="mb-5 grid gap-2.5 sm:grid-cols-2">
+                {editorialCollections.map((collection) => (
+                  <Link
+                    key={collection.href}
+                    href={collection.href}
+                    className="rounded-control border border-teal/20 bg-teal/[0.055] p-4 transition-colors hover:border-teal/40 hover:bg-teal/[0.085]"
+                  >
+                    <span className="block text-sm font-bold text-foreground">{collection.label}</span>
+                    <span className="mt-1 block text-xs leading-5 text-muted-foreground">{collection.description}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((item) => (
                 <SolutionCard key={item.id} solution={item} />

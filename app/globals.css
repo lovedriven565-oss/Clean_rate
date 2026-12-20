@@ -78,9 +78,9 @@
   /* accent = focus-ring (color lock) */
   --accent: 173 80% 30%;
   --accent-foreground: 170 30% 98%;
-  --star: 39 94% 46%;
-  --success: 152 62% 33%;
-  --danger: 14 80% 46%;
+  --star: 35 88% 30%;
+  --success: 152 62% 29%;
+  --danger: 14 80% 43%;
   --sponsor: 43 96% 56%;
   --sponsor-foreground: 30 60% 12%;
   /* Фирменные поверхности Lovable: нейтральный графит, кислотный лайм, изумруд. */
@@ -88,7 +88,7 @@
   --ink-foreground: 0 0% 96%;
   --lime: 74 86% 58%;
   --lime-soft: 74 60% 92%;
-  --teal: 173 80% 26%;
+  --teal: 173 80% 24%;
   --teal-foreground: 170 30% 98%;
   --danger-soft: 15 55% 96%;
   --contrast: 0 0% 10%;

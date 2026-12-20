@@ -104,6 +104,7 @@ function ExplorerInner({ solutions }: { solutions: Solution[] }) {
         />
       </div>
 
+      <h2 className="sr-only">Список протоколов</h2>
       <p className="mt-6 text-sm text-muted-foreground" aria-live="polite">
         {filtered.length} из {solutions.length} решений
       </p>

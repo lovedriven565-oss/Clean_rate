@@ -333,7 +333,7 @@ export function SmartSearch({ bare = false, ask, setQuery: setQueryExternal }: {
             type="button"
             onClick={() => setSegment((current) => (current === value ? "auto" : value))}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
+              "inline-flex min-h-11 items-center sm:min-h-9 gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
               segment === value
                 ? "border-transparent bg-primary text-primary-foreground"
                 : "border-border/70 bg-card/70 text-muted-foreground hover:border-primary/30 hover:text-foreground"
@@ -350,7 +350,7 @@ export function SmartSearch({ bare = false, ask, setQuery: setQueryExternal }: {
             key={chip}
             type="button"
             onClick={() => handleChip(chip)}
-            className="h-9 rounded-full border border-border/70 bg-card/60 px-3.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
+            className="min-h-11 rounded-full sm:min-h-9 border border-border/70 bg-card/60 px-3.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
           >
             {chip}
           </button>
@@ -372,7 +372,7 @@ export function SmartSearch({ bare = false, ask, setQuery: setQueryExternal }: {
                 setQueryExternal?.(chip);
                 ask(chip);
               }}
-              className="h-9 rounded-full border border-primary/25 bg-primary/[0.06] px-3.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10"
+              className="min-h-11 rounded-full sm:min-h-9 border border-primary/25 bg-primary/[0.06] px-3.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10"
             >
               {chip}
             </button>
@@ -393,7 +393,7 @@ export function SmartSearch({ bare = false, ask, setQuery: setQueryExternal }: {
             onClick={() =>
               search.navigate(assistantHrefFor(query.trim() || item.defaultQuery, item.value))
             }
-            className="inline-flex h-8 items-center gap-1 rounded-full border border-border/80 bg-card/75 px-3 text-xs font-medium text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+            className="inline-flex min-h-11 items-center sm:min-h-8 gap-1 rounded-full border border-border/80 bg-card/75 px-3 text-xs font-medium text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
           >
             {item.label}
           </button>
@@ -401,7 +401,7 @@ export function SmartSearch({ bare = false, ask, setQuery: setQueryExternal }: {
         <button
           type="button"
           onClick={() => search.navigate(search.assistantHref)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/35 bg-primary/10 px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+          className="inline-flex min-h-11 items-center sm:min-h-8 gap-1.5 rounded-full border border-primary/35 bg-primary/10 px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
         >
           <Sparkles className="h-3.5 w-3.5" aria-hidden />
           ИИ-технолог

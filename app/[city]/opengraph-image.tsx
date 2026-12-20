@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getAllCompanies } from "@/lib/db/queries";
 import { cityStaticParams, getIndexableCities, resolveCityParams } from "@/lib/landing";
 import { OG_CONTENT_TYPE, OG_SIZE, renderOgCard } from "@/lib/og/template";
@@ -16,9 +17,7 @@ export function generateStaticParams() {
 export default async function Image({ params }: { params: Promise<{ city: string }> }) {
   const { city } = await params;
   const resolved = resolveCityParams(city);
-  if (!resolved) {
-    return renderOgCard({ title: "Клининговые компании" });
-  }
+  if (!resolved) notFound();
   const companies = await getAllCompanies();
   const count = companies.filter((c) => c.city === resolved.city.name).length;
   return renderOgCard({

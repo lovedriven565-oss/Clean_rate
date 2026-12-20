@@ -11,7 +11,7 @@
 - Биндинги: `DB` (D1), `MEDIA` (R2 `chisyolab`), `AI`, rate-limit'ы LEAD/EVENT/SEARCH/ASSISTANT/PHOTO
 
 ## Команды
-- `npm run typecheck` / `lint` / `test` / `build` — стандартные проверки (test = 247 тестов, `node --import tsx --test tests/**`)
+- `npm run typecheck` / `lint` / `test` / `build` — стандартные проверки (test = 296 тестов, `node --import tsx --test tests/**`)
 - `npm run deploy` — OpenNext build + deploy на прод
 - `npm run db:generate` — генерация D1-миграций (`migrations/NNNN_*.sql`)
 - Прод-миграции: `npx wrangler d1 migrations apply cleaning-rating-db --remote` — **только с разрешения владельца**
@@ -21,15 +21,15 @@
 
 ## Карта продукта (что есть сейчас)
 - `/` — `PlatformHero` (H1 «Уберите любое пятно — сами или с мастером», `SmartSearch bare`) → `ProductZoneShelf` → `SeasonalBrandBanner` → `VideoLabSection` → `CleanersByServiceSection` → `TaskRibbon` → trust-строка → B2B
-- `/assistant` + hero-ИИ — `AssistantPanel`/`HeroAssistant`: триаж timing/material, вердикт-светофор, чек-лист, средства, смета, мастера. Retrieval: Vectorize → токен-ранкер+синонимы → LLM `@cf/meta/llama-4-scout-17b-16e-instruct`
+- `/assistant` + hero-ИИ — `AssistantPanel`/`HeroAssistant`: триаж timing/material, вердикт-светофор, чек-лист, средства, смета, мастера. Retrieval: Vectorize при наличии binding → токен-ранкер+синонимы → LLM `@cf/meta/llama-4-scout-17b-16e-instruct`; сейчас VECTORIZE не подключён
 - `/api/assistant/photo` — фото-триаж бета (**выключен**, см. флаги); ответ только из проверенной базы, модель отдаёт токен категории
-- `/solutions/[slug]` — 25 протоколов «Два пути», SSG, JSON-LD HowTo+FAQ+Breadcrumb, E-E-A-T блок (reviewed_by/sources)
+- `/solutions/[slug]` — 55 протоколов «Два пути», SSG, answer-engine блок с прямым ответом, JSON-LD HowTo+FAQ+Breadcrumb, E-E-A-T блок (reviewed_by/sources)
 - `/[city]`, `/[city]/[category]` — посадочные minsk/moscow; порог индексации ≥2 компаний (`LANDING_INDEX_MIN_COMPANIES`)
 - `/rating` — `CompanyTable` (единственный список), спонсорская полка над органикой, `noindex` при фильтрах
 - `/brands`, `/brands/[slug]` — «Индекс доверия профи» (`lib/brand-score.ts`)
 - `/for-partners`, `/for-brands` — B2B: тарифы (`lib/partners.ts`), media-kit (`lib/ads/media-kit.ts`)
 - `/admin` — закрыт по умолчанию (`isAdminAllowed`), «Радар спроса», плейсменты, статистика контактов
-- `/privacy` (п.6 — фото-бета), `/terms` (п.6), `/llms.txt`, `/sitemap.xml` (force-dynamic, lastmod из D1)
+- `/privacy` (п.6 — фото-бета), `/terms` (п.6), `/llms.txt`, `/sitemap.xml` (force-dynamic, lastmod из D1); базовые security headers в `next.config.mjs`
 - Видео: `solutions.video_url` → `/media/[...key]` из R2; конвенция имён `{slug}-9x16.mp4`
 - Реклама: `campaigns` + `lib/ads/eligibility.ts` (pH/безопасность/гео/сроки/erid для RU), серверный рендер `AdPlacement`→`AdCreative` (CLS=0), `AdBadge` «РЕКЛАМА», viewability IAB в `AdImpression`. Демо-кампании = draft
 - Аналитика: Zero-PII, `METADATA_ALLOWLIST`, placement-воронка; внешние YM/CF — только после ch_consent
@@ -59,7 +59,10 @@
 - **Рекламная политика:** ≤1 блока/экран, не в hero/таблицах/поп-апах, «Реклама» обязательно, erid для RU, promoted не влияет на органический порядок
 - **Совместимость товаров** (`solution.sponsored_product`) закрыта до подтверждённых данных (material+surface+источник)
 - **ИИ-ответы** маркируются предварительными; промпты не должны генерировать рецепты — только проверенная база
-- **Рейтинги:** только с `ratingSource` + реальный источник; без источника → `unverified`, объект `rating` не показываем
+- **Рейтинги:** только с `ratingSource` + реальный источник; без источника → `unverified`, объект `rating` не показываем. Если есть `ratingSourceUrl`, источник должен быть кликабельным; primary source для BY/RU детерминированно yandex→google
+- **Даты протоколов:** не использовать `Date.now()`/единую фиктивную дату. `datePublished` — только документированная контентная партия date-only, `dateModified` — только фактическая редакционная правка; если правки не было, поле честно опускается
+- **Mobile tap targets:** для decision-critical кнопок/чипов минимум `min-h-11` на mobile; компактные `h-8/9` допустимы только через `sm:` на desktop
+- **Market fallback:** `getMarket()` — только для пользовательского региона: выключенный KZ откатывается на BY. Для сохранённых данных компании/сметы использовать `MARKETS[countryCode]` или currency строки, иначе Алматы ошибочно станет BYN
 
 ## TODO владельца (вне кода)
 - Доступы Google Search Console + Яндекс.Вебмастер (sitemap вручную); IndexNow — `npm run indexnow` после деплоев
