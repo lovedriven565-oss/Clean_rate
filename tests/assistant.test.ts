@@ -1403,4 +1403,37 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
   });
 
+  it("does not treat a denied smoke smell as combustion evidence", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Запах затхлости в стиральной машине, запаха гари нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-v-stiralnoy-mashine");
+  });
+
+  it("does not use cabinet degreasing instructions for a kitchen floor", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Жир на кухонном полу",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "zhir-na-kuhonnyh-fasadah");
+  });
+
+  it("does not use a bathroom mold protocol for hallway grout", async () => {
+    const answer = await consult({
+      env: null,
+      query: "Плесень в швах плитки в прихожей, запаха в ванной нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.notEqual(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+  });
+
 });

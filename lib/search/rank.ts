@@ -154,6 +154,7 @@ const ODOR_QUERY_STEMS = new Set(
 const ODOR_OBJECT_CONTEXT_STEMS = new Set(
   [
     "квартира", "дом", "комната", "помещение", "кухня", "ванная", "ванна", "туалет", "унитаз", "раковина", "санузел",
+    "коридор", "прихожая", "спальня", "гостиная", "детская", "кладовая", "офис",
     "балкон", "лоджия", "подвал", "гараж", "машина", "автомобиль", "авто", "салон",
     "холодильник", "морозилка", "шкаф", "гардероб", "кухонный", "кухонная", "обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли", "ковер",
     "душ", "душевая", "кабина",
@@ -275,12 +276,15 @@ const ANIMAL_URINE_EVIDENCE_STEMS = stemsOf(["моча", "писал", "опис
 
 const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело", "дым"]);
 const INDEPENDENT_SMOKE_STEMS = stemsOf(["дым", "гарь"]);
+const BURN_EVENT_STEMS = stemsOf(["горелый", "горелого", "паленый", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело"]);
 const COMBUSTION_EVIDENCE_STEMS = stemsOf([
   "горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым", "пригорело", "подгорело", "плавится", "электрика", "сигарета", "сигаретный", "табак",
 ]);
 
 const LOCATION_OBJECT_STEMS = stemsOf([
-  "квартира", "дом", "комната", "помещение", "кухня", "ванная", "ванна", "туалет", "санузел", "балкон", "лоджия", "подвал", "гараж",
+  "квартира", "дом", "комната", "помещение", "кухня", "ванная", "ванна", "туалет", "санузел",
+  "коридор", "прихожая", "спальня", "гостиная", "детская", "кладовая", "офис",
+  "балкон", "лоджия", "подвал", "гараж",
 ]);
 
 function highRiskObjectGroups(stems: Set<string>): Set<string> {
@@ -304,7 +308,11 @@ const BROAD_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["bathroom", stemsOf(["ванная", "ванна", "туалет", "санузел", "душ", "душевая", "кабина", "унитаз", "раковина", "умывальник", "сантехника", "санфаянс"])],
   ["storage", stemsOf(["шкаф", "гардероб"])],
   ["balcony", stemsOf(["балкон", "лоджия"])],
-  ["living-space", stemsOf(["квартира", "дом", "комната", "помещение", "спальня"])],
+  ["circulation", stemsOf(["коридор", "прихожая"])],
+  ["bedroom", stemsOf(["спальня", "детская"])],
+  ["living-room", stemsOf(["гостиная"])],
+  ["utility-room", stemsOf(["кладовая", "подвал", "гараж", "офис"])],
+  ["living-space", stemsOf(["квартира", "дом", "комната", "помещение"])],
   ["kitchen", stemsOf(["кухня", "кухонный", "кухонная"])],
   ["structure", stemsOf(["стена", "обои", "потолок", "потолке"])],
   ["hard-floor", stemsOf(["пол", "плитка", "ламинат", "паркет"])],
@@ -322,6 +330,26 @@ function objectGroups(stems: Set<string>): Set<string> {
     if ([...groupStems].some((stem) => stems.has(stem))) groups.add(group);
   }
   return groups;
+}
+
+const SPECIFIC_LOCATION_GROUPS = new Set(["kitchen", "bathroom", "balcony", "circulation", "bedroom", "living-room", "utility-room"]);
+const TARGET_GROUP_FAMILIES: Array<[string, Set<string>]> = [
+  ["textile", new Set(["upholstery", "carpet", "mattress", "table-linen", "clothing"])],
+  ["hard-floor", new Set(["hard-floor"])],
+  ["hard-furniture", new Set(["hard-furniture", "storage"])],
+  ["structure", new Set(["structure"])],
+  ["glazing", new Set(["glazing"])],
+];
+
+function targetGroupFamilies(groups: Set<string>): Set<string> {
+  const families = new Set<string>();
+  for (const [family, familyGroups] of TARGET_GROUP_FAMILIES) {
+    if ([...familyGroups].some((group) => groups.has(group))) families.add(family);
+  }
+  for (const group of groups) {
+    if (group.startsWith("appliance:") || group === "shoes" || group === "vehicle") families.add(group);
+  }
+  return families;
 }
 
 const DELICATE_LEATHER_STEMS = stemsOf(["кожа", "кожаный", "экокожа", "замша", "замшевый", "нубук", "нубуковый"]);
@@ -548,6 +576,14 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         });
         for (let index = 0; index < words.length; index += 1) {
           if (!clausePresupposesUrine && matchesStem(words[index])) {
+            // «запаха в ванной нет» — genitive odor construction: отрицание стоит
+            // после объекта, а не рядом с самим словом «запаха».
+            if (
+              words[index + 1] === "нет" &&
+              words.slice(Math.max(0, index - 4), index).some((word) => isOdorWord(word))
+            ) {
+              negativeIndexes.add(index);
+            }
             let sawPositiveOdorPredicate = false;
             for (let scan = index + 1; scan < Math.min(words.length, index + 6); scan += 1) {
               // «Холодильник пахнет и микроволновка не пахнет» — координация двух
@@ -620,10 +656,13 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       !effectiveSubjectStems.some((stem) => stem.startsWith("стиральн") || stem.startsWith("посудомоечн"))
   );
   const combustionDenied = /(?:ничего\s+)?не\s+(?:горело|горела|горит|пригорело|пригорела|подгорело|подгорела)|не\s+пахнет\s+(?:гарью|дымом)|без\s+гари/iu.test(normalizedRaw);
-  const hasIndependentSmokeCue = effectiveSubjectStems.some((stem) => INDEPENDENT_SMOKE_STEMS.has(stem));
+  const positiveSmokeRaw = normalizedRaw
+    .replace(/(?:не\s+пахнет\s+(?:гарью|дымом)|(?:гарью|дымом)\s+не\s+пахнет|(?:запаха\s+)?(?:гари|дыма)\s+нет|нет\s+(?:запаха\s+)?(?:гари|дыма)|без\s+(?:гари|дыма))/giu, " ");
+  const positiveSmokeStems = tokenizeRussianStems(positiveSmokeRaw);
+  const hasIndependentSmokeCue = positiveSmokeStems.some((stem) => INDEPENDENT_SMOKE_STEMS.has(stem));
   const hasCombustionCue =
     isOdorQuery &&
-    (hasIndependentSmokeCue || (!combustionDenied && effectiveSubjectStems.some((stem) => COMBUSTION_QUERY_STEMS.has(stem))));
+    (hasIndependentSmokeCue || (!combustionDenied && effectiveSubjectStems.some((stem) => BURN_EVENT_STEMS.has(stem))));
   // Пища в составе пластиковой упаковки/контейнера не делает сам plastic-safe protocol
   // доказанным: нагрев или щелочная обработка опасны, пока источник полимерный.
   const plasticPackagingDenied =
@@ -832,12 +871,24 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       const sharesObjectGroup = [...queryAllObjectGroups].some((group) => candidateAllObjectGroups.has(group));
       // Если обе стороны явно назвали разные классы объектов («душ» и «квартира»,
       // «чайник» и «окно»), совпадение по химии или материалу не делает протокол переносимым.
+      const queryTargetFamilies = targetGroupFamilies(queryAllObjectGroups);
+      const candidateTargetFamilies = targetGroupFamilies(candidateAllObjectGroups);
+      const targetFamilyMismatch =
+        queryTargetFamilies.size > 0 &&
+        candidateTargetFamilies.size > 0 &&
+        ![...queryTargetFamilies].some((family) => candidateTargetFamilies.has(family));
+      const querySpecificLocations = new Set([...queryAllObjectGroups].filter((group) => SPECIFIC_LOCATION_GROUPS.has(group)));
+      const candidateSpecificLocations = new Set([...candidateAllObjectGroups].filter((group) => SPECIFIC_LOCATION_GROUPS.has(group)));
+      const locationMismatch =
+        querySpecificLocations.size > 0 &&
+        candidateSpecificLocations.size > 0 &&
+        ![...querySpecificLocations].some((group) => candidateSpecificLocations.has(group));
       const incompatibleObjectGroups =
         queryObjectStems.size > 0 &&
         candidateObjectStems.size > 0 &&
         queryAllObjectGroups.size > 0 &&
         candidateAllObjectGroups.size > 0 &&
-        !sharesObjectGroup;
+        (!sharesObjectGroup || targetFamilyMismatch || locationMismatch);
       const laundryDomainHit =
         [...LAUNDRY_DOMAIN_STEMS].some((stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)) ||
         candidateHighRiskGroups.has("appliance:washing");
