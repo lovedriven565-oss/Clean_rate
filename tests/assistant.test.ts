@@ -344,6 +344,19 @@ describe("assistant consultant", () => {
     assert.equal(answer.steps.length, 0);
   });
 
+  it("keeps post-wash stains on the stained item instead of appliance or down-jacket instructions", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятна от жира на скатерти после стирки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zhir-na-skateri");
+    assert.notEqual(answer.solution?.slug, "razvody-na-puhovike-posle-stirki");
+    assert.ok(answer.steps.length > 0);
+  });
+
   it("keeps explicitly burned food odors in compatible appliance protocols", async () => {
     const oven = await consult({
       env: null,

@@ -155,7 +155,7 @@ const ODOR_OBJECT_CONTEXT_STEMS = new Set(
     "холодильник", "морозилка", "шкаф", "гардероб", "обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли", "ковер",
     "душ", "душевая", "кабина",
     "ковролин", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита", "чайник", "вытяжка", "камин",
-    "стиральная", "стирка", "посудомоечная", "кондиционер", "увлажнитель",
+    "стиральная", "посудомоечная", "кондиционер", "увлажнитель",
   ].flatMap((w) => tokenizeRussianStems(w))
 );
 
@@ -207,7 +207,7 @@ const APPLIANCE_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["appliance:oven", stemsOf(["духовка", "духовой", "плита"])],
   ["appliance:kettle", stemsOf(["чайник"])],
   ["appliance:hood", stemsOf(["вытяжка"])],
-  ["appliance:washing", stemsOf(["стиральная", "стирка"])],
+  ["appliance:washing", stemsOf(["стиральная"])],
   ["appliance:dishwasher", stemsOf(["посудомоечная"])],
   ["appliance:conditioner", stemsOf(["кондиционер", "увлажнитель"])],
 ];
