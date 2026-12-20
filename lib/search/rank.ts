@@ -142,7 +142,7 @@ const LOW_SIGNAL_CONTEXT_STEMS = new Set(
     "запах", "запахи", "вонь", "аромат", "дым", "гарь", "горелый", "горелого", "паленый", "пригоревший", "подгоревший",
     "квартира", "дом", "комната", "помещение",
     "свежее", "свежий", "старое", "старый", "засохшее", "срочно", "быстро", "самому", "время",
-    "самостоятельно", "народными", "средство", "средствами", "можно", "нужно",
+    "самостоятельно", "народными", "средство", "средствами", "можно", "нужно", "ходит", "ходить",
   ].flatMap((w) => tokenizeRussianStems(w))
 );
 
@@ -262,9 +262,9 @@ const SPECIALIZED_FIXTURE_STEMS = stemsOf(["камин", "душ", "душева
 // Налёт/отложения здесь технологически ожидаемы даже без точного названия вещества.
 // Духовка сюда не входит: неустановленный «налёт» не доказывает жир и не разрешает нагрев.
 const INHERENT_RESIDUE_OBJECT_STEMS = stemsOf(["камин", "душ", "душевая", "кабина", "чайник", "утюг"]);
-const ANIMAL_OWNER_STEMS = stemsOf(["кошка", "кошки", "кот", "кота", "кошачья", "собака", "собаки", "пес", "пса", "собачья", "питомец", "животное", "хомяк", "кролик"]);
+const ANIMAL_OWNER_STEMS = stemsOf(["кошка", "кошки", "кот", "кота", "кошачья", "собака", "собаки", "пес", "пса", "собачья", "питомец", "животное", "хомяк", "кролик", "лоток"]);
 const ANIMAL_HAIR_NOUN_STEMS = stemsOf(["шерсть", "шерсти", "шерстью"]);
-const ANIMAL_URINE_EVIDENCE_STEMS = stemsOf(["моча", "писал", "описался", "метка", "пометил", "напрудил", "написал", "лоток"]);
+const ANIMAL_URINE_EVIDENCE_STEMS = stemsOf(["моча", "писал", "описался", "метка", "пометил", "напрудил", "написал"]);
 
 const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым"]);
 const COMBUSTION_EVIDENCE_STEMS = stemsOf([
@@ -438,19 +438,26 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     ...ANIMAL_OWNER_STEMS,
   ]);
   const normalizedRaw = normalizedQuery.toLowerCase().replace(/ё/g, "е");
-  // Отрицание действует локально: «моча собаки есть, кошка не пометила»
-  // всё ещё требует urine-протокола, а «мочи нет» — нет.
-  const queryWords = normalizedRaw.split(/[^a-zа-я0-9]+/u).filter(Boolean);
-  const urineTokenIndexes = queryWords
-    .map((word, index) => ({ word, index, stem: tokenizeRussianStems(word)[0] }))
-    .filter(({ stem }) => stem && ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
-  const isNegatedUrineToken = (index: number) =>
-    queryWords[index - 1] === "не" ||
-    queryWords[index - 1] === "без" ||
-    queryWords[index - 1] === "нет" ||
-    queryWords[index + 1] === "нет";
-  const hasPositiveUrineToken = urineTokenIndexes.some(({ index }) => !isNegatedUrineToken(index));
-  const urineDenied = urineTokenIndexes.length > 0 && !hasPositiveUrineToken;
+  // Отрицание действует локально в пределах предложения: «моча собаки есть, кошка не пометила»
+  // всё ещё требует urine-протокола, а «мочи нет» — нет. Точка отделяет «Нет запаха» от самой мочи.
+  const urineSentences = normalizedRaw.split(/[.!?;]+/u);
+  let sawUrineToken = false;
+  let hasPositiveUrineToken = false;
+  for (const sentence of urineSentences) {
+    const queryWords = sentence.split(/[^a-zа-я0-9]+/u).filter(Boolean);
+    const urineTokenIndexes = queryWords
+      .map((word, index) => ({ index, stem: tokenizeRussianStems(word)[0] }))
+      .filter(({ stem }) => stem && ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
+    sawUrineToken ||= urineTokenIndexes.length > 0;
+    hasPositiveUrineToken ||= urineTokenIndexes.some(
+      ({ index }) =>
+        queryWords[index - 1] !== "не" &&
+        queryWords[index - 1] !== "без" &&
+        queryWords[index - 1] !== "нет" &&
+        queryWords[index + 1] !== "нет"
+    );
+  }
+  const urineDenied = sawUrineToken && !hasPositiveUrineToken;
   const problemSourceStems = new Set(
     effectiveSubjectStems.filter(
       (stem) =>
@@ -506,11 +513,14 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   // остаётся wax-finish, а не голым деревом. Поэтому сначала удаляем отрицательные упоминания,
   // затем ищем положительные.
   const finishPositiveScanText = normalizedRaw.replace(
-    /(?:без\s+(?:лак[a-zа-я0-9]*\s+и\s+)?(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|не\s+покрыт[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|непокрыт[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*))/giu,
+    /(?:без\s+(?:лак[a-zа-я0-9]*\s+и\s+)?(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|не\s+(?:покрыт|пропитан|обработан)[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|не(?:покрыт|пропитан|обработан)[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*))/giu,
     " "
   );
-  const hasOilOrWaxFinish =
-    /(?:покрыт[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|(?:пропитан|обработан)[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|(?:маслян|восков)[a-zа-я0-9]*\s+(?:дерев[a-zа-я0-9]+\s+)?пол[a-zа-я0-9]*|пол[a-zа-я0-9]*\s+(?:под|со|с)\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|(?:^|[,.;\s])с\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*))/iu.test(finishPositiveScanText);
+  const oilOrWaxStainCue =
+    /(?:маслян[a-zа-я0-9]*\s+пятн[a-zа-я0-9]*|пятн[a-zа-я0-9]*\s+(?:от\s+)?(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*))/iu.test(normalizedRaw);
+  const positiveFinishConstruction =
+    /(?:покрыт[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|(?:пропитан|обработан)[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|(?:маслян|восков)[a-zа-я0-9]*\s+(?:дерев[a-zа-я0-9]+\s+)?пол[a-zа-я0-9]*|пол[a-zа-я0-9]*\s+(?:под|со|с)\s+(?:маслом|воском)|(?:^|[,.;\s])с\s+(?:маслом|воском))/iu.test(finishPositiveScanText);
+  const hasOilOrWaxFinish = positiveFinishConstruction && !oilOrWaxStainCue;
   const explicitlyNoFinish =
     normalizedRaw.includes("без покрытия") || normalizedRaw.includes("необработанн") || normalizedRaw.includes("непокрыт");
   const lacksOnlyLacquer = normalizedRaw.includes("без лака") || normalizedRaw.includes("нелакированн");
@@ -723,7 +733,9 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       // которые сами прямо называют этот тип загрязнения, остаются доступны.
       // Object-care гид может быть не general по problemType, но если он сам прямо называет
       // тип неназванного загрязнения («налёт» в ванной), он является доказанным safety-first ответом.
-      const genericObjectCareGuide = s.id.startsWith("guide-") && (s.problemType === "general" || genericProblemEvidenceHit);
+      const genericObjectCareGuide =
+        s.id.startsWith("guide-") &&
+        (s.problemType === "general" || (s.problemType === "scale" && genericProblemEvidenceHit));
       const inherentResidueObjectHit = exactNonMaterialObjectStems.some((stem) => INHERENT_RESIDUE_OBJECT_STEMS.has(stem));
       const genericProblemMismatch =
         hasUnspecifiedProblem &&

@@ -726,6 +726,55 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
   });
 
+  it("does not treat ordinary litter-box use as urine on the carpet", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как убрать шерсть кошки с ковра, мочи нет, ходит в лоток",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
+  it("does not mistake denied oil treatment or an oil stain for a protective finish", async () => {
+    for (const query of [
+      "деревянный пол без лака, не обработан маслом",
+      "деревянный пол без лака с масляным пятном",
+    ]) {
+      const answer = await consult({
+        env: null,
+        query,
+        solutions,
+        keywords,
+        safetyMap: emptySafety,
+      });
+      assert.equal(answer.mode, "empty");
+    }
+  });
+
+  it("does not apply deodorant treatment to an unidentified clothing stain", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно на одежде",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("does not read denial of odor as denial of confirmed urine", async () => {
+    const answer = await consult({
+      env: null,
+      query: "на ковре моча. Нет запаха",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "zapah-zhivotnyh-kover");
+  });
+
   it("distinguishes oiled wood from uncoated bare wood", async () => {
     const oiled = await consult({
       env: null,
