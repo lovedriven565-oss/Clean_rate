@@ -416,6 +416,21 @@ describe("assistant consultant", () => {
     assert.equal(leatherSweat.solution?.slug, "pota-na-obivke");
   });
 
+  it("keeps mixed-material protocols and repair residue matching without losing safety gates", async () => {
+    const cases: Array<[string, string]> = [
+      ["суперклей на пластике", "guide-superklei-so-stola-i-plastika"],
+      ["нагар на керамической подошве утюга", "guide-chistka-utyuga-i-odezhdy"],
+      ["запах затхлости после стирки", "zapah-v-stiralnoy-mashine"],
+      ["налёт на плитке после ремонта", "poslestroy-zatirka-plitka"],
+    ];
+
+    for (const [query, slug] of cases) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.solution?.slug, slug, query);
+      assert.ok(answer.steps.length > 0, query);
+    }
+  });
+
   it("does not turn post-renovation odor or dust into flood or acid-residue instructions", async () => {
     const odor = await consult({
       env: null,

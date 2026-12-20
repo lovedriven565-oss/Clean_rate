@@ -65,7 +65,7 @@ export const SOLUTION_CHEMICAL_ALIASES: Record<string, string[]> = {
     "затхлый", "подвал", "сушка", "осушитель", "озонирование", "стяжка",
   ],
   "zapah-v-stiralnoy-mashine": [
-    "стирка", "белье", "белья", "болото", "затхлый", "сырость", "манжета", "лоток", "барабан",
+    "стирка", "белье", "белья", "болото", "затхлый", "затхлость", "сырость", "манжета", "лоток", "барабан",
   ],
   "uborka-ofisa-posle-korporativa": [
     "офис", "корпоратив", "вечеринка", "праздник", "мероприятие", "бизнес", "коммерческий",
@@ -138,7 +138,7 @@ const GENERIC_ACTION_STEMS = new Set(
  */
 const LOW_SIGNAL_CONTEXT_STEMS = new Set(
   [
-    "пятно", "пятна", "загрязнение", "грязь", "след", "следы", "развод", "разводы", "налет", "пыль",
+    "пятно", "пятна", "загрязнение", "грязь", "след", "следы", "развод", "разводы", "пыль",
     "запах", "запахи", "вонь", "аромат", "дым", "гарь", "горелый", "горелого", "паленый", "пригоревший", "подгоревший",
     "квартира", "дом", "комната", "помещение",
     "свежее", "свежий", "старое", "старый", "засохшее", "срочно", "быстро", "самому", "время",
@@ -163,7 +163,7 @@ const ODOR_OBJECT_CONTEXT_STEMS = new Set(
 );
 
 const GENERIC_PROBLEM_STEMS = new Set(
-  ["пятно", "загрязнение", "грязь", "след", "развод", "налет", "пыль"].flatMap((w) => tokenizeRussianStems(w))
+  ["пятно", "загрязнение", "грязь", "след", "развод", "пыль"].flatMap((w) => tokenizeRussianStems(w))
 );
 
 /** Объекты не являются химическим источником пятна: при неуказанном веществе лучше общий гид объекта, чем случайный винный/кофейный протокол. */
@@ -511,8 +511,9 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       const queryDelicateLeather = intersectsAny(queryMaterialStems, DELICATE_LEATHER_STEMS);
       // Текстильная экстракция не переносится на пластик/дерево/стекло, а протокол
       // для шенилла/рогожки не считается безопасным для кожи, замши или нубука.
+      const candidateSupportsQueryMaterial = intersectsAny(queryMaterialStems, materialEvidenceStems);
       const materialMismatch =
-        (queryHardMaterial && candidateSoftTextile) ||
+        (queryHardMaterial && candidateSoftTextile && !candidateSupportsQueryMaterial) ||
         // Общий объектный гид можно вернуть как навигационный/триажный результат:
         // engine уже отдельно обрежет несовместимые шаги. А вот конкретный протокол
         // пятна нельзя считать применимым к коже/замше без явной поддержки материала.
