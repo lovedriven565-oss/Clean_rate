@@ -309,6 +309,63 @@ describe("assistant consultant", () => {
     assert.ok(answer.steps.length > 0);
   });
 
+  it("does not give reheating or degreasing advice for unexplained oven or kitchen odors", async () => {
+    const oven = await consult({
+      env: null,
+      query: "запах гари из духовки",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(oven.mode, "empty");
+    assert.equal(oven.steps.length, 0);
+
+    const kitchen = await consult({
+      env: null,
+      query: "как убрать запах из кухни",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(kitchen.mode, "empty");
+    assert.notEqual(kitchen.solution?.slug, "zhir-vytyazhka-kuhnya");
+  });
+
+  it("does not turn an unspecified food stain into appliance cleaning", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно от пищи",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(answer.steps.length, 0);
+  });
+
+  it("keeps explicitly burned food odors in compatible appliance protocols", async () => {
+    const oven = await consult({
+      env: null,
+      query: "запах пригоревшей еды в духовке",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(oven.solution?.slug, "guide-chistka-duhovki-mikrovolnovki");
+    assert.ok(oven.steps.length > 0);
+
+    const microwave = await consult({
+      env: null,
+      query: "запах горелой еды в микроволновке",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(microwave.solution?.slug, "zhir-i-zapah-v-mikrovolnovke");
+    assert.ok(microwave.steps.length > 0);
+  });
+
   it("summarizes through the LLM layer when AI is bound", async () => {
     const ai = {
       async run(model: string) {

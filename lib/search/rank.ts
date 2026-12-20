@@ -77,7 +77,7 @@ export const SOLUTION_CHEMICAL_ALIASES: Record<string, string[]> = {
     "холодильник", "морозилка", "морозильная", "камера", "полки", "дренаж", "протухло", "рыба", "мясо",
   ],
   "guide-chistka-duhovki-mikrovolnovki": [
-    "духовка", "духовой", "противень", "микроволновка", "свч", "печь", "пригорело", "пригоревший", "подгоревший", "еда", "еды", "пища", "пищи", "стеклокерамика", "плита",
+    "духовка", "духовой", "противень", "микроволновка", "свч", "печь", "пригорело", "пригоревший", "подгоревший", "стеклокерамика", "плита",
   ],
   "guide-moika-pola-bez-razvodov": [
     "пол", "полы", "ламинат", "паркет", "кварцвинил", "линолеум", "швабра", "моп",
@@ -101,6 +101,16 @@ export const SOLUTION_CHEMICAL_ALIASES: Record<string, string[]> = {
     "генеральная", "поддерживающая", "квартира", "дом", "комната", "порядок",
   ],
 };
+
+
+/** Пища внутри духовки/СВЧ релевантна именно как сгоревший источник запаха, а не как любое пятно пищи на любой поверхности. */
+const SOLUTION_COMBUSTION_ALIASES: Record<string, string[]> = {
+  "guide-chistka-duhovki-mikrovolnovki": ["еда", "еды", "пища", "пищи"],
+};
+
+function combustionAliasesForSolution(s: Solution): string[] {
+  return SOLUTION_COMBUSTION_ALIASES[s.id] ?? SOLUTION_COMBUSTION_ALIASES[s.slug] ?? [];
+}
 
 /**
  * Общие глаголы действия («помыть», «почистить», «убрать», «вывести»):
@@ -142,10 +152,10 @@ const ODOR_OBJECT_CONTEXT_STEMS = new Set(
   [
     "квартира", "дом", "комната", "помещение", "кухня", "ванная", "туалет", "санузел",
     "балкон", "лоджия", "подвал", "гараж", "машина", "автомобиль", "авто", "салон",
-    "холодильник", "морозилка", "шкаф", "гардероб", "обувь", "кроссовки", "сапоги", "кеды", "ковер",
+    "холодильник", "морозилка", "шкаф", "гардероб", "обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли", "ковер",
     "душ", "душевая", "кабина",
     "ковролин", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита", "чайник", "вытяжка", "камин",
-    "стиральная", "посудомоечная", "кондиционер", "увлажнитель",
+    "стиральная", "стирка", "посудомоечная", "кондиционер", "увлажнитель",
   ].flatMap((w) => tokenizeRussianStems(w))
 );
 
@@ -197,7 +207,7 @@ const APPLIANCE_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["appliance:oven", stemsOf(["духовка", "духовой", "плита"])],
   ["appliance:kettle", stemsOf(["чайник"])],
   ["appliance:hood", stemsOf(["вытяжка"])],
-  ["appliance:washing", stemsOf(["стиральная"])],
+  ["appliance:washing", stemsOf(["стиральная", "стирка"])],
   ["appliance:dishwasher", stemsOf(["посудомоечная"])],
   ["appliance:conditioner", stemsOf(["кондиционер", "увлажнитель"])],
 ];
@@ -326,7 +336,10 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   const scored = solutions
     .map((s): RankedSolutionMatch => {
       const surfaceLabel = (SURFACE_LABELS as Record<string, string>)[s.surface] ?? s.surface;
-      const aliases = aliasesForSolution(s);
+      const aliases = [
+        ...aliasesForSolution(s),
+        ...(hasCombustionCue ? combustionAliasesForSolution(s) : []),
+      ];
       const primaryText = [s.title, ...s.searchKeywords, ...aliases].join(" ");
       const secondaryText = [
         surfaceLabel,
@@ -400,17 +413,17 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         }
       }
 
-      const combustionEvidence = [...COMBUSTION_EVIDENCE_STEMS].some((stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem));
-      // Если протокол прямо совпал с названным сгоревшим источником («еда», «табак»),
-      // это само по себе доказательство; combustionEvidence нужен, когда источник выражен
-      // только состоянием «пригорело/гарь» без конкретного вещества.
-      const combustionMismatch = hasCombustionCue && !combustionEvidence && odorSourceHits === 0;
+      // Само слово «гарь/пригорело» в протоколе не доказывает безопасность при неизвестном
+      // источнике запаха: гарь может быть пищевым налётом, но также электрикой или плавящимся пластиком.
+      // Нужен прямой матч названного источника («еда», «табак») в title/keywords/aliases.
+      const combustionMismatch = hasCombustionCue && odorSourceHits === 0;
       const odorCausingSourceHit =
         odorSourceHits > 0 && [...matchedProblemSourceStems].some((stem) => ODOR_CAUSING_SOURCE_STEMS.has(stem));
+      const combustionSourceHit = hasCombustionCue && odorSourceHits > 0;
       const odorRelevant =
         s.problemType === "odor" ||
         odorCausingSourceHit ||
-        combustionEvidence ||
+        combustionSourceHit ||
         [...ODOR_QUERY_STEMS].some((stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem));
       const applianceMismatch =
         bareMachineQuery && (rawPrimary.includes("стиральн") || rawPrimary.includes("посудомоечн"));
