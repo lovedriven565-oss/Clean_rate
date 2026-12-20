@@ -520,6 +520,61 @@ describe("assistant consultant", () => {
     assert.ok(!iron.steps.some((step) => /дезодорант|подмыш/i.test(step.instruction)));
   });
 
+  it("keeps routine window washing with the window guide instead of adhesive scraping", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как помыть окна и стекла",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-moika-okon-bez-razvodov");
+    assert.ok(!answer.steps.some((step) => /скреб|антискотч|растворител/i.test(step.instruction)));
+  });
+
+  it("does not offer the deodorant textile protocol for wool, silk, or cashmere", async () => {
+    for (const query of [
+      "следы дезодоранта на белой шерстяной одежде",
+      "следы дезодоранта на шелковой блузке",
+      "следы дезодоранта на кашемировом свитере",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.equal(answer.steps.length, 0, query);
+    }
+
+    const cotton = await consult({
+      env: null,
+      query: "следы дезодоранта на хлопковой футболке",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(cotton.solution?.slug, "guide-pyatna-pota-dezodoranta-odezhdy");
+    assert.ok(!cotton.steps.some((step) => /перекис/i.test(`${step.instruction} ${step.tip ?? ""}`)));
+  });
+
+  it("does not treat explicitly uncoated wood as washable laminate or parquet", async () => {
+    const bare = await consult({
+      env: null,
+      query: "как мыть деревянный пол без покрытия",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(bare.mode, "empty");
+    assert.equal(bare.steps.length, 0);
+
+    const finished = await consult({
+      env: null,
+      query: "как помыть пол из дерева",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(finished.solution?.slug, "guide-moika-pola-bez-razvodov");
+  });
+
   it("does not turn post-renovation odor or dust into flood or acid-residue instructions", async () => {
     const odor = await consult({
       env: null,

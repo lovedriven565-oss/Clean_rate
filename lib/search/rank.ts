@@ -183,7 +183,8 @@ const SURFACE_OBJECT_CONTEXT_STEMS = new Set(
 const MATERIAL_CONTEXT_STEMS = new Set(
   [
     "замша", "замшевый", "нубук", "нубуковый", "кожа", "кожаный", "экокожа", "велюр", "велюровый", "флок", "шенилл",
-    "текстиль", "текстильный", "ткань", "тканевый", "хлопок", "лен", "шерсть", "рогожка", "жаккард",
+    "текстиль", "текстильный", "ткань", "тканевый", "хлопок", "лен", "шерсть", "шерстяной", "шерстяная",
+    "шелк", "шёлк", "шелковый", "шелковая", "кашемир", "кашемировый", "рогожка", "жаккард",
     "пластик", "пластиковый", "дерево", "деревянный", "стекло", "стеклянный",
     "ламинат", "паркет", "плитка", "керамика", "керамический", "металл", "металлический", "сталь", "стальной",
     "алюминий", "алюминиевый", "хром", "хромированный", "микрофибра", "синтетика", "синтетический",
@@ -312,7 +313,12 @@ const MATERIAL_FAMILY_PREFIXES: Array<[string, string[]]> = [
   ["ceramic", ["плитк", "керам", "фаянс", "санфаянс"]],
   ["glass", ["стекл"]],
   ["metal", ["метал", "стал", "алюмин", "хром"]],
+  ["wool", ["шерс", "шерст"]],
+  ["silk", ["шелк"]],
+  ["cashmere", ["кашемир"]],
 ];
+
+const DELICATE_TEXTILE_FAMILIES = new Set(["wool", "silk", "cashmere"]);
 
 function stemMatchesPrefixFamily(stem: string, prefixes: string[]): boolean {
   return prefixes.some((prefix) => stem.startsWith(prefix));
@@ -339,6 +345,7 @@ export interface RankedSolutionMatch {
   /** Совпадения по словам источника запаха («табак», «моча», «горелый пластик»). */
   odorSourceHits: number;
   objectPrimaryHits?: number;
+  specializedFixtureObjectMatch?: boolean;
   postrenovationObjectMatch?: boolean;
   /** true — протокол совпал только по общему типу проблемы/локации и не доказал химическую применимость. */
   weakEvidence: boolean;
@@ -427,6 +434,13 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   const hasRepairContext = effectiveSubjectStems.some((stem) => tokenizeRussianStems("ремонт").includes(stem));
   const genericQueryProblemStems = effectiveSubjectStems.filter((stem) => GENERIC_PROBLEM_STEMS.has(stem));
   const floorStem = tokenizeRussianStems("пол")[0];
+  const normalizedRaw = normalizedQuery.toLowerCase().replace(/ё/g, "е");
+  const hasBareWoodCue =
+    normalizedRaw.includes("без покрытия") ||
+    normalizedRaw.includes("без лака") ||
+    normalizedRaw.includes("нелакированн") ||
+    normalizedRaw.includes("необработанн") ||
+    normalizedRaw.includes("непокрыт");
 
   const scored = solutions
     .map((s): RankedSolutionMatch => {
@@ -534,6 +548,8 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       const queryDelicateLeather = intersectsAny(queryMaterialStems, DELICATE_LEATHER_STEMS);
       const queryMaterialFamilies = materialFamilies(queryMaterialStems);
       const candidateMaterialFamilies = materialFamilies(materialEvidenceStems);
+      const queryDelicateTextileFamilies = [...queryMaterialFamilies].filter((family) => DELICATE_TEXTILE_FAMILIES.has(family));
+      const unsupportedDelicateTextile = queryDelicateTextileFamilies.some((family) => !candidateMaterialFamilies.has(family));
       const sharesMaterialFamily = [...queryMaterialFamilies].some((family) => candidateMaterialFamilies.has(family));
       const candidateSupportsQueryMaterial =
         queryMaterialStems.size > 0 && (intersectsAny(queryMaterialStems, materialEvidenceStems) || sharesMaterialFamily);
@@ -561,6 +577,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       const woodFloorCareCompatible =
         exactFloorObjectHit &&
         queryMaterialFamilies.has("natural-wood") &&
+        !hasBareWoodCue &&
         ["laminate", "parquet", "wood-composite"].some((family) => candidateMaterialFamilies.has(family));
 
       // Если пользователь назвал другой объект, протокол с явным несовпадающим объектом не считается
@@ -603,7 +620,8 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       // может быть частью прибора, поэтому object match важнее формального material mismatch.
       const materialMismatch =
         (queryHardMaterial && !candidateSupportsQueryMaterial && !woodFloorCareCompatible && !exactApplianceObjectHit) ||
-        (queryDelicateLeather && !candidateDelicateLeather && !s.id.startsWith("guide-"));
+        (queryDelicateLeather && !candidateDelicateLeather && !s.id.startsWith("guide-")) ||
+        unsupportedDelicateTextile;
       const genericProblemEvidenceHit = genericQueryProblemStems.some(
         (stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)
       );
@@ -645,6 +663,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         specificPrimaryHits,
         odorSourceHits,
         objectPrimaryHits,
+        specializedFixtureObjectMatch: exactSpecializedFixtureObjectHit,
         postrenovationObjectMatch,
         // Конкретный источник/объект («горелый пластик») важнее общего слова «запах».
         // Без доказательства в title/keywords/aliases вторичное совпадение в шагах не считается.
@@ -664,8 +683,10 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     if ((a.postrenovationObjectMatch ?? false) !== (b.postrenovationObjectMatch ?? false)) {
       return a.postrenovationObjectMatch ? -1 : 1;
     }
-    const aExactFixtureProtocol = !a.isGuide && !a.weakEvidence && (a.objectPrimaryHits ?? 0) > 0 && a.specificPrimaryHits >= 2;
-    const bExactFixtureProtocol = !b.isGuide && !b.weakEvidence && (b.objectPrimaryHits ?? 0) > 0 && b.specificPrimaryHits >= 2;
+    const aExactFixtureProtocol =
+      !a.isGuide && !a.weakEvidence && a.specializedFixtureObjectMatch && (a.objectPrimaryHits ?? 0) > 0 && a.specificPrimaryHits >= 2;
+    const bExactFixtureProtocol =
+      !b.isGuide && !b.weakEvidence && b.specializedFixtureObjectMatch && (b.objectPrimaryHits ?? 0) > 0 && b.specificPrimaryHits >= 2;
     if (aExactFixtureProtocol !== bExactFixtureProtocol) {
       return aExactFixtureProtocol ? -1 : 1;
     }
