@@ -620,6 +620,61 @@ describe("assistant consultant", () => {
     assert.ok(answer.steps.length > 0);
   });
 
+  it("does not treat wool carpet material as animal hair contaminant", async () => {
+    const answer = await consult({
+      env: null,
+      query: "кошка пометила ковер из шерсти",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("treats excluded oil as absent finish rather than oiled wood", async () => {
+    const answer = await consult({
+      env: null,
+      query: "деревянный пол без лака и масла",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("does not turn an unspecified pet stain into wine treatment", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пятно от кошки на диване",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-divana");
+  });
+
+  it("does not heat and degrease an oven for unidentified residue", async () => {
+    const answer = await consult({
+      env: null,
+      query: "налет в духовке",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+  });
+
+  it("respects explicit denial of urine when removing pet fur", async () => {
+    const answer = await consult({
+      env: null,
+      query: "как убрать шерсть кошки с ковра, мочи нет",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "guide-obshchaya-chistka-kovra");
+  });
+
   it("distinguishes oiled wood from uncoated bare wood", async () => {
     const oiled = await consult({
       env: null,

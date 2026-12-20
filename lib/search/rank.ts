@@ -207,7 +207,9 @@ const EVENT_CONTEXT_STEMS = new Set(
   ["после", "ремонт", "время"].flatMap((w) => tokenizeRussianStems(w))
 );
 
-const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS, ...PROCESS_CONTEXT_STEMS, ...EVENT_CONTEXT_STEMS]);
+const GRAMMAR_CONTEXT_STEMS = new Set(["не", "нет"].flatMap((w) => tokenizeRussianStems(w)));
+
+const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS, ...PROCESS_CONTEXT_STEMS, ...EVENT_CONTEXT_STEMS, ...GRAMMAR_CONTEXT_STEMS]);
 
 /** Служебные слова заголовков не являются химическим источником. Если после их исключения
  * в title остаётся вещество, которого пользователь не называл, протокол нельзя выбирать
@@ -257,6 +259,9 @@ const APPLIANCE_OBJECT_GROUPS: Array<[string, Set<string>]> = [
 ];
 
 const SPECIALIZED_FIXTURE_STEMS = stemsOf(["камин", "душ", "душевая", "кабина", "унитаз", "раковина", "умывальник"]);
+// Налёт/отложения здесь технологически ожидаемы даже без точного названия вещества.
+// Духовка сюда не входит: неустановленный «налёт» не доказывает жир и не разрешает нагрев.
+const INHERENT_RESIDUE_OBJECT_STEMS = stemsOf(["камин", "душ", "душевая", "кабина", "чайник", "утюг"]);
 const ANIMAL_OWNER_STEMS = stemsOf(["кошка", "кошки", "кот", "кота", "кошачья", "собака", "собаки", "пес", "пса", "собачья", "питомец", "животное", "хомяк", "кролик"]);
 const ANIMAL_HAIR_NOUN_STEMS = stemsOf(["шерсть", "шерсти", "шерстью"]);
 const ANIMAL_URINE_EVIDENCE_STEMS = stemsOf(["моча", "писал", "описался", "метка", "пометил", "напрудил", "написал", "лоток"]);
@@ -432,24 +437,34 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
     ...EVENT_CONTEXT_STEMS,
     ...ANIMAL_OWNER_STEMS,
   ]);
+  const normalizedRaw = normalizedQuery.toLowerCase().replace(/ё/g, "е");
+  const urineDenied =
+    /(?:моч[a-zа-я0-9]*\s+нет|нет\s+моч[a-zа-я0-9]*|без\s+моч[a-zа-я0-9]*|не\s+(?:пометил|написал|напрудил|писал)[a-zа-я0-9]*)/iu.test(normalizedRaw);
   const problemSourceStems = new Set(
     effectiveSubjectStems.filter(
-      (stem) => specificSubjectStems.has(stem) && !ODOR_QUERY_STEMS.has(stem) && !nonSourceContextStems.has(stem)
+      (stem) =>
+        specificSubjectStems.has(stem) &&
+        !ODOR_QUERY_STEMS.has(stem) &&
+        !nonSourceContextStems.has(stem) &&
+        !(urineDenied && ANIMAL_URINE_EVIDENCE_STEMS.has(stem))
     )
   );
   const queryObjectStems = new Set(effectiveSubjectStems.filter((stem) => SURFACE_OBJECT_CONTEXT_STEMS.has(stem)));
-  const normalizedRaw = normalizedQuery.toLowerCase().replace(/ё/g, "е");
   const hasAnimalHairOwner = effectiveSubjectStems.some((stem) => ANIMAL_OWNER_STEMS.has(stem));
   const hasAnimalHairNoun = effectiveSubjectStems.some((stem) => ANIMAL_HAIR_NOUN_STEMS.has(stem));
-  const hasUrineEvidence = effectiveSubjectStems.some((stem) => ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
+  // Одна и та же форма «шерсти» бывает материалом («ковёр из шерсти») и animal hair
+  // («шерсть кошки»). Синтаксическая конструкция «из шерсти»/«шерстяной» важнее owner-контекста.
+  const woolMaterialConstruction = /(?:из\s+шерст|шерстян[a-zа-я0-9]*)/iu.test(normalizedRaw);
+  const hasUrineEvidence =
+    !urineDenied && effectiveSubjectStems.some((stem) => ANIMAL_URINE_EVIDENCE_STEMS.has(stem));
   const animalHairDryCleanup = hasAnimalHairOwner && hasAnimalHairNoun && !hasUrineEvidence;
   const queryMaterialStems = new Set(
     effectiveSubjectStems.filter(
-      (stem) => MATERIAL_CONTEXT_STEMS.has(stem) && !(hasAnimalHairOwner && ANIMAL_HAIR_NOUN_STEMS.has(stem))
+      (stem) => MATERIAL_CONTEXT_STEMS.has(stem) && !(hasAnimalHairOwner && ANIMAL_HAIR_NOUN_STEMS.has(stem) && !woolMaterialConstruction)
     )
   );
   const hasUnspecifiedProblem = effectiveSubjectStems.some((stem) => GENERIC_PROBLEM_STEMS.has(stem)) &&
-    !effectiveSubjectStems.some((stem) => specificSubjectStems.has(stem) && !NON_SOURCE_CONTEXT_STEMS.has(stem));
+    !effectiveSubjectStems.some((stem) => specificSubjectStems.has(stem) && !nonSourceContextStems.has(stem));
   const machineStem = tokenizeRussianStems("машина")[0];
   const bareMachineQuery = Boolean(
     machineStem &&
@@ -471,7 +486,11 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
   if (woodFloorQuery && /маслян[a-zа-я0-9]*\s+(?:дерев[a-zа-я0-9]+\s+)?пол[a-zа-я0-9]*/iu.test(normalizedRaw)) {
     problemSourceStems.delete(tokenizeRussianStems("масляный")[0]);
   }
-  const hasOilOrWaxFinish = normalizedRaw.includes("масл") || normalizedRaw.includes("воск") || normalizedRaw.includes("пропитан");
+  const positiveOilOrWaxFinish =
+    /(?:покрыт[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|пропитан[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|(?:маслян|восков)[a-zа-я0-9]*\s+(?:дерев[a-zа-я0-9]+\s+)?пол[a-zа-я0-9]*|пол[a-zа-я0-9]*\s+(?:под|со|с)\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*))/iu.test(normalizedRaw);
+  const negatedOilOrWaxFinish =
+    /(?:без\s+(?:лак[a-zа-я0-9]*\s+и\s+)?(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|не\s+покрыт[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*)|непокрыт[a-zа-я0-9]*\s+(?:масл[a-zа-я0-9]*|воск[a-zа-я0-9]*))/iu.test(normalizedRaw);
+  const hasOilOrWaxFinish = positiveOilOrWaxFinish && !negatedOilOrWaxFinish;
   const explicitlyNoFinish =
     normalizedRaw.includes("без покрытия") || normalizedRaw.includes("необработанн") || normalizedRaw.includes("непокрыт");
   const lacksOnlyLacquer = normalizedRaw.includes("без лака") || normalizedRaw.includes("нелакированн");
@@ -683,12 +702,13 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       // потому, что он упоминает тот же материал. Общие object-care гиды и протоколы,
       // которые сами прямо называют этот тип загрязнения, остаются доступны.
       const genericObjectCareGuide = s.id.startsWith("guide-") && s.problemType === "general";
+      const inherentResidueObjectHit = exactNonMaterialObjectStems.some((stem) => INHERENT_RESIDUE_OBJECT_STEMS.has(stem));
       const genericProblemMismatch =
         hasUnspecifiedProblem &&
         !genericObjectCareGuide &&
         hasUnmatchedCandidateSource &&
         !postrenovationObjectMatch &&
-        !(exactSpecializedFixtureObjectHit && genericProblemTypeCompatible && ["stain", "scale", "postrenovation"].includes(s.problemType));
+        !(inherentResidueObjectHit && genericProblemTypeCompatible && ["stain", "scale", "postrenovation"].includes(s.problemType));
       // Шерсть животного — сухой механический контекст уборки, а не доказательство мочи.
       // При явной моче/метке pet-urine протокол остаётся доступным.
       const animalHairUrineMismatch =
