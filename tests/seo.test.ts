@@ -15,6 +15,40 @@ import { CATEGORY_GUIDES } from "../lib/landings/category-guides.js";
 import { CATEGORIES } from "../lib/categories.js";
 import { getFooterLandingLinksByCity } from "../lib/landing.js";
 import { absoluteUrl, cityAlternates, pageAlternates, pageSocialMeta } from "../lib/site.js";
+import { NextRequest } from "next/server";
+import { proxy } from "../proxy.js";
+
+
+describe("canonical host redirects", () => {
+  it("redirects apex and www HTTP URLs to the HTTPS apex while preserving path and query", () => {
+    for (const source of [
+      "http://chistolab.pro/solutions?type=stain",
+      "http://www.chistolab.pro/rating?verified=1",
+    ]) {
+      const response = proxy(new NextRequest(source));
+      assert.equal(response.status, 301);
+      const target = new URL(response.headers.get("location") ?? "");
+      assert.equal(target.protocol, "https:");
+      assert.equal(target.hostname, "chistolab.pro");
+      assert.ok(target.pathname === "/solutions" || target.pathname === "/rating");
+      assert.ok(target.search.length > 0);
+    }
+  });
+
+  it("still redirects HTTPS www but leaves HTTPS apex and local development alone", () => {
+    const www = proxy(new NextRequest("https://www.chistolab.pro/brands"));
+    assert.equal(www.status, 301);
+    assert.equal(www.headers.get("location"), "https://chistolab.pro/brands");
+
+    const apex = proxy(new NextRequest("https://chistolab.pro/brands"));
+    assert.equal(apex.status, 200);
+    assert.equal(apex.headers.get("location"), null);
+
+    const local = proxy(new NextRequest("http://localhost:3000/brands"));
+    assert.equal(local.status, 200);
+    assert.equal(local.headers.get("location"), null);
+  });
+});
 
 describe("regional SEO architecture", () => {
   it("exposes city hubs only for open cities", () => {
