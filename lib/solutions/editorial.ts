@@ -50,6 +50,11 @@ export const CRI_COMMERCIAL_CARPET_URL = "https://carpet-rug.org/wp-content/uplo
 export const CRI_CARE_GUIDE_URL = "https://carpet-rug.org/wp-content/uploads/2024/09/Carpet-and-Rug-Care-Guide.pdf";
 export const SCHONBEK_CARE_URL = "https://schonbek.com/lighting-care/";
 export const CRYSTAL_CHANDELIER_GUIDE_URL = "https://www.1800lighting.com/blog/lighting-tips/how-to-clean-crystal-chandeliers-2.html";
+export const POLYCOR_GRANITE_CARE_URL = "https://www.polycor.com/wp-content/uploads/2023/12/Granite-Care-and-Maintenance-Guide.pdf";
+export const HARDSCAPE_GRANITE_WINTER_URL = "https://hardscape.co.uk/wp-content/uploads/2019/11/Granite-Stone-Maintenance-Sheet-1.pdf";
+export const NOTRAX_RUBBER_MAT_CLEANING_URL = "https://notrax.justrite.com/news/how-to-clean-a-rubber-backed-carpet-mat/";
+export const CANTON_STAINLESS_CARE_URL = "https://acim.nidec.com/elevators/-/media/elevators/canton-elevator/canton-arch-products/downloads/cleaning-and-maintenance-instructions.ashx";
+export const SCHINDLER_OWNER_GUIDE_URL = "https://www.schindler.com/content/dam/website/us/docs/services/elevator-preventative-maintenance-checklist.pdf";
 
 /**
  * Базовые проверяемые источники. Это не доказательство результата на каждом
@@ -146,6 +151,15 @@ export function getSolutionDefaultSources(context: EditorialContext): string[] {
   if (slug === "hrustalnaya-lyustra") {
     return uniqueSources([SOLUTION_METHODOLOGY_URL, SCHONBEK_CARE_URL, CRYSTAL_CHANDELIER_GUIDE_URL]);
   }
+  if (slug === "reagenty-na-granitnyh-stupenyah") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, POLYCOR_GRANITE_CARE_URL, HARDSCAPE_GRANITE_WINTER_URL]);
+  }
+  if (slug === "uborka-gryazezashitnyh-kovrov") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, NOTRAX_RUBBER_MAT_CLEANING_URL]);
+  }
+  if (slug === "razvody-na-nerzhaveyke-lifta") {
+    return uniqueSources([SOLUTION_METHODOLOGY_URL, CANTON_STAINLESS_CARE_URL, SCHINDLER_OWNER_GUIDE_URL]);
+  }
   if (slug === "uborka-ofisa-posle-korporativa") {
     return uniqueSources([SOLUTION_METHODOLOGY_URL, CRI_COMMERCIAL_CARPET_URL]);
   }
@@ -239,6 +253,11 @@ export const SOLUTION_SOURCE_LABELS: Record<string, string> = {
   [CRI_COMMERCIAL_CARPET_URL]: "Carpet and Rug Institute CRI 204: коммерческий ковролин — немедленно удалять проливы, промывать/экстрагировать и не смешивать несовместимые средства",
   [SCHONBEK_CARE_URL]: "Schonbek: уход за хрусталём, отключение питания, раствор спирта с дистиллированной водой и запрет аммиака",
   [CRYSTAL_CHANDELIER_GUIDE_URL]: "1800Lighting: безопасная чистка хрустальной люстры, отключение питания и правило не вращать светильник",
+  [POLYCOR_GRANITE_CARE_URL]: "Polycor: уход за гранитом, мягкий моющий раствор, нейлоновая щётка и предел 1200 psi для мойки давлением",
+  [HARDSCAPE_GRANITE_WINTER_URL]: "Hardscape: зимняя эксплуатация гранитной плитки, соли для обледенения и предварительный тест химии на малом участке",
+  [NOTRAX_RUBBER_MAT_CLEANING_URL]: "NoTrax: очистка ковра на резиновой основе, лимит давления 500 psi и запрет хлора/butyl-обезжиривателей",
+  [CANTON_STAINLESS_CARE_URL]: "Canton Elevator/Nidec: нержавейку протирать мягкой салфеткой по направлению шлифовки; хлор, кислоты и абразивы запрещены",
+  [SCHINDLER_OWNER_GUIDE_URL]: "Schindler: чек-лист эксплуатации кабины — чистый порожек, осмотр кнопок и нанесение polish/disinfectant на салфетку перед кабиной",
 };
 
 
@@ -295,6 +314,11 @@ const SOLUTION_PUBLICATION_BATCHES: Record<string, readonly string[]> = {
     "zapah-tabaka-v-kvartire",
     "vosk-ot-svechi-na-skateri",
     "glintveyn-na-kovre",
+  ],
+  "2026-12-21": [
+    "reagenty-na-granitnyh-stupenyah",
+    "uborka-gryazezashitnyh-kovrov",
+    "razvody-na-nerzhaveyke-lifta",
   ],
   "2026-12-17": [
     "mandarin-na-kovre",

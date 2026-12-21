@@ -5,7 +5,7 @@ import {
   ALKALI_SENSITIVE_SURFACES,
   checkProductSafety,
 } from "@/lib/ads/eligibility";
-import { seedProducts, type SeedProduct } from "@/db/seed-data";
+import type { SeedProduct } from "@/db/seed-data";
 import { SURFACE_LABELS, isSurface } from "@/lib/solutions/meta";
 import type { ProductSafetyProfile, Solution, SolutionSurface } from "@/lib/types";
 
@@ -111,7 +111,7 @@ export function formatProPhLabel(ph?: number | null): string | null {
 
 export function findSeedProduct(
   item: { productId?: string; brandId?: string; productName?: string; note?: string },
-  catalog: readonly SeedProduct[] = seedProducts,
+  catalog: readonly SeedProduct[],
 ): SeedProduct | undefined {
   if (item.productId) {
     const byId = catalog.find((p) => p.id === item.productId || p.slug === item.productId);

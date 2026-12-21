@@ -1,13 +1,13 @@
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 import type { AffiliateProduct } from "@/lib/types";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 export function ProductCard({ product }: { product: AffiliateProduct; index?: number }) {
   return (
-    <a
-      href={product.affiliateUrl}
-      target="_blank"
-      rel="noopener noreferrer"
+    <TrackedOutboundLink
+      outbound={{ entityType: "product", entityId: product.id, brandId: product.brandId, placement: "brand.profile_products" }}
+      rel="noopener noreferrer sponsored"
       className="group flex flex-col overflow-hidden rounded-panel border border-border bg-card transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-primary/25 hover:shadow-xl"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
@@ -46,6 +46,6 @@ export function ProductCard({ product }: { product: AffiliateProduct; index?: nu
           Характеристики, наличие и стоимость проверяйте на сайте продавца.
         </p>
       </div>
-    </a>
+    </TrackedOutboundLink>
   );
 }

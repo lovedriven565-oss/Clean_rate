@@ -44,7 +44,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const partnersDate = new Date("2026-11-16T00:00:00.000Z");
   const brandsPartnersDate = new Date("2026-11-26T00:00:00.000Z");
   const privacyDate = new Date("2026-12-15T00:00:00.000Z");
-  const termsDate = new Date("2026-11-26T00:00:00.000Z");
+  const termsDate = new Date("2026-12-21T00:00:00.000Z");
+  const advertisingDate = new Date("2026-12-21T00:00:00.000Z");
 
   // Для агрегаторов lastmod — реальный максимум updatedAt их сущностей,
   // а не зашитая дата: иначе краулер видит вечно «старые» /rating и /solutions.
@@ -92,6 +93,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/brands"), lastModified: brandsUpdated, changeFrequency: "weekly", priority: 0.7 },
     { url: absoluteUrl("/for-partners"), lastModified: partnersDate, changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/for-brands"), lastModified: brandsPartnersDate, changeFrequency: "monthly", priority: 0.5 },
+    { url: absoluteUrl("/advertising"), lastModified: advertisingDate, changeFrequency: "monthly", priority: 0.45 },
     { url: absoluteUrl("/privacy"), lastModified: privacyDate, changeFrequency: "yearly", priority: 0.2 },
     { url: absoluteUrl("/terms"), lastModified: termsDate, changeFrequency: "yearly", priority: 0.2 },
   ];

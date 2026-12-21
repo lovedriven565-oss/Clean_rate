@@ -31,12 +31,22 @@ const LazyCleanersByServiceSection = dynamic(
 
 const LazyVideoLabSection = dynamic(
   () => import("./VideoLabSection").then((module) => module.VideoLabSection),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => (
+      <SectionFallback heightClass="min-h-[58rem] lg:min-h-[46rem]">
+        Подготавливаем короткие видеоразборы…
+      </SectionFallback>
+    ),
+  },
 ) as ComponentType<{ solutions: HomeSolutionCard[] }>;
 
 const LazySeasonalBrandBanner = dynamic(
   () => import("./SeasonalBrandBanner").then((module) => module.SeasonalBrandBanner),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => <div aria-hidden className="my-4 min-h-[22rem] rounded-panel border border-border/60 bg-card/50" />,
+  },
 ) as ComponentType<SeasonalProps>;
 
 let payloadPromise: Promise<HomeIslandPayload> | null = null;

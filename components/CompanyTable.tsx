@@ -10,6 +10,7 @@ import { RatingSourceLink } from "@/components/RatingSourceLink";
 import { formatCompanyPriceFrom, formatNumber, formatRating } from "@/lib/format";
 import { getCategoryName } from "@/lib/categories";
 import { cn } from "@/lib/utils";
+import { toCompanyContactInfo } from "@/lib/companies/contact";
 
 const rankTone: Record<number, string> = {
   1: "bg-sponsor text-sponsor-foreground",
@@ -137,7 +138,7 @@ function CompanyTableRow({ company, rank, placement }: { company: Company; rank?
           <span className="font-data text-base font-semibold text-foreground">
             {company.priceFrom !== undefined ? `от ${formatCompanyPriceFrom(company.priceFrom, company)}` : "По запросу"}
           </span>
-          <CompanyContactActions company={company} compact placement={placement} />
+          <CompanyContactActions company={toCompanyContactInfo(company)} compact placement={placement} />
         </div>
       </div>
     </li>

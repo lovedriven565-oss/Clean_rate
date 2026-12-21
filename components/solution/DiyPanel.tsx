@@ -1,13 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AlertTriangle, ArrowUpRight, FlaskConical, Hand, ShieldCheck, ShoppingCart, Wallet } from "lucide-react";
+import { seedProducts } from "@/db/seed-data";
 import { buildHumanSafetyBadge, findSeedProduct } from "@/lib/ph";
-import type { Brand, Company, PriceEstimate, Solution } from "@/lib/types";
+import type { Brand, PriceEstimate, Solution } from "@/lib/types";
+import type { CompanyTrustContact } from "@/lib/companies/contact";
 import { SURFACE_LABELS } from "@/lib/solutions/meta";
 import { cn } from "@/lib/utils";
 import { DiyChecklist } from "./DiyChecklist";
 import { DeferredDiyEscalation, DeferredRescueCalculator, DeferredSolutionVideo } from "./DeferredActionIslands";
 import { WarningList } from "./WarningList";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 
 function stepPlaceholders(total: number, shown: number) {
@@ -53,7 +56,7 @@ export function DiyPanel({
   solution: Solution;
   brands: Brand[];
   estimates: PriceEstimate[];
-  companies: Company[];
+  companies: CompanyTrustContact[];
   /** Серверный рекламный слот dealer.local_partner — рендерится после блока средств. */
   dealerSlot?: ReactNode;
 }) {
@@ -147,7 +150,7 @@ export function DiyPanel({
           <ul className="mt-4 space-y-2.5">
             {[...recommended, ...alternatives].map((product) => {
               const brand = brandBySlugOrId(product.brandId);
-              const seedProduct = findSeedProduct(product);
+              const seedProduct = findSeedProduct(product, seedProducts);
               const safetyBadge = buildHumanSafetyBadge({
                 product: seedProduct,
                 surface: solution.surface,
@@ -233,16 +236,15 @@ export function DiyPanel({
                         О бренде
                       </Link>
                     )}
-                    {buyUrl && safetyBadge.verdict !== "forbidden" && (
-                      <a
-                        href={buyUrl}
-                        target="_blank"
+                    {brand && buyUrl && safetyBadge.verdict !== "forbidden" && (
+                      <TrackedOutboundLink
+                        outbound={{ entityType: "brand", entityId: brand.id, placement: "solution.diy_products", solutionId: solution.slug }}
                         rel="sponsored nofollow noopener"
                         className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-teal/25 bg-teal/10 px-3.5 text-xs font-semibold text-teal transition-colors hover:bg-teal hover:text-teal-foreground active:scale-[0.98]"
                       >
                         <ShoppingCart className="h-3.5 w-3.5" />
                         Купить
-                      </a>
+                      </TrackedOutboundLink>
                     )}
                   </div>
                 </li>

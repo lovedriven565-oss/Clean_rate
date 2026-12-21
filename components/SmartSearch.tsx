@@ -7,34 +7,10 @@ import { ArrowRight, Briefcase, Home, Loader2, Search, Sparkles, Wrench } from "
 import { Input } from "@/components/ui/primitives";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { cn } from "@/lib/utils";
-import { isEditableTarget, isSearchHotkey } from "@/lib/search/hotkey";
+import { SEARCH_KEYSHORTCUTS, useSearchHotkey } from "@/lib/search/useSearchHotkey";
 import { buildAssistantHref, type AssistantTiming } from "@/lib/assistant/engine";
 import type { SearchIntent } from "@/lib/types";
 import type { SearchResponse } from "@/app/api/search/route";
-
-export const SEARCH_KEYSHORTCUTS = "/ Control+K Meta+K";
-
-/**
- * Глобальный хоткей поиска (`/`, `⌘K`, `Ctrl+K`). Поиск на hero (`primary`) слушает в capture-фазе
- * и забирает событие, только пока он в кадре (onTrigger → true); иначе событие доходит до NavSearch.
- */
-export function useSearchHotkey(onTrigger: () => boolean, primary = false) {
-  const triggerRef = useRef(onTrigger);
-  useEffect(() => {
-    triggerRef.current = onTrigger;
-  });
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat) return;
-      if (!isSearchHotkey(event, isEditableTarget(event.target))) return;
-      if (triggerRef.current()) event.preventDefault();
-    }
-    const target: Window | Document = primary ? window : document;
-    target.addEventListener("keydown", onKeyDown as EventListener, primary);
-    return () => target.removeEventListener("keydown", onKeyDown as EventListener, primary);
-  }, [primary]);
-}
 
 /** Клавиша-подсказка в стиле Linear. */
 export function Kbd({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -104,7 +80,7 @@ export function assistantHrefFor(query: string, timing?: AssistantTiming): strin
 }
 
 /** Общая логика умного поиска — используется полноразмерным SmartSearch и компактным NavSearch */
-export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskAssistant; setQuery?: (value: string) => void } = {}) {
+export function useSmartSearch({ ask, setQuery: setQueryExternal, onNavigate }: { ask?: AskAssistant; setQuery?: (value: string) => void; onNavigate?: () => void } = {}) {
   const router = useRouter();
   const { countryCode } = useRegion();
   const [query, setQuery] = useState("");
@@ -158,9 +134,10 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal }: { ask?: AskA
     (href: string) => {
       setOpen(false);
       setHighlightedIndex(-1);
+      onNavigate?.();
       router.push(href);
     },
-    [router]
+    [router, onNavigate]
   );
 
   const showCompanies = effectiveIntent !== "pro" && (result?.companies.length ?? 0) > 0;

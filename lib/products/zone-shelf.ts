@@ -189,7 +189,9 @@ export function buildShelfProducts(
   for (const p of affiliate) {
     const existing = bySlug.get(p.slug);
     const merged: ShelfProduct = {
-      id: existing?.id ?? p.id,
+      // Коммерческая карточка и outbound-атрибуция принадлежат аффилиат-офферу;
+      // паспорт безопасности лишь дополняет его по slug и не должен подменять id.
+      id: p.id,
       slug: p.slug,
       brandId: p.brandId,
       brandName: brandName.get(p.brandId),

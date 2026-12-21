@@ -1,7 +1,17 @@
-import { seedCategories } from "@/db/seed-data";
 import type { Category, CategoryId } from "@/lib/types";
 
-export const CATEGORIES: Category[] = seedCategories as Category[];
+// Таксономия услуг статична и нужна клиентским компонентам. Держать её вне
+// seed-data.ts критично: иначе весь сид компаний/протоколов попадает в browser bundle.
+export const seedCategories: Category[] = [
+  { id: "apartments", name: "Уборка квартир", icon: "Home", brandId: "dyson" },
+  { id: "offices", name: "Уборка офисов", icon: "Building2", brandId: "bosch" },
+  { id: "upholstery", name: "Химчистка мебели", icon: "Sofa", brandId: "ecolab" },
+  { id: "windows", name: "Мытьё окон", icon: "AppWindow", brandId: "vileda-pro" },
+  { id: "post-renovation", name: "Уборка после ремонта", icon: "HardHat", brandId: "karcher" },
+  { id: "deep-cleaning", name: "Генеральная уборка", icon: "Sparkles", brandId: "karcher" },
+];
+
+export const CATEGORIES: Category[] = seedCategories;
 
 export const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
   CATEGORIES.map((c) => [c.id, c.name])

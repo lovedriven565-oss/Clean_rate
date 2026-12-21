@@ -4,10 +4,11 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { AssistantPanel } from "@/components/assistant/AssistantPanel";
+import { seedProducts } from "@/db/seed-data";
+import { toCompanyTrustContact } from "@/lib/companies/contact";
 import {
   getAllBrands,
   getAllCompanies,
-  getAllSolutions,
   getPriceEstimates,
 } from "@/lib/db/queries";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
@@ -24,11 +25,10 @@ export const metadata: Metadata = {
 };
 
 export default async function AssistantPage() {
-  const [companies, brands, estimates, solutions] = await Promise.all([
+  const [companies, brands, estimates] = await Promise.all([
     getAllCompanies(),
     getAllBrands(),
     getPriceEstimates(),
-    getAllSolutions(),
   ]);
 
   return (
@@ -64,10 +64,10 @@ export default async function AssistantPage() {
           </header>
           <Suspense>
             <AssistantPanel
-              companies={companies}
-              brands={brands}
+              companies={companies.map(toCompanyTrustContact)}
+              brands={brands.map((brand) => ({ id: brand.id, slug: brand.slug, name: brand.name, affiliateUrl: brand.affiliateUrl }))}
               estimates={estimates}
-              solutions={solutions}
+              productCatalog={seedProducts}
             />
           </Suspense>
         </div>

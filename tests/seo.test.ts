@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import sitemap from "../app/sitemap.js";
 import { getFallbackCompanies, getFallbackSolutions } from "../lib/db/fallback.js";
@@ -15,6 +16,106 @@ import { CATEGORY_GUIDES } from "../lib/landings/category-guides.js";
 import { CATEGORIES } from "../lib/categories.js";
 import { getFooterLandingLinksByCity } from "../lib/landing.js";
 import { absoluteUrl, cityAlternates, pageAlternates, pageSocialMeta } from "../lib/site.js";
+import { NextRequest } from "next/server";
+import { proxy } from "../proxy.js";
+import { buildCompanyProfileInsights, selectRelatedSolutionsForCompany } from "../lib/companies/profile-insights.js";
+import { companyCategoryHref } from "../lib/companies/navigation.js";
+
+
+describe("canonical host redirects", () => {
+  it("redirects apex and www HTTP URLs to the HTTPS apex while preserving path and query", () => {
+    for (const source of [
+      "http://chistolab.pro/solutions?type=stain",
+      "http://www.chistolab.pro/rating?verified=1",
+    ]) {
+      const response = proxy(new NextRequest(source));
+      assert.equal(response.status, 301);
+      const target = new URL(response.headers.get("location") ?? "");
+      assert.equal(target.protocol, "https:");
+      assert.equal(target.hostname, "chistolab.pro");
+      assert.ok(target.pathname === "/solutions" || target.pathname === "/rating");
+      assert.ok(target.search.length > 0);
+    }
+  });
+
+  it("still redirects HTTPS www but leaves HTTPS apex and local development alone", () => {
+    const www = proxy(new NextRequest("https://www.chistolab.pro/brands"));
+    assert.equal(www.status, 301);
+    assert.equal(www.headers.get("location"), "https://chistolab.pro/brands");
+
+    const apex = proxy(new NextRequest("https://chistolab.pro/brands"));
+    assert.equal(apex.status, 200);
+    assert.equal(apex.headers.get("location"), null);
+
+    const local = proxy(new NextRequest("http://localhost:3000/brands"));
+    assert.equal(local.status, 200);
+    assert.equal(local.headers.get("location"), null);
+  });
+});
+
+
+describe("company profile SEO insights", () => {
+  it("uses only existing trust signals and turns missing evidence into pre-order questions", () => {
+    const companies = getFallbackCompanies();
+    const verified = companies.find((company) => company.slug === "spectrclean");
+    const sparse = companies.find((company) => company.slug === "chistiy-kit");
+    assert.ok(verified && sparse);
+
+    const verifiedInsights = buildCompanyProfileInsights(verified);
+    assert.ok(verifiedInsights.visibleFacts.some((fact) => fact.includes("сверены редакцией")));
+    assert.ok(verifiedInsights.visibleFacts.some((fact) => fact.includes("стартовая цена")));
+    assert.ok(verifiedInsights.clarificationQuestions.some((question) => question.includes("независимые отзывы")));
+
+    const sparseInsights = buildCompanyProfileInsights(sparse);
+    assert.ok(!sparseInsights.visibleFacts.some((fact) => fact.includes("сверены редакцией")));
+    assert.ok(sparseInsights.clarificationQuestions.some((question) => question.includes("химия и техника")));
+    assert.ok(sparseInsights.clarificationQuestions.some((question) => question.includes("договор")));
+  });
+
+  it("links companies only to published protocols of their own service categories", () => {
+    const company = getFallbackCompanies().find((item) => item.slug === "spectrclean");
+    assert.ok(company);
+    const related = selectRelatedSolutionsForCompany(company, getFallbackSolutions());
+    assert.ok(related.length > 0);
+    assert.ok(related.every((solution) => solution.status === "published"));
+    assert.ok(related.every((solution) => solution.relatedCategory && company.categories.includes(solution.relatedCategory)));
+    assert.ok(related.every((solution) => solution.slug && solution.title));
+  });
+});
+
+
+describe("company structured data integrity", () => {
+  it("does not claim LocalBusiness rich data when the address is unverified", () => {
+    const page = readFileSync(new URL("../app/companies/[slug]/page.tsx", import.meta.url), "utf8");
+    assert.ok(page.includes('company.address ? "LocalBusiness" : "Organization"'), "company schema must fall back to Organization without a verified street address");
+    assert.ok(page.includes("company.address && company.priceFrom !== undefined"), "priceRange is a LocalBusiness-only property and must not appear on Organization fallback");
+  });
+});
+
+describe("brand profile SEO transparency", () => {
+  it("explains the public trust-index formula and links the advertising policy", () => {
+    const page = readFileSync(new URL("../app/brands/[slug]/page.tsx", import.meta.url), "utf8");
+    assert.ok(page.includes("BRAND_SCORE_WEIGHTS"), "brand profile must expose score weights");
+    assert.ok(page.includes("использование профи"), "brand profile must separate adoption evidence");
+    assert.ok(page.includes("интерес читателей"), "brand profile must separate audience interest");
+    assert.ok(page.includes('href="/advertising"'), "brand profile must link advertising independence policy");
+    assert.ok(page.includes("не оценка качества продукта"), "brand profile must not present the index as product-quality verdict");
+  });
+
+  it("does not emit Product rich-result schema on multi-product brand profiles", () => {
+    const page = readFileSync(new URL("../app/brands/[slug]/page.tsx", import.meta.url), "utf8");
+    assert.ok(!page.includes('"@type": "Product"'), "brand profiles list multiple products and must not claim single-product rich results");
+  });
+});
+
+
+describe("company navigation for closed markets", () => {
+  it("falls back to the rating instead of linking disabled-market landings that 404", () => {
+    assert.equal(companyCategoryHref("almaty", "apartments", false), "/rating?category=apartments");
+    assert.equal(companyCategoryHref(undefined, "apartments", true), "/rating?category=apartments");
+    assert.equal(companyCategoryHref("minsk", "apartments", true), "/minsk/uborka-kvartir");
+  });
+});
 
 describe("regional SEO architecture", () => {
   it("exposes city hubs only for open cities", () => {

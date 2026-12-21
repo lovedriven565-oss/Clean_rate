@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Hand, Sparkles } from "lucide-react";
+import { ArrowRight, Hand, SearchX, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { SolutionsExplorer } from "@/components/solution/SolutionsExplorer";
+import { SolutionsExplorer, type SolutionFilterItem } from "@/components/solution/SolutionsExplorer";
+import { SolutionCard } from "@/components/solution/SolutionCard";
 import { getAllSolutions } from "@/lib/db/queries";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 import { serializeJsonLd } from "@/lib/solutions/structured-data";
+import type { Solution } from "@/lib/types";
 
 const title = "Решения задач чистоты: пятна, запахи и налёт";
 const description =
@@ -18,6 +20,31 @@ export const metadata: Metadata = {
   alternates: pageAlternates("/solutions"),
   ...pageSocialMeta("/solutions", title, description),
 };
+
+
+/** В браузер уходит только минимум для фильтра; сами карточки остаются серверным HTML. */
+function toFilterItem(solution: Solution): SolutionFilterItem {
+  return {
+    id: solution.id,
+    problemType: solution.problemType,
+    surface: solution.surface,
+    searchText: [
+      solution.title,
+      solution.material ?? "",
+      ...solution.searchKeywords,
+      ...solution.diySteps.map((step) => step.instruction),
+    ].join(" ").toLowerCase(),
+  };
+}
+
+function countSolutions<T extends string>(solutions: Solution[], key: "problemType" | "surface"): Partial<Record<T, number>> {
+  const counts: Partial<Record<T, number>> = {};
+  for (const solution of solutions) {
+    const value = solution[key] as T;
+    counts[value] = (counts[value] ?? 0) + 1;
+  }
+  return counts;
+}
 
 export default async function SolutionsPage() {
   const solutions = await getAllSolutions();
@@ -79,7 +106,38 @@ export default async function SolutionsPage() {
         </section>
 
         <section className="container py-6 sm:py-14">
-          <SolutionsExplorer solutions={solutions} />
+          <SolutionsExplorer
+            solutions={published.map(toFilterItem)}
+            typeCounts={countSolutions(published, "problemType")}
+            surfaceCounts={countSolutions(published, "surface")}
+          />
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {published.map((solution, index) => (
+              <div
+                key={solution.id}
+                data-solution-item
+                data-solution-id={solution.id}
+                className={index >= 6 ? "min-w-0 [content-visibility:auto] [contain-intrinsic-height:auto_430px]" : "min-w-0"}
+              >
+                <SolutionCard solution={solution} />
+              </div>
+            ))}
+          </div>
+          <div
+            data-solutions-empty
+            hidden
+            className="mt-4 flex flex-col items-center gap-3 rounded-panel border border-dashed border-border bg-card/50 p-12 text-center"
+          >
+            <SearchX className="h-8 w-8 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">Для этой комбинации решений пока нет.</p>
+            <button
+              type="button"
+              data-solutions-reset
+              className="text-sm font-semibold text-teal hover:underline"
+            >
+              Сбросить фильтры
+            </button>
+          </div>
         </section>
 
         <section className="container pb-16 sm:pb-24">

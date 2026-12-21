@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -28,7 +28,6 @@ import { PriceRange } from "@/components/solution/PriceRange";
 import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Input } from "@/components/ui/primitives";
-import { trackClick } from "@/lib/analytics";
 import {
   parseAssistantTiming,
   type AssistantAnswer,
@@ -42,8 +41,11 @@ import { SURFACE_LABELS } from "@/lib/solutions/meta";
 import { useAssistantConsult } from "@/lib/assistant/useAssistantConsult";
 import { PhotoAssist } from "@/components/assistant/PhotoAssist";
 import { UsefulnessFeedback } from "@/components/feedback/UsefulnessFeedback";
-import type { Brand, Company, PriceEstimate, Solution, SolutionSurface } from "@/lib/types";
+import type { Brand, PriceEstimate, Solution, SolutionSurface } from "@/lib/types";
+import type { SeedProduct } from "@/db/seed-data";
+import type { CompanyTrustContact } from "@/lib/companies/contact";
 import { cn, scrollBehavior } from "@/lib/utils";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 const ASSISTANT_PHOTO_BETA_ENABLED = process.env.NEXT_PUBLIC_PHOTO_BETA === "1";
 
@@ -63,10 +65,43 @@ const TIMING_OPTIONS: { value: AssistantTiming; label: string; hint: string }[] 
 ];
 
 export interface AssistantPanelProps {
-  companies?: Company[];
-  brands?: Brand[];
+  companies?: CompanyTrustContact[];
+  brands?: Pick<Brand, "id" | "slug" | "name" | "affiliateUrl">[];
   estimates?: PriceEstimate[];
-  solutions?: Solution[];
+  productCatalog?: SeedProduct[];
+}
+
+
+type AssistantUrlQuery = {
+  query: string;
+  timing?: AssistantTiming;
+  material?: string;
+  key: string;
+};
+
+/** Маленький reactive-мост query string → панель. Он изолирован в Suspense, чтобы
+ * useSearchParams не выключал SSR всего assistant-экрана, но переходы на тот же
+ * маршрут с новым ?q= по-прежнему запускали консультацию. */
+function AssistantQueryReader({ onQuery }: { onQuery: (value: AssistantUrlQuery) => void }) {
+  const queryString = useSearchParams().toString();
+
+  useEffect(() => {
+    const timeout = globalThis.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      const query = params.get("q")?.trim() ?? "";
+      const timing = parseAssistantTiming(params.get("timing"));
+      const material = params.get("material")?.trim().slice(0, 120) || undefined;
+      onQuery({
+        query,
+        timing,
+        material,
+        key: `${query}::${timing ?? ""}::${material ?? ""}`,
+      });
+    }, 0);
+    return () => globalThis.clearTimeout(timeout);
+  }, [queryString, onQuery]);
+
+  return null;
 }
 
 /** Панель ИИ-технолога ChistoLab: точечный диагноз + полный ответ «Два пути» на одном экране.
@@ -75,23 +110,20 @@ export function AssistantPanel({
   companies = [],
   brands = [],
   estimates = [],
-  solutions = [],
+  productCatalog = [],
 }: AssistantPanelProps) {
-  const params = useSearchParams();
   const { market, city } = useRegion();
-  const initialQuery = params.get("q")?.trim() ?? "";
-  const initialTiming = parseAssistantTiming(params.get("timing"));
-  const initialMaterial = params.get("material")?.trim().slice(0, 120) || undefined;
 
-  const [query, setQuery] = useState(initialQuery);
-  const [timing, setTiming] = useState<AssistantTiming | undefined>(initialTiming);
-  const [material, setMaterial] = useState<string | undefined>(initialMaterial);
+  const [query, setQuery] = useState("");
+  const [timing, setTiming] = useState<AssistantTiming | undefined>(undefined);
+  const [material, setMaterial] = useState<string | undefined>(undefined);
   const [selectedSlug, setSelectedSlug] = useState<string | undefined>(undefined);
   const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>({});
   const { answer, loading, received, consult, applyAnswer } = useAssistantConsult();
   const answerRef = useRef<HTMLDivElement>(null);
   const pendingRef = useRef<HTMLDivElement>(null);
   const autoSubmittedRef = useRef<string | null>(null);
+  const lastUrlKeyRef = useRef<string | null>(null);
 
   const runConsultation = useCallback(
     (
@@ -115,20 +147,36 @@ export function AssistantPanel({
     }
   }, [loading, answer, received]);
 
-  // Авто-запуск при переходе из умного поиска или экспресс-триажа (/assistant?q=...&timing=...)
-  useEffect(() => {
-    const autoKey = `${initialQuery}::${initialTiming ?? ""}`;
-    if (initialQuery && autoSubmittedRef.current !== autoKey) {
-      autoSubmittedRef.current = autoKey;
-      setQuery(initialQuery);
-      setTiming(initialTiming);
-      void runConsultation(initialQuery, {
-        timing: initialTiming ?? timing,
-        material,
-        solutionSlug: selectedSlug,
+  const applyUrlQuery = useCallback((initial: AssistantUrlQuery) => {
+    if (lastUrlKeyRef.current === initial.key) return;
+    lastUrlKeyRef.current = initial.key;
+
+    // Пустой `/assistant` — не новая задача: navbar-ссылка не должна стирать
+    // чек-лист уже открытого ответа. Но автозапуск переармится, чтобы возврат
+    // на прежний `?q=` после пустого состояния мог выполниться заново.
+    if (!initial.query) {
+      autoSubmittedRef.current = null;
+      return;
+    }
+
+    // Новый непустой URL — это новая пользовательская задача, а не refinement предыдущей.
+    // Отсутствующие timing/material должны честно очищаться: иначе старое состояние
+    // не влияет на первый запрос, но неожиданно возвращается в следующий refinement.
+    setTiming(initial.timing);
+    setMaterial(initial.material);
+    setSelectedSlug(undefined);
+    setCheckedSteps({});
+
+    if (autoSubmittedRef.current !== initial.key) {
+      autoSubmittedRef.current = initial.key;
+      setQuery(initial.query);
+      void runConsultation(initial.query, {
+        timing: initial.timing,
+        material: initial.material,
+        solutionSlug: undefined,
       });
     }
-  }, [initialQuery, initialTiming, material, runConsultation, selectedSlug, timing]);
+  }, [runConsultation]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -187,11 +235,9 @@ export function AssistantPanel({
     setCheckedSteps((prev) => ({ ...prev, [order]: !prev[order] }));
   }
 
-  // Полный объект решения из базы (для совместимости с компонентами смет и компаний)
+  // Компактная реконструкция выбранного решения из ответа API: полный каталог не сериализуется в браузер
   const fullSolution = useMemo<Solution | null>(() => {
     if (!answer?.solution) return null;
-    const fromProp = solutions.find((s) => s.slug === answer.solution!.slug);
-    if (fromProp) return fromProp;
     return {
       id: answer.solution.id,
       slug: answer.solution.slug,
@@ -210,7 +256,7 @@ export function AssistantPanel({
       relatedCategory: answer.solution.relatedCategory,
       status: "published",
     };
-  }, [answer, solutions]);
+  }, [answer]);
 
   const solutionEstimates = useMemo(() => {
     if (!answer?.solution) return [];
@@ -247,6 +293,9 @@ export function AssistantPanel({
 
   return (
     <div className="mt-8">
+      <Suspense fallback={null}>
+        <AssistantQueryReader onQuery={applyUrlQuery} />
+      </Suspense>
       {/* Панель ввода и первичного триажа */}
       <Panel variant="glass" className="p-4 sm:p-5">
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
@@ -643,7 +692,7 @@ export function AssistantPanel({
                           brandId: p.brandId,
                           productName: p.productName,
                           note: p.note,
-                        });
+                        }, productCatalog);
                         const safetyBadge = buildHumanSafetyBadge({
                           product: seedProduct,
                           surface: answer.solution?.surface,
@@ -712,16 +761,15 @@ export function AssistantPanel({
                                     О бренде
                                   </Link>
                                 )}
-                                {buyUrl && (
-                                  <a
-                                    href={buyUrl}
-                                    target="_blank"
+                                {brand && buyUrl && (
+                                  <TrackedOutboundLink
+                                    outbound={{ entityType: "brand", entityId: brand.id, placement: "assistant.products", solutionId: answer.solution?.slug }}
                                     rel="sponsored nofollow noopener"
                                     className="inline-flex min-h-11 shrink-0 items-center sm:min-h-8 gap-1.5 rounded-full border border-teal/25 bg-teal/10 px-3 text-xs font-semibold text-teal transition-colors hover:bg-teal hover:text-teal-foreground"
                                   >
                                     <ShoppingCart className="h-3.5 w-3.5" />
                                     Купить
-                                  </a>
+                                  </TrackedOutboundLink>
                                 )}
                               </div>
                             </div>
@@ -840,22 +888,13 @@ export function AssistantPanel({
                               />
                             )}
                             {company.telegramUrl && (
-                              <a
-                                href={company.telegramUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                              <TrackedOutboundLink
+                                outbound={{ entityType: "company", entityId: company.id, targetType: "telegram", categoryId, placement: "assistant.companies" }}
                                 aria-label={`Telegram ${company.name}`}
-                                onClick={() =>
-                                  trackClick({
-                                    companyId: company.id,
-                                    categoryId,
-                                    clickType: "telegram",
-                                  })
-                                }
                                 className="inline-flex h-11 w-11 items-center sm:h-9 sm:w-9 justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-teal/40 hover:text-teal"
                               >
                                 <MessageCircle className="h-4 w-4" />
-                              </a>
+                              </TrackedOutboundLink>
                             )}
                           </div>
                         </li>

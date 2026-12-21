@@ -2,10 +2,10 @@
 
 import { ArrowUpRight, FileText, GraduationCap, Presentation, Store } from "lucide-react";
 import { useRegion } from "@/components/providers/RegionProvider";
-import { trackEvent } from "@/lib/analytics";
-import { adCtaMeta, adTrackingEntity, type AdCtaIcon } from "@/lib/ads/presentation";
+import { adCtaMeta, type AdCtaIcon } from "@/lib/ads/presentation";
 import type { EligibleAd } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 const icons: Record<AdCtaIcon, typeof Store> = {
   store: Store,
@@ -35,21 +35,14 @@ export function AdCta({
   const meta = adCtaMeta(ad);
   const Icon = icons[meta.icon];
 
-  const handleClick = () =>
-    trackEvent({
-      ...adTrackingEntity(ad),
-      eventType: "website",
-      campaignId: ad.campaignId,
-      countryCode,
-      metadata: { placement: ad.placement, ctaType: ad.ctaType, brandId: ad.brandId },
-    });
-
   return (
-    <a
-      href={ad.ctaUrl}
-      target="_blank"
+    <TrackedOutboundLink
+      outbound={{
+        entityType: "campaign",
+        entityId: ad.campaignId,
+        countryCode,
+      }}
       rel="noopener noreferrer sponsored"
-      onClick={handleClick}
       aria-label={`${meta.label} — ${ad.brandName} (реклама, откроется в новой вкладке)`}
       className={cn(
         "group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-200 hover:-translate-y-0.5 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -64,6 +57,6 @@ export function AdCta({
     >
       <Icon className="h-4 w-4 shrink-0 opacity-80 transition-opacity group-hover:opacity-100" />
       {meta.label}
-    </a>
+    </TrackedOutboundLink>
   );
 }

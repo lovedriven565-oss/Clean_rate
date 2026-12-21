@@ -1,4 +1,5 @@
 import { CATEGORY_SLUGS } from "@/lib/categories";
+import { isNoiseDemandQuery } from "@/lib/search/demand";
 import type { Category, CategoryId, IntentKeyword, SearchIntent, Solution } from "@/lib/types";
 
 /** Окно радара: текущие N дней против предыдущих N дней. */
@@ -81,7 +82,8 @@ export function buildDemandRadar(input: {
   events: DemandEventCount[];
   missed: MissedSearch[];
 }): DemandRadar {
-  const { keywords, solutions, categories, companies, events, missed } = input;
+  const { keywords, solutions, categories, companies, events } = input;
+  const missed = input.missed.filter((item) => !isNoiseDemandQuery(item.query));
   const solutionBySlug = new Map(solutions.map((s) => [s.slug, s]));
 
   // 1. Темы: ключи интентов, сгруппированные по протоколу + реальные просмотры его страницы.

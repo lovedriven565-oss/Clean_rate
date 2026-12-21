@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { MessageCircle, Phone } from "lucide-react";
 import { trackClick } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 interface StickyCallBarProps {
   /** Название компании/контекста для подписи кнопки */
@@ -77,16 +78,25 @@ export function StickyCallBar({
               </a>
             )}
             {telegramUrl && (
-              <a
-                href={telegramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Telegram ${label}`}
-                onClick={() => companyId && trackClick({ companyId, categoryId, clickType: "telegram", placement })}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary"
-              >
-                <MessageCircle className="h-4 w-4" />
-              </a>
+              companyId ? (
+                <TrackedOutboundLink
+                  outbound={{ entityType: "company", entityId: companyId, targetType: "telegram", categoryId, placement }}
+                  aria-label={`Telegram ${label}`}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                </TrackedOutboundLink>
+              ) : (
+                <a
+                  href={telegramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Telegram ${label}`}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                </a>
+              )
             )}
           </>
         ) : (

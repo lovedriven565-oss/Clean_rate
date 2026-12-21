@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getAllCampaigns } from "@/lib/ads/queries";
+import { isCampaignMeasurementOpen } from "@/lib/ads/measurement";
 import { recordAnalyticsEvent } from "@/lib/db/queries";
 import { parseImpressionEvent } from "@/lib/analytics/validation";
-import { checkRateLimit, tooManyRequests } from "@/lib/security/guard";
+import { checkRateLimit, isObviousAutomationRequest, tooManyRequests } from "@/lib/security/guard";
 
 const MAX_BODY_BYTES = 8 * 1024;
 
@@ -22,9 +23,13 @@ export async function POST(request: Request) {
 
   if (event.campaignId) {
     const campaign = (await getAllCampaigns()).find((c) => c.id === event.campaignId);
-    if (!campaign || (campaign.brandId !== event.entityId && campaign.productId !== event.entityId)) {
+    if (!campaign || !isCampaignMeasurementOpen(campaign, "impression") || (campaign.brandId !== event.entityId && campaign.productId !== event.entityId)) {
       return NextResponse.json({ ok: false, error: "Неизвестная кампания" }, { status: 400 });
     }
+  }
+
+  if (isObviousAutomationRequest(request)) {
+    return NextResponse.json({ ok: true, persisted: false, duplicate: false, filtered: "automation" });
   }
 
   const result = await recordAnalyticsEvent(event);

@@ -53,7 +53,8 @@ jobs:
   lighthouse:
     name: lighthouse ci
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # 9 ключевых URL × 3 прогона: запас нужен даже при зелёных метриках.
+    timeout-minutes: 40
     needs: [check, build]
     steps:
       - uses: actions/checkout@v4

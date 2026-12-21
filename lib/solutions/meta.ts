@@ -1,4 +1,4 @@
-import type { Solution, SolutionAudience, SolutionProblemType, SolutionSeverity, SolutionSurface } from "@/lib/types";
+import type { DiyStep, Solution, SolutionAudience, SolutionProblemType, SolutionSeverity, SolutionSurface } from "@/lib/types";
 
 /** Человекочитаемые подписи для фасетов графа решений — единый источник для фильтров, карточек и SEO. */
 
@@ -99,8 +99,8 @@ export function solutionMetaTitle(solution: Solution): string {
 }
 
 /** Короткое описание для карточек и meta description — первый шаг протокола без хвоста. */
-export function solutionSummary(solution: Solution, maxLength = 150): string {
-  const first = solution.diySteps[0]?.instruction ?? solution.whenToCallPro;
+export function solutionSummary(solution: { diySteps?: DiyStep[]; whenToCallPro: string }, maxLength = 150): string {
+  const first = solution.diySteps?.[0]?.instruction ?? solution.whenToCallPro;
   if (first.length <= maxLength) return first;
   const cut = first.slice(0, maxLength);
   return `${cut.slice(0, cut.lastIndexOf(" "))}…`;

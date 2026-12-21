@@ -292,7 +292,7 @@ export function PartnerLeadForm({
         <Building2 className="h-3.5 w-3.5" />
         Базовое размещение в каталоге бесплатно. Платные опции обсуждаются после заявки.
       </p>
-      <p className="text-center text-[11px] leading-5 text-muted-foreground/80">{NON_OFFER_DISCLAIMER}</p>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">{NON_OFFER_DISCLAIMER}</p>
     </form>
   );
 }

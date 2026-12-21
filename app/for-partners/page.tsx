@@ -1,43 +1,15 @@
-"use client";
-
-import { Suspense, useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { motion } from "motion/react";
-import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import { BadgeCheck, Building2, Check, Phone, ShieldCheck, Users } from "lucide-react";
+import Link from "next/link";
+import { Building2, Check, Phone, ShieldCheck } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { PartnerLeadForm } from "@/components/PartnerLeadForm";
 import { StatCounter } from "@/components/StatCounter";
-import { useRegion } from "@/components/providers/RegionProvider";
-import { SpotlightCard } from "@/components/ui/fx";
-import { Button } from "@/components/ui/primitives";
+import { PartnerConversionSection } from "@/components/partners/PartnerConversionSection";
 import { CATEGORIES } from "@/lib/categories";
 import { seedCompanies } from "@/db/seed-data";
-import { ENABLED_MARKETS, getCityByName, openCities } from "@/lib/markets";
+import { ENABLED_MARKETS, openCities } from "@/lib/markets";
 import { pluralize } from "@/lib/format";
 import { absoluteUrl } from "@/lib/site";
-import {
-  NON_OFFER_DISCLAIMER,
-  formatProBudget,
-  formatProRegularBudget,
-  parsePartnerPrefill,
-  proBudgetCaption,
-  type PartnerPlan,
-  type PartnerPrefill,
-} from "@/lib/partners";
-import { scrollBehavior } from "@/lib/utils";
-
-/** Читает ?company=&city=&plan=&categories= (ссылка из профиля компании). Отдельно — под Suspense для SSG. */
-function PartnerPrefillReader({ onPrefill }: { onPrefill: (prefill: PartnerPrefill) => void }) {
-  const query = useSearchParams().toString();
-  useEffect(() => {
-    const prefill = parsePartnerPrefill(new URLSearchParams(query));
-    if (prefill) onPrefill(prefill);
-  }, [query, onPrefill]);
-  return null;
-}
 
 const enabledCities = ENABLED_MARKETS.flatMap((market) => openCities(market).map((city) => city.name));
 const enabledCitiesLabel = new Intl.ListFormat("ru", { type: "conjunction" }).format(enabledCities);
@@ -60,44 +32,7 @@ const steps = [
   },
 ];
 
-const features = [
-  "Карточка с прямыми контактами и ценами",
-  "Органический рейтинг на основе реальных отзывов",
-  "Прямой контакт клиентов без комиссии платформы",
-  "Участие в рекомендациях каталога и протоколах",
-];
-
-const partnerFeatures = [
-  "Бейдж «Спонсор» с открытой маркировкой",
-  "Первая строка над рейтингом в вашем городе и категории",
-  "Спецразмещение в протоколах решений (блок мастера после DIY-чеклиста)",
-  "Спонсорский блок на главной и в выдаче категории",
-  "Фиксированная цена за месяц: без оплаты за звонок и отчётности по кликам",
-];
-
 export default function ForPartnersPage() {
-  const reduce = usePrefersReducedMotion();
-  const { countryCode } = useRegion();
-  const [plan, setPlan] = useState<PartnerPlan>("base");
-  const [prefill, setPrefill] = useState<PartnerPrefill | null>(null);
-  // Ориентир бюджета — в валюте рынка компании из ссылки, иначе — региона посетителя.
-  const budgetCountry = (prefill?.city && getCityByName(prefill.city)?.market.countryCode) || countryCode;
-  const proBudget = formatProBudget(budgetCountry);
-
-  const applyPrefill = useCallback((next: PartnerPrefill) => {
-    setPrefill(next);
-    if (next.plan) setPlan(next.plan);
-  }, []);
-
-  function choosePlan(next: PartnerPlan) {
-    setPlan(next);
-    document.getElementById("partner-form")?.scrollIntoView({ behavior: scrollBehavior() });
-  }
-
-  function scrollToForm() {
-    document.getElementById("partner-form")?.scrollIntoView({ behavior: scrollBehavior() });
-  }
-
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Navbar />
@@ -116,15 +51,10 @@ export default function ForPartnersPage() {
             }).replace(/</g, "\\u003c"),
           }}
         />
-        {/* Split Hero */}
+
         <section className="bg-fresh relative overflow-hidden border-b border-border">
           <div className="container relative grid gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-24">
-            <motion.div
-              initial={reduce ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="flex flex-col items-start"
-            >
+            <div className="flex flex-col items-start">
               <Breadcrumbs
                 items={[
                   { label: "Главная", href: "/" },
@@ -146,20 +76,24 @@ export default function ForPartnersPage() {
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3">
-                <Button size="lg" onClick={scrollToForm}>
+                <a
+                  href="#partner-form"
+                  className="inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-8 text-base font-semibold text-primary-foreground shadow-sm shadow-primary/20 transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-primary/92 hover:shadow-md hover:shadow-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 active:scale-[0.98]"
+                >
                   <Phone className="h-4 w-4" />
                   Отправить заявку
-                </Button>
+                </a>
+                <Link
+                  href="/advertising"
+                  prefetch={false}
+                  className="inline-flex h-14 items-center justify-center rounded-full border border-border bg-card px-7 text-sm font-semibold text-foreground transition-colors hover:border-teal/35 hover:text-teal"
+                >
+                  Правила спонсорства
+                </Link>
               </div>
-            </motion.div>
+            </div>
 
-            {/* Right: real model highlight */}
-            <motion.div
-              initial={reduce ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.1 }}
-              className="data-surface rounded-panel p-7 sm:p-9"
-            >
+            <div className="data-surface rounded-panel p-7 sm:p-9">
               <span className="inline-flex items-center gap-2 text-xs font-semibold text-teal">
                 <ShieldCheck className="h-4 w-4" />
                 Принципы размещения
@@ -187,11 +121,10 @@ export default function ForPartnersPage() {
                   <span><strong>Рейтинг не продаётся:</strong> органическая оценка рассчитывается по открытым отзывам, платное продвижение маркируется отдельно.</span>
                 </li>
               </ul>
-            </motion.div>
+            </div>
           </div>
         </section>
 
-        {/* Honest Stats */}
         <section className="border-b border-border bg-muted/30">
           <div className="container grid grid-cols-1 gap-8 py-10 sm:grid-cols-3">
             <StatCounter value={seedCompanies.length} label="компаний в каталоге" />
@@ -204,7 +137,6 @@ export default function ForPartnersPage() {
           </div>
         </section>
 
-        {/* Steps: Editorial Numbered Flow */}
         <section className="container py-16 sm:py-24">
           <div className="mb-12 max-w-2xl">
             <h2 className="font-display text-3xl font-bold tracking-[-0.035em] text-foreground sm:text-4xl">
@@ -218,7 +150,7 @@ export default function ForPartnersPage() {
           <ol className="grid gap-8 md:grid-cols-3">
             {steps.map((step) => (
               <li key={step.order} className="relative border-t border-border pt-6">
-                <span className="font-data text-5xl font-medium leading-none text-muted-foreground/40 sm:text-6xl">
+                <span className="font-data text-5xl font-medium leading-none text-muted-foreground/80 sm:text-6xl">
                   {step.order}
                 </span>
                 <h3 className="mt-4 font-display text-xl font-bold tracking-[-0.02em] text-foreground">{step.title}</h3>
@@ -228,114 +160,7 @@ export default function ForPartnersPage() {
           </ol>
         </section>
 
-        {/* Two Plans */}
-        <section className="border-y border-border bg-muted/20 py-16 sm:py-24">
-          <div className="container">
-            <div className="mb-12 text-center">
-              <h2 className="font-display text-3xl font-bold tracking-[-0.035em] text-foreground sm:text-4xl">
-                Два варианта размещения
-              </h2>
-              <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-                Органический рейтинг нельзя купить: платное размещение всегда маркируется и не влияет на расчёт баллов.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-              <SpotlightCard className="flex flex-col p-8 sm:p-10 lg:col-span-2">
-                <h3 className="font-display text-2xl font-bold text-foreground">Базовое размещение</h3>
-                <p className="mt-1 font-semibold text-teal">Бесплатно навсегда</p>
-                <p className="mt-6 font-data text-4xl font-semibold tracking-tight text-foreground">0</p>
-                <ul className="mt-7 flex flex-1 flex-col gap-3.5">
-                  {features.map((f) => (
-                    <li key={f} className="flex items-start gap-3 text-sm text-foreground">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="mt-8 w-full"
-                  onClick={() => choosePlan("base")}
-                >
-                  Разместить бесплатно
-                </Button>
-              </SpotlightCard>
-
-              <SpotlightCard className="linear-beam flex flex-col border-teal/50 p-8 sm:p-10 lg:col-span-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-display text-2xl font-bold text-foreground">PRO Спонсор</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">Индивидуальный расчёт по городу и категориям</p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-lime px-3.5 py-1 text-xs font-bold text-ink">
-                    Максимум охвата
-                  </span>
-                </div>
-                <p className="mt-6 text-xs font-medium text-muted-foreground">цена основателя:</p>
-                <p className="mt-1 flex flex-wrap items-baseline gap-x-3 font-data text-4xl font-semibold tracking-tight text-foreground" aria-live="polite">
-                  {proBudget}
-                  <s className="text-base font-medium text-muted-foreground">{formatProRegularBudget(budgetCountry)}</s>
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">{proBudgetCaption(budgetCountry)}</p>
-                <ul className="mt-7 flex flex-1 flex-col gap-3.5">
-                  {partnerFeatures.map((f) => (
-                    <li key={f} className="flex items-start gap-3 text-sm text-foreground">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <Button size="lg" className="mt-8 w-full" onClick={() => choosePlan("pro")}>
-                  Подключить PRO
-                </Button>
-                <p className="mt-4 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
-                  Стоимость зависит от города и категорий. Эксклюзив города по всем категориям — по запросу. Не влияет на органический рейтинг: только охват и позиция в спонсорском блоке.
-                </p>
-              </SpotlightCard>
-            </div>
-            <p className="mx-auto mt-6 max-w-2xl text-center text-xs leading-5 text-muted-foreground">{NON_OFFER_DISCLAIMER}</p>
-          </div>
-        </section>
-
-        {/* Form section */}
-        <section id="partner-form" className="container py-16 sm:py-24">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-            <div>
-              <h2 className="font-display text-3xl font-bold tracking-[-0.035em] text-foreground sm:text-4xl">
-                Оставьте заявку
-              </h2>
-              <p className="mt-3 max-w-md text-base leading-7 text-muted-foreground">
-                Мы перезвоним, поможем оформить карточку и ответим на все вопросы о платформе.
-              </p>
-              <div className="mt-8 space-y-4 text-sm text-muted-foreground">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal/10 text-teal">
-                    <Users className="h-4 w-4" />
-                  </span>
-                  <span>Без скрытых комиссий с заказов</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal/10 text-teal">
-                    <BadgeCheck className="h-4 w-4" />
-                  </span>
-                  <span>Официальная верификация данных</span>
-                </div>
-              </div>
-            </div>
-            <Suspense fallback={null}>
-              <PartnerPrefillReader onPrefill={applyPrefill} />
-            </Suspense>
-            <PartnerLeadForm
-              key={prefill ? "prefilled" : "blank"}
-              prefill={prefill}
-              plan={plan}
-              onPlanChange={setPlan}
-              budgetLabel={proBudget}
-            />
-          </div>
-        </section>
+        <PartnerConversionSection />
       </main>
 
       <Footer />

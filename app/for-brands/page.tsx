@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { BarChart3, Boxes, Clapperboard, FlaskConical, MousePointerClick, ShoppingCart, Sparkles, Target, Users } from "lucide-react";
 import { BrandLeadForm } from "@/components/BrandLeadForm";
@@ -177,7 +178,12 @@ export default async function ForBrandsPage({
               })}
             </div>
             <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-              <p className="max-w-3xl text-xs leading-5 text-muted-foreground">{AD_TERMS_NOTE}</p>
+              <div className="max-w-3xl">
+                <p className="text-xs leading-5 text-muted-foreground">{AD_TERMS_NOTE}</p>
+                <Link href="/advertising" className="mt-2 inline-flex text-xs font-semibold text-teal hover:underline">
+                  Открытые правила рекламы и измерения
+                </Link>
+              </div>
               <a
                 href="#brand-lead-form"
                 className="inline-flex h-11 items-center justify-center rounded-full bg-lime px-6 text-sm font-semibold text-ink transition hover:opacity-95"

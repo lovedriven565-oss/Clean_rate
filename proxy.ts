@@ -33,8 +33,13 @@ const IP_COUNTRY_TO_REGION: Record<string, string> = {
 };
 
 export function proxy(request: NextRequest) {
-  // 301 www → apex до любой логики страниц: единый канонический хост.
-  if (request.nextUrl.hostname === `www.${APEX_HOST}`) {
+  const hostname = request.nextUrl.hostname;
+  const isCanonicalHost = hostname === APEX_HOST || hostname === `www.${APEX_HOST}`;
+
+  // 301 HTTP → HTTPS и www → apex до любой логики страниц. Иначе HTTP-версия
+  // отдаёт полный дубль сайта с canonical на HTTPS: Google тратит краулинговый
+  // ресурс на копии и должен сам склеивать сигналы вместо одного канонического URL.
+  if (isCanonicalHost && (request.nextUrl.protocol === "http:" || hostname === `www.${APEX_HOST}`)) {
     const url = request.nextUrl.clone();
     url.hostname = APEX_HOST;
     url.protocol = "https";

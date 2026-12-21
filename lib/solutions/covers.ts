@@ -61,6 +61,9 @@ const SLUG_COVERS: Record<string, string> = {
   "igolki-elki-v-kovre": "/covers/igolki-elki-v-kovre.jpg",
   "hrustalnaya-lyustra": "/covers/hrustalnaya-lyustra.jpg",
   "plesen-na-balkone-zimoy": "/covers/plesen-na-balkone-zimoy.jpg",
+  "reagenty-na-granitnyh-stupenyah": "/covers/reagenty-na-granitnyh-stupenyah.jpg",
+  "uborka-gryazezashitnyh-kovrov": "/covers/uborka-gryazezashitnyh-kovrov.jpg",
+  "razvody-na-nerzhaveyke-lifta": "/covers/razvody-na-nerzhaveyke-lifta.jpg",
 };
 
 const SURFACE_COVERS: Partial<Record<Solution["surface"], string>> = {

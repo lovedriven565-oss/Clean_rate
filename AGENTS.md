@@ -4,14 +4,16 @@
 > правила и TODO. Не дописывай сюда спринты — добавляй записи в CHANGELOG.
 
 ## Стек
-- Next.js 16.3.3 (App Router, Turbopack), React 19, Tailwind CSS 4 (`@theme inline` в `globals.css`)
+- Next.js 16.5.3 (App Router, Turbopack, Node 22.24.0 по `.nvmrc`), React 19, Tailwind CSS 4 (`@theme inline` в `globals.css`)
 - OpenNext Cloudflare → воркер `cleaning-rating`, custom_domain `chistolab.pro` + `www` (301 www→apex в `proxy.ts`)
 - D1 (SQLite) + Drizzle ORM + seed-fallback (`STRICT_DB=0`)
 - Рынки `lib/markets.ts`: BY (Минск), RU (Москва) открыты; KZ `enabled:false` (данные/сметы KZT в seed сохранены)
 - Биндинги: `DB` (D1), `MEDIA` (R2 `chisyolab`), `AI`, rate-limit'ы LEAD/EVENT/SEARCH/ASSISTANT/PHOTO
 
 ## Команды
-- `npm run typecheck` / `lint` / `test` / `build` — стандартные проверки (test = 296 тестов, `node --import tsx --test tests/**`)
+- `npm run typecheck` / `lint` / `test` / `build` — стандартные проверки (`node --import tsx --test tests/**`)
+- `npm run verify:prod-seed` — read-only сверка ключевого контента prod-D1 с `seed-data.ts`; несовпадение лечить до контентного деплоя
+- `npx --yes @lhci/cli@0.15.x autorun` — строгий локальный Lighthouse CI по `lighthouserc.json` (включая `/solutions`, `/assistant`, `/for-partners`, `/advertising`)
 - `npm run deploy` — OpenNext build + deploy на прод
 - `npm run db:generate` — генерация D1-миграций (`migrations/NNNN_*.sql`)
 - Прод-миграции: `npx wrangler d1 migrations apply cleaning-rating-db --remote` — **только с разрешения владельца**
@@ -23,16 +25,17 @@
 - `/` — `PlatformHero` (H1 «Уберите любое пятно — сами или с мастером», `SmartSearch bare`) → `ProductZoneShelf` → `SeasonalBrandBanner` → `VideoLabSection` → `CleanersByServiceSection` → `TaskRibbon` → trust-строка → B2B
 - `/assistant` + hero-ИИ — `AssistantPanel`/`HeroAssistant`: триаж timing/material, вердикт-светофор, чек-лист, средства, смета, мастера. Retrieval: Vectorize при наличии binding → токен-ранкер+синонимы → LLM `@cf/meta/llama-4-scout-17b-16e-instruct`; сейчас VECTORIZE не подключён
 - `/api/assistant/photo` — фото-триаж бета (**выключен**, см. флаги); ответ только из проверенной базы, модель отдаёт токен категории
-- `/solutions/[slug]` — 55 протоколов «Два пути», SSG, answer-engine блок с прямым ответом, JSON-LD HowTo+FAQ+Breadcrumb, E-E-A-T блок (reviewed_by/sources)
+- `/solutions/[slug]` — 58 протоколов «Два пути», SSG, answer-engine блок с прямым ответом, JSON-LD HowTo+FAQ+Breadcrumb, E-E-A-T блок (reviewed_by/sources)
 - `/[city]`, `/[city]/[category]` — посадочные minsk/moscow; порог индексации ≥2 компаний (`LANDING_INDEX_MIN_COMPANIES`)
 - `/rating` — `CompanyTable` (единственный список), спонсорская полка над органикой, `noindex` при фильтрах
 - `/brands`, `/brands/[slug]` — «Индекс доверия профи» (`lib/brand-score.ts`)
 - `/for-partners`, `/for-brands` — B2B: тарифы (`lib/partners.ts`), media-kit (`lib/ads/media-kit.ts`)
 - `/admin` — закрыт по умолчанию (`isAdminAllowed`), «Радар спроса», плейсменты, статистика контактов
-- `/privacy` (п.6 — фото-бета), `/terms` (п.6), `/llms.txt`, `/sitemap.xml` (force-dynamic, lastmod из D1); базовые security headers в `next.config.mjs`
+- `/privacy` (п.6 — фото-бета), `/terms` (п.6), `/advertising` (открытая рекламная политика и измерение), `/llms.txt`, `/sitemap.xml` (force-dynamic, lastmod из D1); базовые security headers в `next.config.mjs`
 - Видео: `solutions.video_url` → `/media/[...key]` из R2; конвенция имён `{slug}-9x16.mp4`
 - Реклама: `campaigns` + `lib/ads/eligibility.ts` (pH/безопасность/гео/сроки/erid для RU), серверный рендер `AdPlacement`→`AdCreative` (CLS=0), `AdBadge` «РЕКЛАМА», viewability IAB в `AdImpression`. Демо-кампании = draft
 - Аналитика: Zero-PII, `METADATA_ALLOWLIST`, placement-воронка; внешние YM/CF — только после ch_consent
+- Внешние коммерческие переходы — через `/go` (`TrackedOutboundLink`): цель разрешается сервером по id компании/бренда/товара/кампании, произвольный URL от клиента запрещён; draft-кампании не считаются, очевидные автоматические UA фильтруются транзитно
 
 ## Флаги и секреты (wrangler vars / .dev.vars)
 - `PHOTO_ASSIST_ENABLED=""` — серверный kill-switch `/api/assistant/photo` (503 photo_disabled)
@@ -54,8 +57,10 @@
 - **`dynamicParams` НЕ отключать** на `[city]`/`[city]/[category]` — NoFallbackError даёт закешированный 404 в воркере
 - **OG-шрифты** (`ogFonts`): fs → `env.ASSETS` → fetch `SITE_URL/fonts/*` (fs нет в воркере)
 - **Incremental cache** ключуется `CF_VERSION_METADATA.id` (fallback `OPEN_NEXT_BUILD_ID`); `set()` пропускает status≥400. Без `version_metadata` воркер может отдавать HTML прошлого деплоя
-- **cf:typegen** пишет литералы vars → env-переменные читать как `string | undefined`
+- **cf:typegen** запускается с `--strict-vars=false`; env-переменные всё равно читать как `string | undefined`
+- **Worker Previews:** `wrangler preview` требует top-level `previews` в `wrangler.jsonc`; preview-D1 `cleaning-rating-preview` — schema-only изолированная база, контент идёт из seed-fallback (`STRICT_DB=0`), боевую D1 в preview не подключать. Внешние счётчики в preview-vars держать пустыми; `MEDIA` допустимо смотрит в боевой bucket только потому, что `app/media` исключительно читает объекты
 - **`motion.create` в рендере запрещён** (линт static-components) — только модульные карты
+- **Browser bundle:** client components не импортируют `db/seed-data` runtime-импортом; статичная таксономия живёт в `lib/categories.ts`, а интерактивные островки получают compact DTO вместо полных протоколов/компаний. Тяжёлая панель поиска загружается только после открытия, desktop inline search не выполняется в mobile viewport. Регрессия покрыта `tests/performance-architecture.test.ts`
 - **Рекламная политика:** ≤1 блока/экран, не в hero/таблицах/поп-апах, «Реклама» обязательно, erid для RU, promoted не влияет на органический порядок
 - **Совместимость товаров** (`solution.sponsored_product`) закрыта до подтверждённых данных (material+surface+источник)
 - **ИИ-ответы** маркируются предварительными; промпты не должны генерировать рецепты — только проверенная база
@@ -68,7 +73,6 @@
 - Доступы Google Search Console + Яндекс.Вебмастер (sitemap вручную); IndexNow — `npm run indexnow` после деплоев
 - `NEXT_PUBLIC_YM_ID` / `NEXT_PUBLIC_CF_BEACON_TOKEN` — реальные токены
 - Включение фото-беты после живого теста на реальных фото
-- Perf-пакет: TBT ~5.8с (scriptEvaluation/styleLayout), LCP; вернуть строгие пороги `lighthouserc.json`
 - Реальные `rating_sources` для BY-компаний; подтверждения совместимости товаров для ad-слота
 - Цены в `lib/ads/media-kit.ts` и тарифы — плейсхолдеры до утверждения
 - Внешние рейтинги/упоминания брендов для «Индекса доверия»

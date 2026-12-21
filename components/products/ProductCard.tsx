@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { ArrowUpRight, FlaskConical, Star, Wrench } from "lucide-react";
 import { BrandMark } from "@/components/ads/BrandMark";
-import { trackEvent } from "@/lib/analytics";
 import { formatMarketCurrency } from "@/lib/format";
 import { displayPrice, isBrandSiteLink, type ShelfProduct } from "@/lib/products/zone-shelf";
 import { cn } from "@/lib/utils";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 type Currency = "BYN" | "RUB" | "KZT";
 
@@ -33,16 +33,6 @@ export function ProductCard({
   const isEquipment = p.zones.length === 1 && p.zones[0] === "equipment";
   const brandSite = isBrandSiteLink(p.affiliateUrl, p.brandWebsiteUrl);
 
-  function trackBuy() {
-    trackEvent({
-      entityType: "product",
-      entityId: p.id,
-      eventType: "website",
-      countryCode,
-      metadata: { placement, zones: p.zones[0] },
-    });
-  }
-
   // Подпись под кнопкой покупки: без договора с дилером ссылки ведут просто
   // на сайт бренда; при promoCode — честная пометка партнёрского дилера.
   const buyMeta = !p.affiliateUrl
@@ -63,16 +53,21 @@ export function ProductCard({
       );
 
   const buy = p.affiliateUrl ? (
-    <a
-      href={p.affiliateUrl}
-      target="_blank"
+    <TrackedOutboundLink
+      outbound={{
+        entityType: "product",
+        entityId: p.id,
+        placement,
+        zones: p.zones[0],
+        brandId: p.brandId,
+        countryCode,
+      }}
       rel="noopener noreferrer sponsored"
-      onClick={trackBuy}
       className="inline-flex min-h-11 items-center gap-1.5 rounded-control bg-ink px-4 text-sm font-semibold text-ink-foreground transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
     >
       {brandSite && !p.promoCode ? "Сайт бренда" : "Где купить"}
       <ArrowUpRight className="size-3.5" aria-hidden />
-    </a>
+    </TrackedOutboundLink>
   ) : (
     <Link
       href={`/brands/${p.brandId}`}

@@ -47,6 +47,50 @@
     // Публичный флаг видимости UI-секции (только с PHOTO_ASSIST_ENABLED="1").
     "NEXT_PUBLIC_PHOTO_BETA": ""
   },
+  // Worker Previews не наследуют production bindings/vars в wrangler ≥4.135.
+  // D1 здесь — отдельная schema-only preview-база: контент всё равно идёт из
+  // seed-fallback (STRICT_DB=0), а тестовые лиды/аналитика не попадают в прод.
+  // MEDIA намеренно смотрит в боевой bucket: app/media только читает объекты,
+  // поэтому preview показывает реальные иллюстрации без копирования и без записи.
+  "previews": {
+    "vars": {
+      "STRICT_DB": "0",
+      "NEXT_PUBLIC_SITE_URL": "https://chistolab.pro",
+      // Внешние счётчики в preview отключены, чтобы QA не смешивался с боевой статистикой.
+      "NEXT_PUBLIC_CF_BEACON_TOKEN": "",
+      "NEXT_PUBLIC_YM_ID": "",
+      "NEXT_PUBLIC_GTM_ID": "",
+      "PHOTO_ASSIST_ENABLED": "",
+      "PHOTO_DAILY_BUDGET": "5",
+      "NEXT_PUBLIC_PHOTO_BETA": ""
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "cleaning-rating-preview",
+        "database_id": "245435de-9cf0-464d-a1aa-e8e9bfb65cba"
+      }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "MEDIA",
+        "bucket_name": "chisyolab"
+      }
+    ],
+    "ratelimits": [
+      { "name": "LEAD_LIMITER", "namespace_id": "3101", "simple": { "limit": 5, "period": 60 } },
+      { "name": "EVENT_LIMITER", "namespace_id": "3102", "simple": { "limit": 120, "period": 60 } },
+      { "name": "SEARCH_LIMITER", "namespace_id": "3103", "simple": { "limit": 60, "period": 60 } },
+      { "name": "ASSISTANT_LIMITER", "namespace_id": "3104", "simple": { "limit": 20, "period": 60 } },
+      { "name": "PHOTO_LIMITER", "namespace_id": "3105", "simple": { "limit": 10, "period": 60 } }
+    ],
+    "ai": { "binding": "AI" },
+    "version_metadata": { "binding": "CF_VERSION_METADATA" },
+    "observability": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
   // Публичный домен: Workers Builds при деплое привяжет его к воркеру
   // (зона chistolab.pro должна быть активна на этом Cloudflare-аккаунте).
   "routes": [

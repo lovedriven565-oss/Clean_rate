@@ -11,6 +11,7 @@
  * с золотой плашкой «Спонсор», которое НЕ влияет на органический рейтинг.
  */
 
+import { seedCategories } from "@/lib/categories";
 import type {
   AdCtaType,
   AdPlacement,
@@ -25,6 +26,8 @@ import type {
   SolutionSeverity,
   SolutionSurface,
 } from "@/lib/types";
+
+export { seedCategories };
 
 export interface SeedCompany {
   id: string;
@@ -76,8 +79,8 @@ export const seedBrands: SeedBrand[] = [
     description:
       "Мировой лидер в производстве клининговой техники: экстракторы, парогенераторы, поломоечные машины. Официальный сервис и склад запчастей в Минске.",
     focus: "technika",
-    websiteUrl: "https://www.karcher.by/",
-    affiliateUrl: "https://www.karcher.by/",
+    websiteUrl: "https://karchershop.by/",
+    affiliateUrl: "https://karchershop.by/",
     accent: "#FFC800",
     isSponsor: false,
   },
@@ -90,7 +93,7 @@ export const seedBrands: SeedBrand[] = [
       "Беспроводные пылесосы и очистители воздуха премиум-класса — выбор клининговых компаний для деликатной уборки в дорогих интерьерах.",
     focus: "technika",
     websiteUrl: "https://www.dyson.com/",
-    affiliateUrl: "https://www.21vek.by/dyson/",
+    affiliateUrl: "https://www.21vek.by/search/?term=Dyson",
     accent: "#6B4EFF",
     isSponsor: false,
   },
@@ -102,8 +105,8 @@ export const seedBrands: SeedBrand[] = [
     description:
       "Промышленные пылесосы и электроинструмент Bosch Professional для клининга офисов и коммерческих помещений.",
     focus: "technika",
-    websiteUrl: "https://www.bosch-professional.com/by/ru/",
-    affiliateUrl: "https://www.bosch-professional.com/by/ru/",
+    websiteUrl: "https://www.bosch-professional.com/gb/en/",
+    affiliateUrl: "https://www.bosch-professional.com/gb/en/",
     accent: "#EA0016",
     isSponsor: false,
   },
@@ -154,8 +157,8 @@ export const seedBrands: SeedBrand[] = [
     description:
       "Роботы-пылесосы с влажной уборкой для дома — рекомендация клинеров для поддержания чистоты между генеральными уборками.",
     focus: "technika",
-    websiteUrl: "https://www.dreame.com/",
-    affiliateUrl: "https://www.onliner.by/catalog/dreame",
+    websiteUrl: "https://global.dreametech.com/",
+    affiliateUrl: "https://global.dreametech.com/",
     accent: "#0EA5E9",
     isSponsor: false,
   },
@@ -185,15 +188,6 @@ export const seedBrands: SeedBrand[] = [
     accent: "#D97706",
     isSponsor: false,
   },
-];
-
-export const seedCategories: Array<{ id: CategoryId; name: string; icon: string; brandId?: string }> = [
-  { id: "apartments", name: "Уборка квартир", icon: "Home", brandId: "dyson" },
-  { id: "offices", name: "Уборка офисов", icon: "Building2", brandId: "bosch" },
-  { id: "upholstery", name: "Химчистка мебели", icon: "Sofa", brandId: "ecolab" },
-  { id: "windows", name: "Мытьё окон", icon: "AppWindow", brandId: "vileda-pro" },
-  { id: "post-renovation", name: "Уборка после ремонта", icon: "HardHat", brandId: "karcher" },
-  { id: "deep-cleaning", name: "Генеральная уборка", icon: "Sparkles", brandId: "karcher" },
 ];
 
 const now = Date.now();
@@ -2669,6 +2663,90 @@ export const seedSolutions: SeedSolution[] = [
     relatedCategory: "deep-cleaning",
     status: "published",
   },
+  {
+    id: "reagenty-na-granitnyh-stupenyah",
+    slug: "reagenty-na-granitnyh-stupenyah",
+    title: "Реагенты и солевые разводы на гранитных ступенях",
+    problemType: "stain",
+    surface: "floor",
+    material: "гранитные ступени / входная группа / каменные швы",
+    severity: "set",
+    audience: "b2b",
+    diySteps: [
+      { order: 1, instruction: "Оградите зону знаком «мокрый пол», при необходимости ограничьте движение по ступеням. Дождитесь высыхания грязи или аккуратно соберите сухие кристаллы, песок и соль пластиковым скребком, щёткой и пылесосом." },
+      { order: 2, instruction: "Промойте поверхность чистой водой или слабым раствором pH-нейтрального очистителя, разрешённого для гранита. Работайте мягкой нейлоновой щёткой без металлической щетины.", tip: "Для уличного гранита Polycor допускает мойку водой под давлением не выше 1200 psi веерной насадкой 45°, не ближе примерно 15 см от камня. Это верхний предметный ориентир производителя, а не целевой режим." },
+      { order: 3, instruction: "Вытяните грязный раствор водососом или плотной микрофиброй, затем промойте чистой водой ещё 1–2 раза. Именно недостаточное ополаскивание чаще всего возвращает белый солевой ореол после высыхания." },
+      { order: 4, instruction: "После полной сушки оцените результат при косом свете. Если осталась только временная солевая дымка без липкой грязи, не усиливайте химию: повторите промывку чистой водой и обсудите с эксплуатацией снижение дозы или смену реагента у входа." },
+    ],
+    warnings: [
+      "Не начинайте с уксуса, кислотного descaler или универсального средства от налёта: рядом могут быть цементные швы, металл, мрамор/известняк или неопознанный камень, которые кислота повредит.",
+      "Не используйте металлические щётки, абразивные порошки и режущую струю высокого давления — они царапают полировку и выбивают швы.",
+      "Не смешивайте моющие средства и не оставляйте химию высыхать на ступенях; работайте в перчатках и тестируйте состав на малом участке.",
+      "Не увеличивайте дозу реагента ради скорости: избыток хлоридов возвращается на обуви посетителей и снова загрязняет входную зону.",
+    ],
+    whenToCallPro: "Если камень полированный или исторический, площадь большая, есть эффлоресцентный налёт из глубины, скользкая входная группа требует ночной механизированной мойки, либо вы не уверены, что это именно гранит, а не мрамор/известняк. Нужна идентификация камня и контролируемая промывка.",
+    diyCostNote: "20 – 70 BYN / ≈600 – 2000 ₽ (нейтральный клинер, нейлоновая щётка, микрофибра для штатной уборки)",
+    proTimeNote: "1 – 4 часа на входную группу в зависимости от площади и доступа к воде",
+    searchKeywords: ["удаление реагентов с гранитных ступеней", "соль на гранитных ступенях", "реагенты на граните", "белые разводы на гранитной лестнице", "уборка входной группы зимой от соли"],
+    relatedCategory: "offices",
+    status: "published",
+  },
+  {
+    id: "uborka-gryazezashitnyh-kovrov",
+    slug: "uborka-gryazezashitnyh-kovrov",
+    title: "Грязезащитные ковры в бизнес-центре: соль, песок и мокрая грязь",
+    problemType: "general",
+    surface: "carpet",
+    material: "текстильный грязезащитный ковёр на резиновой основе",
+    severity: "set",
+    audience: "b2b",
+    diySteps: [
+      { order: 1, instruction: "Перенесите ковёр в зону, где можно работать без риска споткнуться. Не мойте его прямо на отделочном полу: сначала пропылесосьте лицевую сторону, переверните и пропылесосьте резиновую основу, затем уберите песок и воду под ковром." },
+      { order: 2, instruction: "При среднем загрязнении прочистите ворс щёткой и промойте мягким низкопенным pH-нейтральным моющим раствором. Для маслянистой грязи используйте только обезжириватель без бутилового растворителя (non-butyl), разрешённый производителем ковра." },
+      { order: 3, instruction: "Промойте ковёр чистой водой или экстрагируйте, если это допускает паспорт изделия. При шланговой мойке без других указаний производителя держитесь пределов NoTrax: не выше 500 psi и не горячее 71°C; конкретный паспорт ковра имеет приоритет.", tip: "Высокое давление и перегрев разрушают резиновую основу, особенно у старых ковров." },
+      { order: 4, instruction: "Полностью высушите ковёр на рейке или ровной наклонной поверхности, верните его только на чистый сухой пол и проверьте, что края лежат без волн. Трещины, сколы и завёрнутые кромки — основание для замены, а не для повторной мойки." },
+    ],
+    warnings: [
+      "Не используйте хлор, обезжириватели с бутиловыми растворителями, каустические щёлочи и жёсткую механическую щётку: химия преждевременно разрушает резиновую основу и обычно лишает ковёр гарантии производителя.",
+      "Не сворачивайте мокрый ковёр в трубу и не возвращайте его на влажный пол — это создаёт запах, подтёки и риск скольжения.",
+      "Не оставляйте волнистый или порванный ковёр у входа: он сам становится источником падения посетителей.",
+      "Не поливайте ковёр большим объёмом воды внутри лобби без водососа и ограждения.",
+    ],
+    whenToCallPro: "Если ковров много, они пропитаны солью и реагентами, нужна экстракция/сушка вне лобби, ежедневное обслуживание входной зоны или контроль замены по износу. Для бизнес-центра обычно нужен регламент: ежедневная сухая уборка + периодическая глубокая промывка.",
+    diyCostNote: "15 – 45 BYN / ≈450 – 1400 ₽ на цикл (нейтральный клинер, щётка, микрофибра для штатной уборки)",
+    proTimeNote: "30 – 90 минут на ковёр без учёта полной сушки",
+    searchKeywords: ["очистка грязезащитных ковров в бизнес-центре", "чистка придверных ковров в офисе", "грязезащитные ковры зимой", "как мыть резиновый ковер у входа", "соль на входных коврах бизнес центра"],
+    relatedCategory: "offices",
+    status: "published",
+  },
+  {
+    id: "razvody-na-nerzhaveyke-lifta",
+    slug: "razvody-na-nerzhaveyke-lifta",
+    title: "Разводы и следы пальцев на нержавейке лифта",
+    problemType: "stain",
+    surface: "other",
+    material: "шлифованная или зеркальная нержавеющая сталь кабины лифта",
+    severity: "fresh",
+    audience: "b2b",
+    diySteps: [
+      { order: 1, instruction: "Согласуйте короткое окно уборки с эксплуатацией здания и поставьте предупреждающий знак. Не отключайте лифт, не блокируйте двери и не работайте у механизмов без разрешения обслуживающей организации." },
+      { order: 2, instruction: "Уберите сухую пыль чистой микрофиброй. Затем нанесите мягкий нейтральный очиститель на салфетку, а не прямо на панель, и вытирайте сталь строго по направлению шлифовки." },
+      { order: 3, instruction: "Удалите остатки средства второй чуть влажной чистой микрофиброй и сразу разотрите насухо по направлению шлифовки. Кнопки, дисплей, датчики дверей, швы и порожек протирайте почти сухой салфеткой, не допуская затекания жидкости." },
+      { order: 4, instruction: "Если производитель отделки разрешает специальную полироль для нержавейки, нанесите минимальное количество на салфетку и распределите тонко по направлению шлифовки. Не создавайте масляную плёнку, за которую будут цепляться новые следы." },
+    ],
+    warnings: [
+      "Не используйте хлор, кислотные средства, абразивные порошки, стальную мочалку и жёсткие пады Scotch-Brite: они царапают пассивный слой и могут запустить коррозию.",
+      "Не распыляйте жидкость прямо в кабину, панель кнопок, швы, дисплей или дверную автоматику.",
+      "Не применяйте растворители, аммиачные и щелочные очистители без прямого разрешения производителя отделки.",
+      "Для зеркальной стали используйте только мягкую микрофибру и минимум разрешённой полироли: любой избыточный жирный след на ней особенно заметен.",
+    ],
+    whenToCallPro: "Если есть царапины, вандальные надписи, коррозия, радужные следы от неправильной химии, зеркальная полировка, требуется машинное восстановление или работа вне часов эксплуатации. Ремонт и обслуживание лифтового оборудования выполняет только профильный техник.",
+    diyCostNote: "8 – 25 BYN / ≈250 – 800 ₽ (чистая микрофибра и разрешённый нейтральный очиститель)",
+    proTimeNote: "20 – 60 минут на кабину без учёта согласования доступа",
+    searchKeywords: ["отмыть лифт из нержавейки от разводов", "как мыть нержавейку в лифте", "разводы на нержавейке лифта", "следы пальцев на нержавейке лифта", "уход за кабиной лифта из нержавейки"],
+    relatedCategory: "offices",
+    status: "published",
+  },
 ];
 
 export const seedSolutionProducts: SeedSolutionProduct[] = [
@@ -2718,6 +2796,8 @@ export const seedSolutionProducts: SeedSolutionProduct[] = [
   { id: "sp-48", solutionId: "pota-na-obivke", brandId: "kiehl", role: "alternative", note: "Kiehl Omni-fresh — микробиологический нейтрализатор запаха пота для текстиля" },
   { id: "sp-49", solutionId: "mel-flomaster-na-oboyah", brandId: "prochem", role: "recommended", note: "Prochem Ink Solv — только точечно после скрытой пробы на моющихся виниловых обоях и краске; не переувлажнять, затем убрать остатки водой (pH 7.5)" },
   { id: "sp-50", solutionId: "mel-flomaster-na-oboyah", brandId: "kiehl", role: "alternative", note: "Kiehl Tablefit — только для твёрдых моющихся поверхностей после теста; не для бумажных и флизелиновых обоев (pH 9.5)" },
+  { id: "sp-51", solutionId: "uborka-gryazezashitnyh-kovrov", brandId: "karcher", role: "alternative", note: "Kärcher Puzzi 10/1 — экстракция только если производитель ковра разрешает мокрую экстракцию; пар и избыточное давление не использовать" },
+  { id: "sp-52", solutionId: "razvody-na-nerzhaveyke-lifta", brandId: "vileda-pro", role: "recommended", note: "Vileda MicroTuff — чистая безворсовая микрофибра для работы по направлению шлифовки без абразива" },
 ];
 
 export const seedIntentKeywords: SeedIntentKeyword[] = [
@@ -2927,6 +3007,17 @@ export const seedIntentKeywords: SeedIntentKeyword[] = [
   { id: "ik-183", keyword: "как почистить хрустальную люстру", intent: "b2c", weight: 10, targetKind: "solution", targetSlug: "hrustalnaya-lyustra" },
   { id: "ik-184", keyword: "грибок на балконе", intent: "b2c", weight: 9, targetKind: "solution", targetSlug: "plesen-na-balkone-zimoy" },
   { id: "ik-185", keyword: "как убрать плесень с балкона", intent: "b2c", weight: 10, targetKind: "solution", targetSlug: "plesen-na-balkone-zimoy" },
+  // Этап 11: партнёрские B2B facility-запросы зимней эксплуатации
+  { id: "ik-186", keyword: "удаление реагентов с гранитных ступеней", intent: "pro", weight: 10, targetKind: "solution", targetSlug: "reagenty-na-granitnyh-stupenyah" },
+  { id: "ik-187", keyword: "соль на гранитных ступенях", intent: "pro", weight: 9, targetKind: "solution", targetSlug: "reagenty-na-granitnyh-stupenyah" },
+  { id: "ik-188", keyword: "уборка входной группы зимой от соли", intent: "b2b", weight: 9, targetKind: "solution", targetSlug: "reagenty-na-granitnyh-stupenyah" },
+  { id: "ik-189", keyword: "очистка грязезащитных ковров в бизнес центре", intent: "b2b", weight: 10, targetKind: "solution", targetSlug: "uborka-gryazezashitnyh-kovrov" },
+  { id: "ik-190", keyword: "чистка придверных ковров в офисе", intent: "b2b", weight: 9, targetKind: "solution", targetSlug: "uborka-gryazezashitnyh-kovrov" },
+  { id: "ik-191", keyword: "грязезащитные ковры зимой", intent: "b2b", weight: 8, targetKind: "solution", targetSlug: "uborka-gryazezashitnyh-kovrov" },
+  { id: "ik-192", keyword: "отмыть лифт из нержавейки от разводов", intent: "b2b", weight: 10, targetKind: "solution", targetSlug: "razvody-na-nerzhaveyke-lifta" },
+  { id: "ik-193", keyword: "как мыть нержавейку в лифте", intent: "pro", weight: 9, targetKind: "solution", targetSlug: "razvody-na-nerzhaveyke-lifta" },
+  { id: "ik-194", keyword: "следы пальцев на нержавейке лифта", intent: "pro", weight: 8, targetKind: "solution", targetSlug: "razvody-na-nerzhaveyke-lifta" },
+
 ];
 
 export const seedPriceEstimates: SeedPriceEstimate[] = [
@@ -3161,6 +3252,17 @@ export const seedPriceEstimates: SeedPriceEstimate[] = [
   { id: "pe-cat-16", categoryId: "deep-cleaning", countryCode: "BY", city: "Минск", currency: "BYN", priceMin: 6, priceMax: 12, unit: "м²", note: "Генеральный клининг всей квартиры с кухней и санузлом" },
   { id: "pe-cat-17", categoryId: "deep-cleaning", countryCode: "RU", city: "Москва", currency: "RUB", priceMin: 250, priceMax: 500, unit: "м²", note: "Генеральная уборка" },
   { id: "pe-cat-18", categoryId: "deep-cleaning", countryCode: "KZ", city: "Алматы", currency: "KZT", priceMin: 1200, priceMax: 2500, unit: "м²", note: "Генеральная уборка" },
+  // Этап 11: B2B facility-протоколы зимней входной зоны и лифтов
+  { id: "pe-166", solutionId: "reagenty-na-granitnyh-stupenyah", countryCode: "BY", city: "Минск", currency: "BYN", priceMin: 6, priceMax: 14, unit: "м²", note: "Мойка гранитной входной группы с вытягиванием грязного раствора" },
+  { id: "pe-167", solutionId: "reagenty-na-granitnyh-stupenyah", countryCode: "RU", city: "Москва", currency: "RUB", priceMin: 250, priceMax: 600, unit: "м²", note: "Удаление реагентов и солевых разводов с каменных ступеней" },
+  { id: "pe-168", solutionId: "reagenty-na-granitnyh-stupenyah", countryCode: "KZ", city: "Алматы", currency: "KZT", priceMin: 1200, priceMax: 3000, unit: "м²", note: "Зимняя мойка каменной входной зоны" },
+  { id: "pe-169", solutionId: "uborka-gryazezashitnyh-kovrov", countryCode: "BY", city: "Минск", currency: "BYN", priceMin: 20, priceMax: 60, unit: "ковёр", note: "Глубокая промывка или экстракция грязезащитного ковра" },
+  { id: "pe-170", solutionId: "uborka-gryazezashitnyh-kovrov", countryCode: "RU", city: "Москва", currency: "RUB", priceMin: 800, priceMax: 2200, unit: "ковёр", note: "Чистка входного ковра с солью и песком" },
+  { id: "pe-171", solutionId: "uborka-gryazezashitnyh-kovrov", countryCode: "KZ", city: "Алматы", currency: "KZT", priceMin: 4000, priceMax: 11000, unit: "ковёр", note: "Профессиональная мойка грязезащитного ковра" },
+  { id: "pe-172", solutionId: "razvody-na-nerzhaveyke-lifta", countryCode: "BY", city: "Минск", currency: "BYN", priceMin: 25, priceMax: 60, unit: "кабина", note: "Деликатная обработка нержавеющей стали кабины" },
+  { id: "pe-173", solutionId: "razvody-na-nerzhaveyke-lifta", countryCode: "RU", city: "Москва", currency: "RUB", priceMin: 1000, priceMax: 2500, unit: "кабина", note: "Уход за нержавейкой лифта без восстановления царапин" },
+  { id: "pe-174", solutionId: "razvody-na-nerzhaveyke-lifta", countryCode: "KZ", city: "Алматы", currency: "KZT", priceMin: 5000, priceMax: 12000, unit: "кабина", note: "Профессиональная уборка кабины лифта" },
+
 ];
 
 export interface SeedProduct {
@@ -3506,8 +3608,8 @@ export const seedCampaigns: SeedCampaign[] = [
     endsAt: 1798761599000,   // 2026-12-31
     targetCategories: ["offices"],
     targetCountries: ["BY", "RU", "KZ"],
-    currentImpressions: 340,
-    currentClicks: 28,
+    currentImpressions: 0,
+    currentClicks: 0,
     title: "GRASS Professional — комплексная химия и диспенсерные системы для офисов",
     description: "Специальные условия и контрактные цены для клининговых компаний и корпоративных клиентов.",
     ctaText: "Запросить оптовый прайс",
@@ -3525,12 +3627,12 @@ export const seedCampaigns: SeedCampaign[] = [
     startsAt: 1767225600000, // 2026-01-01
     endsAt: 1798761599000,   // 2026-12-31
     targetCountries: ["BY", "RU", "KZ"],
-    currentImpressions: 890,
-    currentClicks: 72,
+    currentImpressions: 0,
+    currentClicks: 0,
     title: "Kärcher — эталон немецких технологий чистоты",
     description: "Профессиональные экстракторы и пароочистители с сервисной поддержкой в Беларуси, России и Казахстане.",
     ctaText: "Найти авторизованный центр",
-    ctaUrl: "https://karcher.by",
+    ctaUrl: "https://karchershop.by/",
     ctaType: "where_to_buy",
     badgeText: "Партнёр сезона",
     priority: 10,
@@ -3556,7 +3658,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     category: "extractors",
     badge: "Выбор профи",
     pros: ["Экстракция за 1 проход", "Бак 10 л", "Для ковров и мебели"],
-    affiliateUrl: "https://www.karcher.by/puzzi-10-1",
+    affiliateUrl: "https://karchershop.by/moyushhij-pylesos-puzzi-10-1",
   },
   {
     id: "p2",
@@ -3576,7 +3678,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     category: "robots",
     badge: "Новинка",
     pros: ["Сухая и влажная уборка", "Самоочистка станции", "Умное картирование"],
-    affiliateUrl: "https://www.onliner.by/catalog/dreame/l10s-pro",
+    affiliateUrl: "https://global.dreametech.com/products/dreamebot-l10s-pro",
   },
   {
     id: "p4",
@@ -3585,7 +3687,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     name: "Vileda Windomatic Power",
     category: "windows",
     pros: ["Бесшнуровой оконный пылесос", "Сбор воды без разводов", "Окна, зеркала и душевые"],
-    affiliateUrl: "https://www.vileda-professional.com/",
+    affiliateUrl: "https://www.vileda.pl/produkty/myjka-do-okien-szyb-vileda-windomatic-power/",
   },
   {
     id: "p5",
@@ -3594,7 +3696,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     name: "Ecolab Bio-Enzymatic Odor Eliminator",
     category: "chemistry",
     pros: ["Ферментный нейтрализатор запахов", "Моча, животные, мусор", "Твёрдые и мягкие поверхности"],
-    affiliateUrl: "https://www.ecolab.com/",
+    affiliateUrl: "https://www.ecolab.com/en-us/offerings/inst/odor-care/bio-enzymatic-odor-eliminator",
   },
   {
     id: "p6",
@@ -3603,7 +3705,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     name: "Bosch GAS 18V-10 L",
     category: "extractors",
     pros: ["Аккумуляторный, без шнура", "Компактный корпус", "Для офисной уборки"],
-    affiliateUrl: "https://www.bosch-professional.com/by/ru/gas-18v-10-l",
+    affiliateUrl: "https://www.bosch-professional.com/gb/en/products/gas-18v-10-l-06019C6302",
   },
   {
     id: "p7",
@@ -3613,7 +3715,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     category: "robots",
     badge: "Выбор профи",
     pros: ["Лазерная подсветка пыли", "До 60 мин работы", "HEPA-фильтрация"],
-    affiliateUrl: "https://www.21vek.by/dyson/v15-detect",
+    affiliateUrl: "https://www.21vek.by/vacuum/v15detectabsolutesv47_dyson.html",
   },
 ];
 

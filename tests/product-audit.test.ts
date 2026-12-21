@@ -26,7 +26,7 @@ describe("product audit regression", () => {
     for (const sp of seedSolutionProducts) {
       const solution = seedSolutions.find((s) => s.id === sp.solutionId);
       assert.ok(solution, `${sp.id}: solution not found`);
-      const product = findSeedProduct({ brandId: sp.brandId, note: sp.note });
+      const product = findSeedProduct({ brandId: sp.brandId, note: sp.note }, seedProducts);
       if (!product) continue; // бренд-уровневые рекомендации (техника, Vileda, Bosch)
       const safety = checkProductSafety({ product, surface: solution.surface, solution });
       assert.ok(safety.safe, `${sp.id}: «${product.name}» несовместим с «${solution.slug}» — ${safety.reason}`);

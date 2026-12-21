@@ -117,6 +117,18 @@ const STAGE10_HOLIDAY_DEMAND_PROTOCOLS: {
   { slug: "plesen-na-balkone-zimoy", surface: "wall", problemType: "general", sampleKeyword: "плесень на балконе зимой" },
 ];
 
+
+const STAGE11_FACILITY_PROTOCOLS: {
+  slug: string;
+  surface: SolutionSurface;
+  problemType: SolutionProblemType;
+  sampleKeyword: string;
+}[] = [
+  { slug: "reagenty-na-granitnyh-stupenyah", surface: "floor", problemType: "stain", sampleKeyword: "удаление реагентов с гранитных ступеней" },
+  { slug: "uborka-gryazezashitnyh-kovrov", surface: "carpet", problemType: "general", sampleKeyword: "очистка грязезащитных ковров в бизнес центре" },
+  { slug: "razvody-na-nerzhaveyke-lifta", surface: "other", problemType: "stain", sampleKeyword: "отмыть лифт из нержавейки от разводов" },
+];
+
 // Для этих протоколов универсальный «основной» продукт был бы небезопасен:
 // материал/покрытие определяет допустимую химию, поэтому отсутствие рекомендации честнее.
 const NO_SAFE_PRIMARY_PRODUCT_SLUGS = new Set([
@@ -172,9 +184,9 @@ describe("solutionMetaTitle", () => {
 });
 
 describe("solutions graph and data layer", () => {
-  it("loads 55 published solutions with complete protocol data", async () => {
+  it("loads 58 published solutions with complete protocol data", async () => {
     const solutions = await getAllSolutions();
-    assert.equal(solutions.length, 55);
+    assert.equal(solutions.length, 58);
 
     for (const sol of solutions) {
       assert.ok(sol.id, "solution must have an id");
@@ -360,7 +372,7 @@ describe("solutions graph and data layer", () => {
   it("includes new-year demand protocols with safe steps, intent routing and BY/RU/KZ estimates", async () => {
     const keywords = await getIntentKeywords();
 
-    for (const expected of [...STAGE9_NEW_YEAR_PROTOCOLS, ...STAGE10_HOLIDAY_DEMAND_PROTOCOLS]) {
+    for (const expected of [...STAGE9_NEW_YEAR_PROTOCOLS, ...STAGE10_HOLIDAY_DEMAND_PROTOCOLS, ...STAGE11_FACILITY_PROTOCOLS]) {
       const solution = await getSolutionBySlug(expected.slug);
       assert.ok(solution, `missing new-year protocol ${expected.slug}`);
       assert.equal(solution.surface, expected.surface);
@@ -380,6 +392,42 @@ describe("solutions graph and data layer", () => {
     }
   });
 
+  it("includes stage-11 facility protocols with safe B2B guidance, sources, estimates and intent routing", async () => {
+    const keywords = await getIntentKeywords();
+
+    for (const expected of STAGE11_FACILITY_PROTOCOLS) {
+      const solution = await getSolutionBySlug(expected.slug);
+      assert.ok(solution, `missing facility protocol ${expected.slug}`);
+      assert.equal(solution.surface, expected.surface);
+      assert.equal(solution.problemType, expected.problemType);
+      assert.equal(solution.audience, "b2b");
+      assert.ok(solution.diySteps.length >= 4, `${expected.slug} must have detailed facility steps`);
+      assert.ok(solution.warnings.length >= 3, `${expected.slug} must warn about material, slip and equipment risks`);
+      assert.ok(solution.diyCostNote, `${expected.slug} must have in-house cost fallback`);
+      assert.ok(solution.sources?.some((source) => source !== "https://chistolab.pro/solutions/methodology"), `${expected.slug} must cite an external reference`);
+
+      const estimates = await getPriceEstimates({ solutionId: expected.slug });
+      const countries = estimates.map((e) => e.countryCode).sort();
+      assert.deepEqual(countries, ["BY", "KZ", "RU"], `${expected.slug} must have BY, RU, KZ estimates`);
+
+      const classified = classifyIntent(expected.sampleKeyword, keywords);
+      assert.equal(classified.target?.kind, "solution");
+      assert.equal(classified.target?.slug, expected.slug);
+    }
+
+    const granite = await getSolutionBySlug("reagenty-na-granitnyh-stupenyah");
+    assert.ok(granite);
+    assert.ok(!granite.recommendedProducts?.length, "granite must not invent a universal safe chemical or machine recommendation");
+
+    const mats = await getSolutionBySlug("uborka-gryazezashitnyh-kovrov");
+    assert.ok(mats);
+    assert.ok(!mats.recommendedProducts?.some((p) => p.role === "recommended"), "mat extraction equipment is conditional, not a universal primary recommendation");
+
+    const lift = await getSolutionBySlug("razvody-na-nerzhaveyke-lifta");
+    assert.ok(lift);
+    assert.ok(lift.recommendedProducts?.some((p) => p.role === "recommended" && p.brandId === "vileda-pro"));
+  });
+
   it("finds a specific solution by slug with resolved brand recommendations", async () => {
     const solution = await getSolutionBySlug("vino-na-divane");
     assert.ok(solution);
@@ -391,11 +439,11 @@ describe("solutions graph and data layer", () => {
 
   it("returns unique solution slugs for SSG generateStaticParams", async () => {
     const slugs = await getSolutionSlugs();
-    assert.equal(slugs.length, 55);
+    assert.equal(slugs.length, 58);
     assert.ok(slugs.includes("vino-na-divane"));
     assert.ok(slugs.includes("poslestroy-zatirka-plitka"));
     assert.ok(slugs.includes("gryaz-na-belyh-krossovkah"));
-    for (const { slug } of [...STAGE4_PROTOCOLS, ...STAGE5_PROTOCOLS, ...STAGE6_PROTOCOLS, ...STAGE7_PROTOCOLS, ...STAGE8_WINTER_PROTOCOLS, ...STAGE9_NEW_YEAR_PROTOCOLS, ...STAGE10_HOLIDAY_DEMAND_PROTOCOLS]) {
+    for (const { slug } of [...STAGE4_PROTOCOLS, ...STAGE5_PROTOCOLS, ...STAGE6_PROTOCOLS, ...STAGE7_PROTOCOLS, ...STAGE8_WINTER_PROTOCOLS, ...STAGE9_NEW_YEAR_PROTOCOLS, ...STAGE10_HOLIDAY_DEMAND_PROTOCOLS, ...STAGE11_FACILITY_PROTOCOLS]) {
       assert.ok(slugs.includes(slug), `slugs must include ${slug}`);
     }
   });

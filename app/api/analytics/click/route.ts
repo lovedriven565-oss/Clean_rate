@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAllCampaigns, getProductsSafetyMap } from "@/lib/ads/queries";
+import { seedAffiliateProducts } from "@/db/seed-data";
+import { isCampaignMeasurementOpen } from "@/lib/ads/measurement";
 import { getAllBrands, getAllCompanies, recordAnalyticsEvent, supplierExists } from "@/lib/db/queries";
 import { parseClickEvent, type ValidatedAnalyticsEvent } from "@/lib/analytics/validation";
-import { checkRateLimit, tooManyRequests } from "@/lib/security/guard";
+import { checkRateLimit, isObviousAutomationRequest, tooManyRequests } from "@/lib/security/guard";
 
 const MAX_BODY_BYTES = 8 * 1024;
 
@@ -18,7 +20,7 @@ async function entityExists(entityType: string, entityId: string): Promise<boole
       return (await getAllBrands()).some((b) => b.id === entityId);
     case "product": {
       const map = await getProductsSafetyMap();
-      return map.size === 0 || map.has(entityId);
+      return map.size === 0 || map.has(entityId) || seedAffiliateProducts.some((product) => product.id === entityId || product.slug === entityId);
     }
     case "supplier":
       return supplierExists(entityId);
@@ -33,7 +35,7 @@ async function entityExists(entityType: string, entityId: string): Promise<boole
 async function campaignMatches(event: ValidatedAnalyticsEvent): Promise<boolean> {
   if (!event.campaignId) return true;
   const campaign = (await getAllCampaigns()).find((c) => c.id === event.campaignId);
-  if (!campaign) return false;
+  if (!campaign || !isCampaignMeasurementOpen(campaign, event.eventType)) return false;
   if (campaign.brandId !== event.entityId && campaign.productId !== event.entityId) return false;
   const placement = event.metadata?.placement;
   if (typeof placement === "string" && placement !== campaign.placement) return false;
@@ -55,6 +57,10 @@ export async function POST(request: Request) {
 
   if (!(await campaignMatches(event)) || !(await entityExists(event.entityType, event.entityId))) {
     return NextResponse.json({ ok: false, error: "Неизвестная сущность или кампания" }, { status: 400 });
+  }
+
+  if (isObviousAutomationRequest(request)) {
+    return NextResponse.json({ ok: true, persisted: false, duplicate: false, filtered: "automation" });
   }
 
   // Запись события и счётчика кампании — одним D1 batch внутри recordAnalyticsEvent.

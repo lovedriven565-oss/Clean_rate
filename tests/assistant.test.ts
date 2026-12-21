@@ -52,6 +52,48 @@ describe("assistant consultant", () => {
     assert.ok(answer.followUpQuestions.length > 0);
   });
 
+  it("uses footwear-specific material refinement for shoe salt protocols", async () => {
+    const answer = await consult({
+      env: null,
+      query: "соль на обуви",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+      estimates,
+    });
+    assert.equal(answer.solution?.slug, "sol-na-kozhanoy-obuvi");
+    assert.deepEqual(answer.materialOptions, ["Гладкая кожа / экокожа", "Замша / нубук"]);
+    assert.ok(!answer.materialOptions.includes("Коммерческий ковролин"));
+  });
+
+  it("does not switch pine resin to wax protocol when carpet material is refined", async () => {
+    const answer = await consult({
+      env: null,
+      query: "смола от елки на ковре",
+      context: { material: "Синтетический ковёр / ковролин" },
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+      estimates,
+    });
+    assert.equal(answer.solution?.slug, "smola-ot-elki-na-kovre");
+  });
+
+  it("switches salt-on-shoes protocol when the user refines material to suede", async () => {
+    const answer = await consult({
+      env: null,
+      query: "соль на обуви",
+      context: { material: "Замша / нубук" },
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+      estimates,
+    });
+    assert.equal(answer.solution?.slug, "sol-na-zamshevoy-obuvi");
+    assert.ok(answer.steps.length > 0);
+    assert.match(answer.text, /замш/i);
+  });
+
   it("matches everyday chemical synonyms (juice -> wine tannin protocol, cocoa -> coffee protocol)", async () => {
     const juiceAnswer = await consult({
       env: null,

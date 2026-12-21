@@ -3,6 +3,7 @@ import type { Brand } from "@/lib/types";
 import { focusLabels, isLightColor } from "@/lib/brand-utils";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/utils";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 export function BrandHero({ brand }: { brand: Brand }) {
   const light = isLightColor(brand.accent);
@@ -42,10 +43,8 @@ export function BrandHero({ brand }: { brand: Brand }) {
               Промокод: {brand.discountCode}
             </span>
           )}
-          <a
-            href={brand.affiliateUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <TrackedOutboundLink
+            outbound={{ entityType: "brand", entityId: brand.id, placement: "brand.profile" }}
             className={cn(
               "inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg transition hover:opacity-90",
               light ? "text-slate-900" : "text-white"
@@ -54,7 +53,7 @@ export function BrandHero({ brand }: { brand: Brand }) {
           >
             Открыть сайт бренда
             <ExternalLink className="h-4 w-4" />
-          </a>
+          </TrackedOutboundLink>
         </div>
       </div>
     </section>

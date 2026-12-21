@@ -33,29 +33,14 @@ import {
 import { buildSolutionFaq, buildSolutionJsonLd, serializeJsonLd } from "@/lib/solutions/structured-data";
 import { buildProCompanies } from "@/lib/solutions/diagnostic";
 import { ENABLED_MARKETS } from "@/lib/markets";
-import type { Company } from "@/lib/types";
+import type { Company, Solution } from "@/lib/types";
+import { toCompanyTrustContact, type CompanyTrustContact } from "@/lib/companies/contact";
 import { SOLUTION_METHODOLOGY_URL, SOLUTION_SOURCE_LABELS } from "@/lib/solutions/editorial";
 import { solutionAnswerMetaDescription } from "@/lib/solutions/answer-engine";
 import { editorialCollectionsForSolution } from "@/lib/solutions/editorial-collections";
 
-function toProCompany(c: Company): Company {
-  return {
-    id: c.id,
-    slug: c.slug,
-    name: c.name,
-    categories: c.categories,
-    city: c.city,
-    verified: c.verified,
-    promoted: c.promoted,
-    baseRating: c.baseRating,
-    reviewCount: c.reviewCount,
-    ratingSource: c.ratingSource,
-    description: "",
-    tags: [],
-    phone: c.phone,
-    telegramUrl: c.telegramUrl,
-    experienceYears: c.experienceYears,
-  };
+function toProCompany(c: Company): CompanyTrustContact {
+  return toCompanyTrustContact(c);
 }
 
 function editorialDateLabel(isoDate: string): string {
@@ -63,8 +48,8 @@ function editorialDateLabel(isoDate: string): string {
 }
 
 /** ProPanel и DIY-эскалации достаточно лидеров каждого открытого рынка; полная база компаний не сериализуется в RSC-пayload дважды. */
-function proCompanyCandidates(companies: Company[], solution: Parameters<typeof buildProCompanies>[1]): Company[] {
-  const byId = new Map<string, Company>();
+function proCompanyCandidates(companies: Company[], solution: Parameters<typeof buildProCompanies>[1]): CompanyTrustContact[] {
+  const byId = new Map<string, CompanyTrustContact>();
   for (const market of ENABLED_MARKETS) {
     const { sponsor, organic } = buildProCompanies(companies, solution, {
       cities: market.cities.map((city) => city.name),
@@ -79,7 +64,7 @@ function proCompanyCandidates(companies: Company[], solution: Parameters<typeof 
 }
 
 
-function toProPanelSolution(solution: Parameters<typeof buildProCompanies>[1]): Parameters<typeof buildProCompanies>[1] {
+function toProPanelSolution(solution: Solution): Solution {
   return {
     ...solution,
     diySteps: [],

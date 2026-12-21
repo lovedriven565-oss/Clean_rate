@@ -2,12 +2,13 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import type { Brand, Company, PriceEstimate, Solution } from "@/lib/types";
+import type { Brand, PriceEstimate, Solution } from "@/lib/types";
+import type { CompanyTrustContact } from "@/lib/companies/contact";
 
 interface ActionIslandProps {
   solution: Solution;
   estimates: PriceEstimate[];
-  companies: Company[];
+  companies: CompanyTrustContact[];
 }
 
 
