@@ -4,6 +4,8 @@ import { POST as clickPOST } from "../app/api/analytics/click/route.js";
 import { GET } from "../app/go/route.js";
 import { buildOutboundHref } from "../lib/analytics/outbound.js";
 import { resolveOutboundTarget } from "../lib/analytics/outbound-server.js";
+import { buildShelfProducts } from "../lib/products/zone-shelf.js";
+import { seedAffiliateProducts, seedBrands, seedProducts, seedSolutionProducts } from "../db/seed-data.js";
 import { activateDemoCampaigns } from "./helpers/demo-campaigns.js";
 
 describe("server-side outbound tracking /go", () => {
@@ -32,6 +34,14 @@ describe("server-side outbound tracking /go", () => {
     assert.equal(resolution?.url, "https://t.me/Spectr_Cleaning_Bot");
     assert.equal(resolution?.eventType, "telegram");
     assert.equal(resolution?.entityId, "spectrclean");
+  });
+
+  it("товары объединённой home-витрины используют affiliate id и редиректятся наружу", async () => {
+    const shelf = buildShelfProducts(seedAffiliateProducts, seedProducts, seedSolutionProducts, seedBrands);
+    const puzzi = shelf.find((product) => product.slug === "karcher-puzzi-10-1");
+    assert.equal(puzzi?.id, "p1");
+    const resolution = await resolveOutboundTarget({ entityType: "product", entityId: puzzi?.id ?? "", targetType: "website" });
+    assert.equal(resolution?.url, "https://www.karcher.by/puzzi-10-1");
   });
 
   it("разрешает аффилиат-товар витрины, которого нет в safety-каталоге D1", async () => {
