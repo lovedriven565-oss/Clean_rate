@@ -52,6 +52,9 @@ describe("browser bundle architecture", () => {
     assert.ok(!conversion.includes("@/db/seed-data"), "interactive partner section must not ship the content seed");
     assert.ok(!assistantPage.includes("getAllSolutions"), "assistant must not serialize every protocol before the first question");
     assert.ok(!assistantPanel.includes("solutions?:"), "assistant answers must reconstruct the selected protocol summary instead");
+    assert.ok(assistantPanel.includes("setTiming(initial.timing);"), "a new assistant URL query must clear stale timing when timing is absent");
+    assert.ok(assistantPanel.includes("setMaterial(initial.material);"), "a new assistant URL query must clear stale material when material is absent");
+    assert.ok(assistantPanel.includes("setSelectedSlug(undefined);"), "a new assistant URL query must not inherit the previous protocol refinement");
     assert.ok(solutionPage.includes("toCompanyTrustContact"), "solution islands must receive compact company cards");
 
     const solutionsPage = readFileSync("app/solutions/page.tsx", "utf8");
