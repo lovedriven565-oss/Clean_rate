@@ -1,0 +1,117 @@
+.root {
+  --hero-snow-x: 50%;
+  --hero-snow-y: 38%;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.canvas,
+.frost,
+.beam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.canvas {
+  z-index: 2;
+  display: block;
+}
+
+.frost {
+  z-index: 3;
+  opacity: 0.48;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at var(--hero-snow-x) var(--hero-snow-y), rgb(172 229 255 / 18%) 0, rgb(172 229 255 / 5%) 9rem, transparent 19rem),
+    radial-gradient(ellipse at 100% 0%, rgb(190 229 255 / 18%) 0, transparent 34%),
+    radial-gradient(ellipse at 100% 100%, rgb(214 244 255 / 13%) 0, transparent 30%),
+    linear-gradient(180deg, rgb(230 248 255 / 7%) 0%, transparent 22%, transparent 82%, rgb(218 241 255 / 8%) 100%);
+  transition: opacity 500ms ease;
+}
+
+.frost::before,
+.frost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.frost::before {
+  opacity: 0.16;
+  background:
+    linear-gradient(126deg, transparent 0 42%, rgb(224 246 255 / 28%) 43%, transparent 44% 100%) 0 0 / 240px 170px no-repeat,
+    linear-gradient(48deg, transparent 0 58%, rgb(224 246 255 / 20%) 59%, transparent 60% 100%) 0 0 / 180px 130px no-repeat,
+    linear-gradient(134deg, transparent 0 47%, rgb(224 246 255 / 22%) 48%, transparent 49% 100%) 100% 0 / 260px 190px no-repeat,
+    linear-gradient(42deg, transparent 0 52%, rgb(224 246 255 / 18%) 53%, transparent 54% 100%) 100% 100% / 220px 160px no-repeat;
+  filter: blur(0.8px);
+}
+
+.frost::after {
+  box-shadow:
+    inset 0 0 10px rgb(235 250 255 / 12%),
+    inset 0 0 58px rgb(159 215 255 / 10%),
+    inset 0 -34px 74px rgb(218 244 255 / 8%);
+}
+
+.beam {
+  z-index: 1;
+  width: 58%;
+  opacity: 0.38;
+  filter: blur(18px);
+  background: linear-gradient(105deg, transparent 4%, rgb(164 223 255 / 7%) 34%, rgb(255 255 255 / 17%) 49%, rgb(164 223 255 / 7%) 64%, transparent 96%);
+  transform: translateX(-135%) skewX(-13deg);
+  animation: hero-snowfall-beam 10.5s cubic-bezier(0.36, 0, 0.2, 1) infinite;
+}
+
+.root::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  right: -8%;
+  bottom: -18%;
+  left: -8%;
+  height: 34%;
+  border-radius: 50% 50% 0 0;
+  opacity: 0.24;
+  filter: blur(14px);
+  background: radial-gradient(ellipse at 50% 100%, rgb(235 249 255 / 30%) 0%, rgb(235 249 255 / 12%) 43%, transparent 72%);
+}
+
+.static .frost,
+.noWebgl .frost {
+  opacity: 0.38;
+}
+
+@keyframes hero-snowfall-beam {
+  0%, 18% { transform: translateX(-135%) skewX(-13deg); opacity: 0; }
+  31% { opacity: 0.34; }
+  54% { opacity: 0.2; }
+  72%, 100% { transform: translateX(245%) skewX(-13deg); opacity: 0; }
+}
+
+@media (min-width: 1024px) {
+  .root {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam {
+    animation: none;
+    opacity: 0;
+  }
+
+  .frost {
+    transition: none;
+  }
+}
