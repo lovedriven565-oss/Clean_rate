@@ -7,7 +7,7 @@
 
 ## 2026-12-21 — Desktop-снег в hero главной
 
-- **Что сделано:** в первый экран главной добавлен сезонный WebGL-снег для desktop: многослойное падение, ветер, мерцание, разлёт частиц от курсора, морозное свечение и лёгкий световой луч. Эффект отключён на мобильных, при `prefers-reduced-motion` и Save-Data заменяется статичным frost-слоем; используется один canvas без DOM-частиц и React re-render на движении мыши.
+- **Что сделано:** в первый экран главной добавлен сезонный WebGL-снег для desktop: многослойное падение, ветер, мерцание, разлёт частиц от курсора, морозное свечение и лёгкий световой луч. Эффект отключён на мобильных и широких touch-планшетах, при `prefers-reduced-motion` и Save-Data заменяется статичным frost-слоем; используется один canvas без DOM-частиц и React re-render на движении мыши.
 - **Ключевые файлы:** `components/home/HeroSnowfall.tsx`, `components/home/HeroSnowfallLazy.tsx`, `components/home/hero-snowfall.module.css`, `components/home/PlatformHero.tsx`.
 - **Проверки:** typecheck 0, lint 0, тесты 387/387, production build успешен; ручная проверка desktop `127.0.0.1:3111` — canvas активен, WebGL доступен, эффект виден в hero.
 - **Деплой:** ожидает merge PR и production deploy.
