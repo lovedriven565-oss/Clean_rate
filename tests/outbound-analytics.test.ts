@@ -41,12 +41,12 @@ describe("server-side outbound tracking /go", () => {
     const puzzi = shelf.find((product) => product.slug === "karcher-puzzi-10-1");
     assert.equal(puzzi?.id, "p1");
     const resolution = await resolveOutboundTarget({ entityType: "product", entityId: puzzi?.id ?? "", targetType: "website" });
-    assert.equal(resolution?.url, "https://karchershop.by/professional/puzzi-brs-ab");
+    assert.equal(resolution?.url, "https://karchershop.by/moyushhij-pylesos-puzzi-10-1");
   });
 
   it("разрешает аффилиат-товар витрины, которого нет в safety-каталоге D1", async () => {
     const resolution = await resolveOutboundTarget({ entityType: "product", entityId: "p1", targetType: "website" });
-    assert.equal(resolution?.url, "https://karchershop.by/professional/puzzi-brs-ab");
+    assert.equal(resolution?.url, "https://karchershop.by/moyushhij-pylesos-puzzi-10-1");
     assert.equal(resolution?.entityType, "product");
   });
 

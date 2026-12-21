@@ -3658,7 +3658,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     category: "extractors",
     badge: "Выбор профи",
     pros: ["Экстракция за 1 проход", "Бак 10 л", "Для ковров и мебели"],
-    affiliateUrl: "https://karchershop.by/professional/puzzi-brs-ab",
+    affiliateUrl: "https://karchershop.by/moyushhij-pylesos-puzzi-10-1",
   },
   {
     id: "p2",
