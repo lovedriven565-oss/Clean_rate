@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import sitemap from "../app/sitemap.js";
 import { getFallbackCompanies, getFallbackSolutions } from "../lib/db/fallback.js";
@@ -78,6 +79,18 @@ describe("company profile SEO insights", () => {
     assert.ok(related.every((solution) => solution.status === "published"));
     assert.ok(related.every((solution) => solution.relatedCategory && company.categories.includes(solution.relatedCategory)));
     assert.ok(related.every((solution) => solution.slug && solution.title));
+  });
+});
+
+
+describe("brand profile SEO transparency", () => {
+  it("explains the public trust-index formula and links the advertising policy", () => {
+    const page = readFileSync(new URL("../app/brands/[slug]/page.tsx", import.meta.url), "utf8");
+    assert.ok(page.includes("BRAND_SCORE_WEIGHTS"), "brand profile must expose score weights");
+    assert.ok(page.includes("использование профи"), "brand profile must separate adoption evidence");
+    assert.ok(page.includes("интерес читателей"), "brand profile must separate audience interest");
+    assert.ok(page.includes('href="/advertising"'), "brand profile must link advertising independence policy");
+    assert.ok(page.includes("не оценка качества продукта"), "brand profile must not present the index as product-quality verdict");
   });
 });
 

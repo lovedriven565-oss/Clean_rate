@@ -11,10 +11,11 @@ import { CompanyTable } from "@/components/CompanyTable";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getAllCompanies, getAllSolutions, getBrandSlugs, getBrandsByScore } from "@/lib/db/queries";
-import { prosChoiceIds } from "@/lib/brand-score";
+import { BRAND_SCORE_WEIGHTS, prosChoiceIds } from "@/lib/brand-score";
 import { seedAffiliateProducts, seedProducts } from "@/db/seed-data";
 import { buildHumanSafetyBadge } from "@/lib/ph";
 import { getMarketByCity } from "@/lib/markets";
+import { pluralize } from "@/lib/format";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +52,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
   const partnerCompanies = companies.filter((c) => c.equipment?.includes(brand.id) && getMarketByCity(c.city).enabled);
   const brandSolutions = solutions.filter((s) => s.recommendedProducts?.some((p) => p.brandId === brand.id));
   const prosChoice = prosChoiceIds(ranked).has(brand.id);
-  const { verifiedCompanyCount, recommendedCount, alternativeCount, score } = brand.metrics;
+  const { verifiedCompanyCount, recommendedCount, alternativeCount, clickCount, score, adoptionScore = 0, interestScore = 0 } = brand.metrics;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -127,6 +128,19 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
               <Metric value={recommendedCount} label="протоколов «рекомендуем»" />
               <Metric value={alternativeCount} label="протоколов «альтернатива»" />
             </dl>
+            <div className="border-t border-border/70 pt-5 text-sm leading-6 text-muted-foreground sm:col-span-2">
+              <p>
+                <strong className="font-semibold text-foreground">Состав индекса:</strong> использование профи —{" "}
+                <span className="font-data text-foreground">{adoptionScore}</span> балла ({verifiedCompanyCount} × {BRAND_SCORE_WEIGHTS.verifiedCompany} за компании,{" "}
+                {recommendedCount} × {BRAND_SCORE_WEIGHTS.recommended} за рекомендации и {alternativeCount} × {BRAND_SCORE_WEIGHTS.alternative} за альтернативы);
+                интерес читателей — <span className="font-data text-foreground">{interestScore}</span> ({clickCount}{" "}
+                {pluralize(clickCount, ["переход", "перехода", "переходов"])} × {BRAND_SCORE_WEIGHTS.click}).
+              </p>
+              <p className="mt-3">
+                Это не оценка качества продукта и не рекламное место: индекс показывает только открытые связи бренда с проверенной базой.
+                Платное присутствие маркируется отдельно в <Link href="/advertising" className="font-semibold text-teal hover:underline">рекламной политике</Link>.
+              </p>
+            </div>
           </div>
         </section>
 
