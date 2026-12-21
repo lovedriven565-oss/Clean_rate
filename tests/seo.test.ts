@@ -19,6 +19,7 @@ import { absoluteUrl, cityAlternates, pageAlternates, pageSocialMeta } from "../
 import { NextRequest } from "next/server";
 import { proxy } from "../proxy.js";
 import { buildCompanyProfileInsights, selectRelatedSolutionsForCompany } from "../lib/companies/profile-insights.js";
+import { companyCategoryHref } from "../lib/companies/navigation.js";
 
 
 describe("canonical host redirects", () => {
@@ -91,6 +92,15 @@ describe("brand profile SEO transparency", () => {
     assert.ok(page.includes("интерес читателей"), "brand profile must separate audience interest");
     assert.ok(page.includes('href="/advertising"'), "brand profile must link advertising independence policy");
     assert.ok(page.includes("не оценка качества продукта"), "brand profile must not present the index as product-quality verdict");
+  });
+});
+
+
+describe("company navigation for closed markets", () => {
+  it("falls back to the rating instead of linking disabled-market landings that 404", () => {
+    assert.equal(companyCategoryHref("almaty", "apartments", false), "/rating?category=apartments");
+    assert.equal(companyCategoryHref(undefined, "apartments", true), "/rating?category=apartments");
+    assert.equal(companyCategoryHref("minsk", "apartments", true), "/minsk/uborka-kvartir");
   });
 });
 

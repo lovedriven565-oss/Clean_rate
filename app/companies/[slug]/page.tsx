@@ -19,6 +19,7 @@ import { calculateOrganicScore, hasPublishedRating } from "@/lib/rating";
 import { formatCompanyPriceFrom, formatNumber, formatRating } from "@/lib/format";
 import { getCityByName, getMarketByCity } from "@/lib/markets";
 import { categoryLandingHref } from "@/lib/categories";
+import { companyCategoryHref } from "@/lib/companies/navigation";
 import { partnerClaimHref } from "@/lib/partners";
 import { buildCompanyProfileInsights, selectRelatedSolutionsForCompany } from "@/lib/companies/profile-insights";
 import { absoluteUrl, pageAlternates, pageSocialMeta, SITE_NAME } from "@/lib/site";
@@ -80,6 +81,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   // aggregateRating намеренно не размечается: оценка взята из Google/Яндекса, а правила Google
   // запрещают разметку отзывов, собранных на сторонних сайтах. Вернуть — когда появятся свои отзывы.
   const companyCity = getCityByName(company.city);
+  const companyMarketEnabled = getMarketByCity(company.city).enabled;
+  const linkableCompanyCity = companyMarketEnabled ? companyCity : undefined;
   const sameAs = [...new Set([company.websiteUrl, company.ratingSourceUrl].filter((url): url is string => Boolean(url)))];
   const structuredData = {
     "@context": "https://schema.org",
@@ -105,10 +108,10 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Главная", item: absoluteUrl("/") },
           { "@type": "ListItem", position: 2, name: "Рейтинг компаний", item: absoluteUrl("/rating") },
-          ...(companyCity
-            ? [{ "@type": "ListItem", position: 3, name: companyCity.city.name, item: absoluteUrl(`/${companyCity.city.slug}`) }]
+          ...(linkableCompanyCity
+            ? [{ "@type": "ListItem", position: 3, name: linkableCompanyCity.city.name, item: absoluteUrl(`/${linkableCompanyCity.city.slug}`) }]
             : []),
-          { "@type": "ListItem", position: companyCity ? 4 : 3, name: company.name, item: absoluteUrl(`/companies/${company.slug}`) },
+          { "@type": "ListItem", position: linkableCompanyCity ? 4 : 3, name: company.name, item: absoluteUrl(`/companies/${company.slug}`) },
         ],
       },
     ],
@@ -128,7 +131,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               items={[
                 { label: "Главная", href: "/" },
                 { label: "Рейтинг компаний", href: "/rating" },
-                ...(companyCity ? [{ label: companyCity.city.name, href: `/${companyCity.city.slug}` }] : []),
+                ...(linkableCompanyCity ? [{ label: linkableCompanyCity.city.name, href: `/${linkableCompanyCity.city.slug}` }] : []),
                 { label: company.name },
               ]}
             />
@@ -206,11 +209,10 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               </div>
               <div className="mt-6 flex flex-wrap gap-2">
                 {companyCategories.map((category) => {
-                  const companyCity = getCityByName(company.city);
                   return (
                     <Link
                       key={category.id}
-                      href={companyCity ? categoryLandingHref(companyCity.city.slug, category.id) : `/rating?category=${category.id}`}
+                      href={companyCategoryHref(linkableCompanyCity?.city.slug, category.id, companyMarketEnabled)}
                     >
                       <Badge className="px-3 py-1.5 text-xs text-foreground hover:border-teal/30">{category.name}</Badge>
                     </Link>
@@ -297,12 +299,12 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                       </li>
                     ))}
                   </ul>
-                  {companyCity && companyCategories[0] && (
+                  {linkableCompanyCity && companyCategories[0] && (
                     <Link
-                      href={categoryLandingHref(companyCity.city.slug, companyCategories[0].id)}
+                      href={categoryLandingHref(linkableCompanyCity.city.slug, companyCategories[0].id)}
                       className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal hover:underline"
                     >
-                      Полный гид по услуге в городе {companyCity.city.name}
+                      Полный гид по услуге в городе {linkableCompanyCity.city.name}
                       <ArrowRight className="h-4 w-4" aria-hidden />
                     </Link>
                   )}
