@@ -32,6 +32,7 @@ const columns = [
     links: [
       { href: "/rating", label: "Открытый рейтинг" },
       { href: "/rating/methodology", label: "Методология оценки" },
+      { href: "/advertising", label: "Рекламная политика" },
       { href: "/privacy", label: "Конфиденциальность" },
       { href: "/terms", label: "Соглашение" },
     ],
@@ -111,7 +112,7 @@ export async function Footer() {
       <div className="border-t border-cta-foreground/15">
         <div className="container flex flex-col gap-2 py-6 text-xs text-cta-foreground/50 md:flex-row md:items-center md:justify-between">
           <p>© 2026 {SITE_NAME}. Информация носит справочный характер: услуги оказывают компании, платформа не является стороной договора.</p>
-          <p>Оценка и рекламное размещение разделены</p>
+          <Link href="/advertising" prefetch={false} className="transition-colors hover:text-cta-foreground">Оценка и рекламное размещение разделены</Link>
         </div>
       </div>
 

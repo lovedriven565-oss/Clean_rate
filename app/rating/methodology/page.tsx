@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BadgeCheck, BarChart3, CircleDollarSign, Database } from "lucide-react";
+import { ArrowLeft, BadgeCheck, BarChart3, CircleDollarSign, Database, FileSearch, ShieldAlert } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -106,10 +106,35 @@ export default function RatingMethodologyPage() {
                 <h2 className="font-display text-2xl font-bold text-foreground">Что получает платный партнёр</h2>
                 <p className="mt-3 max-w-3xl leading-7 text-muted-foreground">
                   Только явно маркированную видимость: рекламный блок, расширенный материал или кампанию. Партнёрство не меняет оценку,
-                  число отзывов, статус источника и органический балл.
+                  число отзывов, статус источника и органический балл.{" "}
+                  <Link href="/advertising" className="font-semibold text-teal hover:underline">Подробнее — в рекламной политике</Link>.
                 </p>
               </div>
             </div>
+          </div>
+
+
+          <div className="mt-6 grid gap-5 lg:grid-cols-2">
+            <article className="data-surface rounded-panel border border-border p-6">
+              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-teal/10 text-teal">
+                <FileSearch className="h-5 w-5" />
+              </span>
+              <h2 className="mt-5 font-display text-xl font-bold text-foreground">Что означает «профиль проверен»</h2>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                Редакция сверила базовые данные карточки и контактный канал с информацией, предоставленной компанией или опубликованной
+                в проверяемом источнике. Это не лицензия, не аудит юрлица и не гарантия качества конкретной услуги.
+              </p>
+            </article>
+            <article className="data-surface rounded-panel border border-border p-6">
+              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-star/15 text-star">
+                <ShieldAlert className="h-5 w-5" />
+              </span>
+              <h2 className="mt-5 font-display text-xl font-bold text-foreground">Что означает подтверждение бренда</h2>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                Отметка об использовании техники или химии означает наличие проверяемого подтверждения связи компании и бренда.
+                Она не делает компанию официальным сервисным центром или авторизованным представителем производителя, если это не указано отдельно.
+              </p>
+            </article>
           </div>
         </section>
       </main>

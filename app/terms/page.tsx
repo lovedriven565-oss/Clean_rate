@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { pageAlternates, pageSocialMeta, SITE_NAME } from "@/lib/site";
@@ -57,7 +58,9 @@ export default function TermsPage() {
                 Органический порядок компаний рассчитывается по открытой
                 методологии и не зависит от оплаты. Платные размещения помечены
                 словом «Реклама» (для рынка РФ — с токеном erid), выносятся в
-                отдельные слоты и не влияют на ранги в рейтинге.
+                отдельные слоты и не влияют на ранги в рейтинге. Правила допуска
+                и измерения описаны в{" "}
+                <Link href="/advertising" className="font-semibold text-teal hover:underline">рекламной политике</Link>.
               </p>
 
               <h2 className="font-display text-xl font-semibold text-foreground">
