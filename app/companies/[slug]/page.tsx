@@ -102,7 +102,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
         areaServed: { "@type": "City", name: company.city },
         telephone: company.phone,
         priceRange:
-          company.priceFrom !== undefined
+          company.address && company.priceFrom !== undefined
             ? `от ${company.priceFrom}${company.priceUnit ? ` за ${company.priceUnit}` : ""}`
             : undefined,
       },

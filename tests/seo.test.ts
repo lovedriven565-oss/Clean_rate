@@ -88,6 +88,7 @@ describe("company structured data integrity", () => {
   it("does not claim LocalBusiness rich data when the address is unverified", () => {
     const page = readFileSync(new URL("../app/companies/[slug]/page.tsx", import.meta.url), "utf8");
     assert.ok(page.includes('company.address ? "LocalBusiness" : "Organization"'), "company schema must fall back to Organization without a verified street address");
+    assert.ok(page.includes("company.address && company.priceFrom !== undefined"), "priceRange is a LocalBusiness-only property and must not appear on Organization fallback");
   });
 });
 
