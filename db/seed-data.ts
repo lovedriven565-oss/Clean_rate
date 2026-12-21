@@ -3506,8 +3506,8 @@ export const seedCampaigns: SeedCampaign[] = [
     endsAt: 1798761599000,   // 2026-12-31
     targetCategories: ["offices"],
     targetCountries: ["BY", "RU", "KZ"],
-    currentImpressions: 340,
-    currentClicks: 28,
+    currentImpressions: 0,
+    currentClicks: 0,
     title: "GRASS Professional — комплексная химия и диспенсерные системы для офисов",
     description: "Специальные условия и контрактные цены для клининговых компаний и корпоративных клиентов.",
     ctaText: "Запросить оптовый прайс",
@@ -3525,8 +3525,8 @@ export const seedCampaigns: SeedCampaign[] = [
     startsAt: 1767225600000, // 2026-01-01
     endsAt: 1798761599000,   // 2026-12-31
     targetCountries: ["BY", "RU", "KZ"],
-    currentImpressions: 890,
-    currentClicks: 72,
+    currentImpressions: 0,
+    currentClicks: 0,
     title: "Kärcher — эталон немецких технологий чистоты",
     description: "Профессиональные экстракторы и пароочистители с сервисной поддержкой в Беларуси, России и Казахстане.",
     ctaText: "Найти авторизованный центр",

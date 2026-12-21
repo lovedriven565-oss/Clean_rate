@@ -14,6 +14,7 @@ import {
 } from "../lib/ads/presentation.js";
 import { getEligibleAd, getEligibleAdsForCategories } from "../lib/ads/queries.js";
 import type { AdCtaType } from "../lib/types.js";
+import { seedCampaigns } from "../db/seed-data.js";
 import { activateDemoCampaigns } from "./helpers/demo-campaigns.js";
 
 const NOW = new Date("2026-09-01T12:00:00Z");
@@ -94,6 +95,13 @@ describe("Блок 3 — презентационный слой рекламы"
   });
 
   describe("без договора рекламы нет", () => {
+    it("seed-кампании не содержат демонстрационных счётчиков, которые можно принять за реальную статистику", () => {
+      for (const campaign of seedCampaigns) {
+        assert.equal(campaign.currentImpressions, 0, `${campaign.id}: impressions должны начинаться с нуля`);
+        assert.equal(campaign.currentClicks, 0, `${campaign.id}: clicks должны начинаться с нуля`);
+      }
+    });
+
     it("seed-кампании реальных брендов не выходят в слоты, пока не активированы", async () => {
       const [solutionAd, homeAd, categoryAds] = await Promise.all([
         getEligibleAd("solution.sponsored_product", { solutionSlug: "vino-na-divane", surface: "upholstery", countryCode: "BY" }, { now: NOW }),
