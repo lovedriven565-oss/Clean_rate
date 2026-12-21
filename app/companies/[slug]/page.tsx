@@ -88,7 +88,10 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "LocalBusiness",
+        // LocalBusiness без реального адреса размечать нельзя: Google считает адрес
+        // обязательной частью local-business entity. Пока адрес не подтверждён,
+        // остаётся честная Organization-разметка без имитации локального офиса.
+        "@type": company.address ? "LocalBusiness" : "Organization",
         name: company.name,
         description: company.description,
         url: absoluteUrl(`/companies/${company.slug}`),

@@ -84,6 +84,13 @@ describe("company profile SEO insights", () => {
 });
 
 
+describe("company structured data integrity", () => {
+  it("does not claim LocalBusiness rich data when the address is unverified", () => {
+    const page = readFileSync(new URL("../app/companies/[slug]/page.tsx", import.meta.url), "utf8");
+    assert.ok(page.includes('company.address ? "LocalBusiness" : "Organization"'), "company schema must fall back to Organization without a verified street address");
+  });
+});
+
 describe("brand profile SEO transparency", () => {
   it("explains the public trust-index formula and links the advertising policy", () => {
     const page = readFileSync(new URL("../app/brands/[slug]/page.tsx", import.meta.url), "utf8");
@@ -92,6 +99,11 @@ describe("brand profile SEO transparency", () => {
     assert.ok(page.includes("интерес читателей"), "brand profile must separate audience interest");
     assert.ok(page.includes('href="/advertising"'), "brand profile must link advertising independence policy");
     assert.ok(page.includes("не оценка качества продукта"), "brand profile must not present the index as product-quality verdict");
+  });
+
+  it("does not emit Product rich-result schema on multi-product brand profiles", () => {
+    const page = readFileSync(new URL("../app/brands/[slug]/page.tsx", import.meta.url), "utf8");
+    assert.ok(!page.includes('"@type": "Product"'), "brand profiles list multiple products and must not claim single-product rich results");
   });
 });
 

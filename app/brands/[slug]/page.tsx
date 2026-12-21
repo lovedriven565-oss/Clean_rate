@@ -73,22 +73,9 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
                   url: absoluteUrl(`/brands/${brand.slug}`),
                   sameAs: brand.websiteUrl ? [brand.websiteUrl] : undefined,
                 },
-                ...proProducts.map((product) => ({
-                  "@type": "Product",
-                  "@id": `${absoluteUrl(`/brands/${brand.slug}`)}#product-${product.slug}`,
-                  name: product.name,
-                  description: product.description,
-                  brand: { "@id": `${absoluteUrl(`/brands/${brand.slug}`)}#brand` },
-                  ...(product.ph !== undefined
-                    ? {
-                        additionalProperty: {
-                          "@type": "PropertyValue",
-                          name: "pH состава",
-                          value: product.ph,
-                        },
-                      }
-                    : {}),
-                })),
+                // Страница бренда — это список нескольких товаров, а не карточка одного
+                // продукта. Product rich results здесь неуместны: без offers/review/rating
+                // они только дают некорректные предупреждения в Search Console.
                 {
                   "@type": "BreadcrumbList",
                   itemListElement: [

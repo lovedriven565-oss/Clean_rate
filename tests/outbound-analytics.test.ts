@@ -41,13 +41,30 @@ describe("server-side outbound tracking /go", () => {
     const puzzi = shelf.find((product) => product.slug === "karcher-puzzi-10-1");
     assert.equal(puzzi?.id, "p1");
     const resolution = await resolveOutboundTarget({ entityType: "product", entityId: puzzi?.id ?? "", targetType: "website" });
-    assert.equal(resolution?.url, "https://www.karcher.by/puzzi-10-1");
+    assert.equal(resolution?.url, "https://karchershop.by/professional/puzzi-brs-ab");
   });
 
   it("разрешает аффилиат-товар витрины, которого нет в safety-каталоге D1", async () => {
     const resolution = await resolveOutboundTarget({ entityType: "product", entityId: "p1", targetType: "website" });
-    assert.equal(resolution?.url, "https://www.karcher.by/puzzi-10-1");
+    assert.equal(resolution?.url, "https://karchershop.by/professional/puzzi-brs-ab");
     assert.equal(resolution?.entityType, "product");
+  });
+
+  it("не хранит подтверждённо битые коммерческие redirect destinations", () => {
+    const urls = [
+      ...seedBrands.flatMap((brand) => [brand.websiteUrl, brand.affiliateUrl]),
+      ...seedAffiliateProducts.map((product) => product.affiliateUrl),
+    ].filter(Boolean);
+    const forbidden = [
+      "www.karcher.by",
+      "bosch-professional.com/by/ru",
+      "onliner.by/catalog/dreame",
+      "21vek.by/dyson/",
+      "www.dreame.com",
+    ];
+    for (const url of urls) {
+      for (const fragment of forbidden) assert.ok(!url?.includes(fragment), `${url} still uses confirmed-broken ${fragment}`);
+    }
   });
 
   it("не использует draft-кампанию как redirect endpoint", async () => {

@@ -24,11 +24,11 @@ const QUERIES = [
   `SELECT id, slug, title, material, video_url AS "videoUrl", status FROM solutions`,
   `SELECT id, slug, name, city, phone, website_url AS "websiteUrl", telegram_url AS "telegramUrl", price_from AS "priceFrom", price_unit AS "priceUnit", verified FROM cleaning_companies`,
   `SELECT id, slug, name, status, ph FROM products`,
-  `SELECT id, slug, name, status FROM brands`,
+  `SELECT id, slug, name, status, website_url AS "websiteUrl", affiliate_url AS "affiliateUrl" FROM brands`,
   `SELECT id, keyword, intent, weight, target_kind AS "targetKind", target_slug AS "targetSlug" FROM intent_keywords`,
   `SELECT id, solution_id AS "solutionId", category_id AS "categoryId", country_code AS "countryCode", city, currency, price_min AS "priceMin", price_max AS "priceMax", unit FROM price_estimates`,
   `SELECT id, solution_id AS "solutionId", brand_id AS "brandId", product_id AS "productId", role, note FROM solution_products`,
-  `SELECT id, status, placement, current_impressions AS "currentImpressions", current_clicks AS "currentClicks" FROM campaigns`,
+  `SELECT id, status, placement, cta_url AS "ctaUrl", current_impressions AS "currentImpressions", current_clicks AS "currentClicks" FROM campaigns`,
 ].join(";\n") + ";";
 
 interface WranglerSection {
@@ -107,7 +107,7 @@ function main() {
   compareExact("solutions", solutions as never, seedSolutions as never, ["slug", "title", "material", "videoUrl", "status"], differences);
   compareExact("cleaning_companies", companies as never, seedCompanies as never, ["slug", "name", "city", "phone", "websiteUrl", "telegramUrl", "priceFrom", "priceUnit", "verified"], differences);
   compareExact("products", products as never, seedProducts as never, ["slug", "name", "status", "ph"], differences, { allowExtraProd: true });
-  compareExact("brands", brands as never, seedBrands.map((brand) => ({ ...brand, status: "published" })) as never, ["slug", "name", "status"], differences);
+  compareExact("brands", brands as never, seedBrands.map((brand) => ({ ...brand, status: "published" })) as never, ["slug", "name", "status", "websiteUrl", "affiliateUrl"], differences);
   compareExact("intent_keywords", intents as never, seedIntentKeywords as never, ["keyword", "intent", "weight", "targetKind", "targetSlug"], differences);
   compareExact("price_estimates", prices as never, seedPriceEstimates as never, ["solutionId", "categoryId", "countryCode", "city", "currency", "priceMin", "priceMax", "unit"], differences);
   compareExact("solution_products", solutionProducts as never, seedSolutionProducts as never, ["solutionId", "brandId", "productId", "role", "note"], differences);
@@ -125,7 +125,7 @@ function main() {
       differences.push({ table: "campaigns", id: seed.id, field: "presence", prod: "missing", seed: "present" });
       continue;
     }
-    for (const field of ["status", "placement", "currentImpressions", "currentClicks"] as const) {
+    for (const field of ["status", "placement", "ctaUrl", "currentImpressions", "currentClicks"] as const) {
       if (canonical(prod[field]) !== canonical(seed[field])) {
         differences.push({ table: "campaigns", id: seed.id, field, prod: canonical(prod[field]), seed: canonical(seed[field]) });
       }

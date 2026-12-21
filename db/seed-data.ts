@@ -79,8 +79,8 @@ export const seedBrands: SeedBrand[] = [
     description:
       "Мировой лидер в производстве клининговой техники: экстракторы, парогенераторы, поломоечные машины. Официальный сервис и склад запчастей в Минске.",
     focus: "technika",
-    websiteUrl: "https://www.karcher.by/",
-    affiliateUrl: "https://www.karcher.by/",
+    websiteUrl: "https://karchershop.by/",
+    affiliateUrl: "https://karchershop.by/",
     accent: "#FFC800",
     isSponsor: false,
   },
@@ -93,7 +93,7 @@ export const seedBrands: SeedBrand[] = [
       "Беспроводные пылесосы и очистители воздуха премиум-класса — выбор клининговых компаний для деликатной уборки в дорогих интерьерах.",
     focus: "technika",
     websiteUrl: "https://www.dyson.com/",
-    affiliateUrl: "https://www.21vek.by/dyson/",
+    affiliateUrl: "https://www.21vek.by/search/?term=Dyson",
     accent: "#6B4EFF",
     isSponsor: false,
   },
@@ -105,8 +105,8 @@ export const seedBrands: SeedBrand[] = [
     description:
       "Промышленные пылесосы и электроинструмент Bosch Professional для клининга офисов и коммерческих помещений.",
     focus: "technika",
-    websiteUrl: "https://www.bosch-professional.com/by/ru/",
-    affiliateUrl: "https://www.bosch-professional.com/by/ru/",
+    websiteUrl: "https://www.bosch-professional.com/gb/en/",
+    affiliateUrl: "https://www.bosch-professional.com/gb/en/",
     accent: "#EA0016",
     isSponsor: false,
   },
@@ -157,8 +157,8 @@ export const seedBrands: SeedBrand[] = [
     description:
       "Роботы-пылесосы с влажной уборкой для дома — рекомендация клинеров для поддержания чистоты между генеральными уборками.",
     focus: "technika",
-    websiteUrl: "https://www.dreame.com/",
-    affiliateUrl: "https://www.onliner.by/catalog/dreame",
+    websiteUrl: "https://global.dreametech.com/",
+    affiliateUrl: "https://global.dreametech.com/",
     accent: "#0EA5E9",
     isSponsor: false,
   },
@@ -3632,7 +3632,7 @@ export const seedCampaigns: SeedCampaign[] = [
     title: "Kärcher — эталон немецких технологий чистоты",
     description: "Профессиональные экстракторы и пароочистители с сервисной поддержкой в Беларуси, России и Казахстане.",
     ctaText: "Найти авторизованный центр",
-    ctaUrl: "https://karcher.by",
+    ctaUrl: "https://karchershop.by/",
     ctaType: "where_to_buy",
     badgeText: "Партнёр сезона",
     priority: 10,
@@ -3658,7 +3658,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     category: "extractors",
     badge: "Выбор профи",
     pros: ["Экстракция за 1 проход", "Бак 10 л", "Для ковров и мебели"],
-    affiliateUrl: "https://www.karcher.by/puzzi-10-1",
+    affiliateUrl: "https://karchershop.by/professional/puzzi-brs-ab",
   },
   {
     id: "p2",
@@ -3678,7 +3678,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     category: "robots",
     badge: "Новинка",
     pros: ["Сухая и влажная уборка", "Самоочистка станции", "Умное картирование"],
-    affiliateUrl: "https://www.onliner.by/catalog/dreame/l10s-pro",
+    affiliateUrl: "https://global.dreametech.com/products/dreamebot-l10s-pro",
   },
   {
     id: "p4",
@@ -3687,7 +3687,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     name: "Vileda Windomatic Power",
     category: "windows",
     pros: ["Бесшнуровой оконный пылесос", "Сбор воды без разводов", "Окна, зеркала и душевые"],
-    affiliateUrl: "https://www.vileda-professional.com/",
+    affiliateUrl: "https://www.vileda.pl/produkty/myjka-do-okien-szyb-vileda-windomatic-power/",
   },
   {
     id: "p5",
@@ -3696,7 +3696,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     name: "Ecolab Bio-Enzymatic Odor Eliminator",
     category: "chemistry",
     pros: ["Ферментный нейтрализатор запахов", "Моча, животные, мусор", "Твёрдые и мягкие поверхности"],
-    affiliateUrl: "https://www.ecolab.com/",
+    affiliateUrl: "https://www.ecolab.com/en-us/offerings/inst/odor-care/bio-enzymatic-odor-eliminator",
   },
   {
     id: "p6",
@@ -3705,7 +3705,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     name: "Bosch GAS 18V-10 L",
     category: "extractors",
     pros: ["Аккумуляторный, без шнура", "Компактный корпус", "Для офисной уборки"],
-    affiliateUrl: "https://www.bosch-professional.com/by/ru/gas-18v-10-l",
+    affiliateUrl: "https://www.bosch-professional.com/gb/en/products/gas-18v-10-l-06019C6302",
   },
   {
     id: "p7",
@@ -3715,7 +3715,7 @@ export const seedAffiliateProducts: AffiliateProduct[] = [
     category: "robots",
     badge: "Выбор профи",
     pros: ["Лазерная подсветка пыли", "До 60 мин работы", "HEPA-фильтрация"],
-    affiliateUrl: "https://www.21vek.by/dyson/v15-detect",
+    affiliateUrl: "https://www.21vek.by/vacuum/v15detectabsolutesv47_dyson.html",
   },
 ];
 

@@ -21,7 +21,7 @@ import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 const title = "Рекламная политика";
 const socialTitle = "Рекламная политика ChistoLab";
 const description =
-  "Открытые правила рекламы и измерения в ChistoLab: маркировка, независимость рейтинга, химический допуск продуктов, viewability, переходы через /go и ограничения статистики.";
+  "Открытые правила рекламы ChistoLab: маркировка, независимость рейтинга, химический допуск продуктов, viewability и честные ограничения статистики.";
 
 export const metadata: Metadata = {
   title,
