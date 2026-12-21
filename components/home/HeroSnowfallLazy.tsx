@@ -45,15 +45,18 @@ export function HeroSnowfallLazy() {
   useEffect(() => {
     if (!desktop || !motionAllowed) return;
 
-    const requestIdle = (window as Window & { requestIdleCallback?: (callback: () => void) => void }).requestIdleCallback;
-    const schedule = requestIdle ?? ((callback: () => void) => window.setTimeout(callback, 350));
-    const start = () => schedule(() => setEnabled(true));
-
-    if (document.readyState === "complete") start();
-    else {
-      window.addEventListener("load", start, { once: true });
-      return () => window.removeEventListener("load", start);
+    // Не ждём window load: hero-видео с R2 может грузиться секундами и задерживать старт снега.
+    const win = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const start = () => setEnabled(true);
+    if (win.requestIdleCallback) {
+      const idleId = win.requestIdleCallback(start, { timeout: 1200 });
+      return () => win.cancelIdleCallback?.(idleId);
     }
+    const timeoutId = window.setTimeout(start, 600);
+    return () => window.clearTimeout(timeoutId);
   }, [desktop, motionAllowed]);
 
   if (!desktop) return null;
