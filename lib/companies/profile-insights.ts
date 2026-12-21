@@ -15,7 +15,7 @@ export interface CompanyProfileInsights {
 
 export function buildCompanyProfileInsights(company: Company): CompanyProfileInsights {
   const visibleFacts: string[] = [];
-  if (company.verified) visibleFacts.push("Профиль подтверждён представителем компании.");
+  if (company.verified) visibleFacts.push("Базовые данные и контактный канал сверены редакцией.");
   if (hasPublishedRating(company)) visibleFacts.push("Есть ссылка на независимый источник отзывов.");
   if (company.priceFrom !== undefined) visibleFacts.push("В профиле указана стартовая цена.");
   if (company.experienceYears) visibleFacts.push(`Указан опыт работы: ${company.experienceYears} лет.`);
@@ -26,7 +26,7 @@ export function buildCompanyProfileInsights(company: Company): CompanyProfileIns
   if (company.address) visibleFacts.push("Указан точный адрес или офис компании.");
 
   const clarificationQuestions: string[] = [];
-  if (!company.verified) clarificationQuestions.push("Кто подтверждает актуальность профиля и контактов компании?");
+  if (!company.verified) clarificationQuestions.push("Есть ли сайт, регистрационные данные или независимый источник, где можно сверить контакты?");
   if (!hasPublishedRating(company)) clarificationQuestions.push("Где можно проверить независимые отзывы о компании?");
   if (company.priceFrom === undefined) clarificationQuestions.push("Какая минимальная смета и что именно входит в стоимость?");
   if ((company.equipment ?? []).length === 0) {

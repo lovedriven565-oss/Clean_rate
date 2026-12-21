@@ -124,14 +124,14 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
               {prosChoice && <StatusBadge variant="prosChoice" size="md" className="mt-3" />}
             </div>
             <dl className="grid grid-cols-3 gap-4 text-sm sm:border-l sm:border-border sm:pl-8">
-              <Metric value={verifiedCompanyCount} label="верифицированных компаний" />
+              <Metric value={verifiedCompanyCount} label="подтверждённых связей" />
               <Metric value={recommendedCount} label="протоколов «рекомендуем»" />
               <Metric value={alternativeCount} label="протоколов «альтернатива»" />
             </dl>
             <div className="border-t border-border/70 pt-5 text-sm leading-6 text-muted-foreground sm:col-span-2">
               <p>
                 <strong className="font-semibold text-foreground">Состав индекса:</strong> использование профи —{" "}
-                <span className="font-data text-foreground">{adoptionScore}</span> балла ({verifiedCompanyCount} × {BRAND_SCORE_WEIGHTS.verifiedCompany} за компании,{" "}
+                <span className="font-data text-foreground">{adoptionScore}</span> балла ({verifiedCompanyCount} × {BRAND_SCORE_WEIGHTS.verifiedCompany} за связи с компаниями,{" "}
                 {recommendedCount} × {BRAND_SCORE_WEIGHTS.recommended} за рекомендации и {alternativeCount} × {BRAND_SCORE_WEIGHTS.alternative} за альтернативы);
                 интерес читателей — <span className="font-data text-foreground">{interestScore}</span> ({clickCount}{" "}
                 {pluralize(clickCount, ["переход", "перехода", "переходов"])} × {BRAND_SCORE_WEIGHTS.click}).

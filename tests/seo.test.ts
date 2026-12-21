@@ -61,12 +61,12 @@ describe("company profile SEO insights", () => {
     assert.ok(verified && sparse);
 
     const verifiedInsights = buildCompanyProfileInsights(verified);
-    assert.ok(verifiedInsights.visibleFacts.some((fact) => fact.includes("Профиль подтверждён")));
+    assert.ok(verifiedInsights.visibleFacts.some((fact) => fact.includes("сверены редакцией")));
     assert.ok(verifiedInsights.visibleFacts.some((fact) => fact.includes("стартовая цена")));
     assert.ok(verifiedInsights.clarificationQuestions.some((question) => question.includes("независимые отзывы")));
 
     const sparseInsights = buildCompanyProfileInsights(sparse);
-    assert.ok(!sparseInsights.visibleFacts.some((fact) => fact.includes("Профиль подтверждён")));
+    assert.ok(!sparseInsights.visibleFacts.some((fact) => fact.includes("сверены редакцией")));
     assert.ok(sparseInsights.clarificationQuestions.some((question) => question.includes("химия и техника")));
     assert.ok(sparseInsights.clarificationQuestions.some((question) => question.includes("договор")));
   });
