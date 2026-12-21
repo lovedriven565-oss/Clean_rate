@@ -67,6 +67,22 @@ describe("browser bundle architecture", () => {
     assert.ok(navSearch.includes('import("@/components/NavSearchPanel")'), "mobile nav search must load its heavy panel on demand");
     assert.ok(!navSearch.includes("useSmartSearch"), "closed nav search button must not evaluate the suggestion engine");
     assert.ok(navbar.includes('window.matchMedia("(min-width: 1024px)")'), "desktop header search must not hydrate inside the mobile bundle path");
+    assert.ok(solutionsPage.includes("grid grid-cols-1"), "mobile solutions grid must explicitly collapse to one fractional column");
+    assert.ok(solutionsPage.includes("[contain-intrinsic-height:auto_430px]"), "deferred solution cards may reserve height only, never intrinsic width");
+    assert.ok(!solutionsPage.includes("[contain-intrinsic-size:auto_430px]"), "intrinsic width reservation causes mobile horizontal overflow");
+    assert.ok(navSearch.includes("useViewportContainedPanel"), "compact search loading panel must be clamped inside the viewport");
+    const navPanel = readFileSync("components/NavSearchPanel.tsx", "utf8");
+    assert.ok(navPanel.includes("useViewportContainedPanel"), "compact search panel must be clamped inside the viewport");
+    assert.ok(navbar.includes("glass relative z-30"), "first navbar row must create the top stacking context above the secondary nav row");
+  });
+
+  it("keeps deferred home sections visible while their async chunks load", () => {
+    const deferred = readFileSync("components/home/DeferredHomeIslands.tsx", "utf8");
+    const videoStart = deferred.indexOf("const LazyVideoLabSection");
+    const videoEnd = deferred.indexOf(") as ComponentType<{ solutions: HomeSolutionCard[] }>", videoStart);
+    const videoDynamic = deferred.slice(videoStart, videoEnd);
+    assert.ok(videoDynamic.includes("loading:"), "video lab must render its measured fallback instead of collapsing to null");
+    assert.ok(videoDynamic.includes("min-h-[58rem] lg:min-h-[46rem]"), "video lab loading fallback must keep the reserved height");
   });
 
   it("serializes only the minimal company contact DTO into contact islands", () => {

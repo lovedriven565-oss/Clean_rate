@@ -4,17 +4,23 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
 import { SEARCH_KEYSHORTCUTS, useSearchHotkey } from "@/lib/search/useSearchHotkey";
+import { useViewportContainedPanel } from "@/lib/search/useViewportContainedPanel";
 import { cn } from "@/lib/utils";
+
+function NavSearchLoadingPanel() {
+  const panelRef = useViewportContainedPanel<HTMLDivElement>();
+  return (
+    <div ref={panelRef} className="glass absolute left-0 top-[calc(100%+0.75rem)] z-40 flex h-16 w-[min(92vw,26rem)] items-center justify-center rounded-panel p-3 shadow-xl">
+      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Загрузка поиска" />
+    </div>
+  );
+}
 
 const LazyNavSearchPanel = dynamic(
   () => import("@/components/NavSearchPanel").then((module) => module.NavSearchPanel),
   {
     ssr: false,
-    loading: () => (
-      <div className="glass absolute right-0 top-[calc(100%+0.75rem)] z-40 flex h-16 w-[min(92vw,26rem)] items-center justify-center rounded-panel p-3 shadow-xl">
-        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Загрузка поиска" />
-      </div>
-    ),
+    loading: () => <NavSearchLoadingPanel />,
   }
 );
 

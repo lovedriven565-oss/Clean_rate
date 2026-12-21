@@ -123,7 +123,7 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
       )}
 
       {/* Первый этаж: логотип, широкий поиск, регион, ИИ-технолог, CTA */}
-      <div className="glass border-x-0 border-t-0">
+      <div className="glass relative z-30 border-x-0 border-t-0">
         <div className="container flex h-16 items-center justify-between gap-3">
           <Link href="/" prefetch={false} className="group flex min-w-0 shrink-0 items-center text-foreground" onClick={() => setOpen(false)}>
             <BrandLogo markClassName="transition-transform group-hover:scale-105" />

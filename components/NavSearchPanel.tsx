@@ -4,10 +4,12 @@ import { useEffect, useRef } from "react";
 import { Loader2, Search } from "lucide-react";
 import { Input } from "@/components/ui/primitives";
 import { SearchSuggestions, useSmartSearch } from "@/components/SmartSearch";
+import { useViewportContainedPanel } from "@/lib/search/useViewportContainedPanel";
 
 /** Полноценная панель умного поиска. Загружается только после открытия NavSearch. */
 export function NavSearchPanel({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useViewportContainedPanel<HTMLDivElement>();
   const search = useSmartSearch({ onNavigate: onClose });
   const { query, loading, open, setOpen, handleQueryChange, handleSubmit, handleKeyDown } = search;
 
@@ -16,7 +18,7 @@ export function NavSearchPanel({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <div className="glass absolute right-0 top-[calc(100%+0.75rem)] z-40 w-[min(92vw,26rem)] rounded-panel p-3 shadow-xl">
+    <div ref={panelRef} className="glass absolute left-0 top-[calc(100%+0.75rem)] z-40 w-[min(92vw,26rem)] rounded-panel p-3 shadow-xl">
       <form
         onSubmit={(event) => {
           handleSubmit(event);

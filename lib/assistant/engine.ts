@@ -209,6 +209,55 @@ export function getMaterialOptions(surface: SolutionSurface): string[] {
   return SURFACE_MATERIAL_OPTIONS[surface] ?? SURFACE_MATERIAL_OPTIONS.other;
 }
 
+const FOOTWEAR_RE = /обув|ботинк|кроссовк|кеды|сапог|туфл/i;
+const FOOTWEAR_MATERIAL_OPTIONS = ["Гладкая кожа / экокожа", "Замша / нубук"];
+
+function isFootwearSolution(solution: Solution): boolean {
+  return FOOTWEAR_RE.test([solution.title, solution.material ?? "", ...(solution.searchKeywords ?? [])].join(" "));
+}
+
+/** Уточнения материала строятся от конкретного протокола: универсальный fallback
+ * surface=other не должен предлагать офисные поверхности для обуви. */
+export function getSolutionMaterialOptions(solution: Solution): string[] {
+  if (solution.surface === "other" && isFootwearSolution(solution)) return FOOTWEAR_MATERIAL_OPTIONS;
+  return getMaterialOptions(solution.surface);
+}
+
+const MATERIAL_STOP_TOKENS = new Set(["или", "и", "на", "для", "без", "под", "над", "покрытие", "материал"]);
+
+function materialTokens(value: string): string[] {
+  return value
+    .toLowerCase()
+    .replaceAll("ё", "е")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((token) => token.length > 2 && !MATERIAL_STOP_TOKENS.has(token));
+}
+
+function scoreSolutionMaterialMatch(requestedMaterial: string, solution: Solution): number {
+  const candidate = (solution.material ?? "").toLowerCase().replaceAll("ё", "е");
+  if (!candidate) return 0;
+  let score = 0;
+  for (const token of materialTokens(requestedMaterial)) {
+    if (candidate.includes(token)) score += token.length >= 5 ? 2 : 1;
+  }
+  if (SUEDE_MATERIAL_RE.test(requestedMaterial) && SUEDE_MATERIAL_RE.test(candidate)) score += 4;
+  return score;
+}
+
+/** Если пользователь уточнил материал после первого ответа, среди уже релевантных
+ * retrieved-протоколов выбираем вариант именно для этого материала (например,
+ * соль на обуви: гладкая кожа ≠ замша/нубук), а не блокируем влажный протокол. */
+function prioritizeMaterialMatch(ordered: Solution[], material?: string): Solution[] {
+  if (!material || ordered.length < 2) return ordered;
+  const scores = ordered.map((solution) => scoreSolutionMaterialMatch(material, solution));
+  let bestIndex = 0;
+  for (let index = 1; index < ordered.length; index += 1) {
+    if (scores[index] > scores[bestIndex]) bestIndex = index;
+  }
+  if (bestIndex === 0 || scores[bestIndex] < scores[0] + 2) return ordered;
+  return [ordered[bestIndex], ...ordered.slice(0, bestIndex), ...ordered.slice(bestIndex + 1)];
+}
+
 export function getFollowUpQuestions(solution: Solution): string[] {
   switch (solution.problemType) {
     case "stain":
@@ -722,9 +771,12 @@ export async function consult(params: {
   const explicit = context?.solutionSlug
     ? pool.find((s) => s.id === context.solutionSlug || s.slug === context.solutionSlug)
     : undefined;
-  const ordered = explicit
-    ? [explicit, ...retrieved.filter((s) => s.id !== explicit.id)]
-    : retrieved;
+  const ordered = prioritizeMaterialMatch(
+    explicit
+      ? [explicit, ...retrieved.filter((s) => s.id !== explicit.id)]
+      : retrieved,
+    effectiveContext?.material
+  );
 
   const primary = ordered[0];
 
@@ -821,7 +873,7 @@ export async function consult(params: {
     products,
     warnings,
     alternatives,
-    materialOptions: getMaterialOptions(primary.surface),
+    materialOptions: getSolutionMaterialOptions(primary),
     followUpQuestions: getFollowUpQuestions(primary),
     confidence,
   };

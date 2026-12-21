@@ -111,13 +111,13 @@ export default async function SolutionsPage() {
             typeCounts={countSolutions(published, "problemType")}
             surfaceCounts={countSolutions(published, "surface")}
           />
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {published.map((solution, index) => (
               <div
                 key={solution.id}
                 data-solution-item
                 data-solution-id={solution.id}
-                className={index >= 6 ? "[content-visibility:auto] [contain-intrinsic-size:auto_430px]" : undefined}
+                className={index >= 6 ? "min-w-0 [content-visibility:auto] [contain-intrinsic-height:auto_430px]" : "min-w-0"}
               >
                 <SolutionCard solution={solution} imagePriority={index === 0} />
               </div>
