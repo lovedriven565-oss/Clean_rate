@@ -8,7 +8,8 @@ import { formatMarketCurrency } from "@/lib/format";
 import { MARKETS, type CountryCode, type CurrencyCode } from "@/lib/markets";
 import { DIAGNOSTIC_CONTEXT, buildEscalation, formatEstimate, pickEstimate } from "@/lib/solutions/diagnostic";
 import { SURFACE_RISK_LABELS } from "@/lib/solutions/meta";
-import type { Company, PriceEstimate, Solution } from "@/lib/types";
+import type { PriceEstimate, Solution } from "@/lib/types";
+import type { CompanyTrustContact } from "@/lib/companies/contact";
 import { cn } from "@/lib/utils";
 import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
@@ -158,7 +159,7 @@ export function RescueCalculator({
 }: {
   solution: Solution;
   estimates: PriceEstimate[];
-  companies: Company[];
+  companies: CompanyTrustContact[];
 }) {
   const [selected, setSelected] = useState<RescueScenarioId>("fresh");
   const { market, city, resolved } = useRegion();

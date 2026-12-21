@@ -1,7 +1,7 @@
 "use client";
 
 import { Globe, Mail, MessageCircle } from "lucide-react";
-import type { Company } from "@/lib/types";
+import type { CompanyContactInfo } from "@/lib/companies/contact";
 import { PhoneButton } from "@/components/PhoneButton";
 import { cn } from "@/lib/utils";
 import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
@@ -10,7 +10,7 @@ import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink"
  * Контакты компании. Один главный CTA (телефон, иначе Telegram) — заполненная кнопка,
  * остальные каналы вторичны. `compact` — для карточек: короче кнопка, вторичные каналы только иконками.
  */
-export function CompanyContactActions({ company, compact = false, placement, className }: { company: Company; compact?: boolean; placement?: string; className?: string }) {
+export function CompanyContactActions({ company, compact = false, placement, className }: { company: CompanyContactInfo; compact?: boolean; placement?: string; className?: string }) {
   const categoryId = company.categories[0];
 
   const primaryClass = cn(

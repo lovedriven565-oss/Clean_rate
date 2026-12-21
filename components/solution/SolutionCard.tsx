@@ -1,13 +1,32 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Hand, Sparkles } from "lucide-react";
-import type { Solution } from "@/lib/types";
+import type { DiyStep, Solution } from "@/lib/types";
 import { solutionCoverWebp } from "@/lib/solutions/covers";
 import { AUDIENCE_LABELS, PROBLEM_TYPE_LABELS, SEVERITY_LABELS, SURFACE_LABELS, solutionSummary } from "@/lib/solutions/meta";
 import { pluralize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export function SolutionCard({ solution, className }: { solution: Solution; className?: string }) {
+
+export type SolutionCardSolution = Pick<
+  Solution,
+  "id" | "slug" | "title" | "problemType" | "surface" | "severity" | "audience" | "material"
+> & {
+  diySteps?: DiyStep[];
+  whenToCallPro?: string;
+  stepCount?: number;
+  summary?: string;
+};
+
+function cardSummary(solution: SolutionCardSolution): string {
+  if (solution.summary) return solution.summary;
+  if (solution.whenToCallPro) {
+    return solutionSummary({ diySteps: solution.diySteps ?? [], whenToCallPro: solution.whenToCallPro }, 140);
+  }
+  return "";
+}
+
+export function SolutionCard({ solution, className, imagePriority = false }: { solution: SolutionCardSolution; className?: string; imagePriority?: boolean }) {
   return (
     <Link
       href={`/solutions/${solution.slug}`}
@@ -22,7 +41,9 @@ export function SolutionCard({ solution, className }: { solution: Solution; clas
           alt=""
           fill
           unoptimized
-          loading="lazy"
+          priority={imagePriority}
+          fetchPriority={imagePriority ? "high" : undefined}
+          loading={imagePriority ? undefined : "lazy"}
           decoding="async"
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
@@ -42,13 +63,13 @@ export function SolutionCard({ solution, className }: { solution: Solution; clas
       <h3 className="mt-4 font-display text-lg font-bold leading-snug tracking-[-0.02em] text-foreground group-hover:text-teal">
         {solution.title}
       </h3>
-      <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">{solutionSummary(solution, 140)}</p>
+      <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">{cardSummary(solution)}</p>
 
       <div className="mt-auto flex items-center justify-between gap-3 pt-5 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-3">
           <span className="inline-flex items-center gap-1">
             <Hand className="h-3.5 w-3.5" />
-            {pluralize(solution.diySteps.length, ["шаг", "шага", "шагов"])}
+            {pluralize(solution.stepCount ?? solution.diySteps?.length ?? 0, ["шаг", "шага", "шагов"])}
           </span>
           <span className="inline-flex items-center gap-1">
             <Sparkles className="h-3.5 w-3.5" />

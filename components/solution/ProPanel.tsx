@@ -10,7 +10,8 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { categoryLandingHref } from "@/lib/categories";
 import { formatRating } from "@/lib/format";
 import { buildProCompanies } from "@/lib/solutions/diagnostic";
-import type { Company, PriceEstimate, Solution } from "@/lib/types";
+import type { PriceEstimate, Solution } from "@/lib/types";
+import type { CompanyTrustContact } from "@/lib/companies/contact";
 import { PriceRange } from "./PriceRange";
 import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
@@ -20,7 +21,7 @@ export function ProPanel({
   estimates,
 }: {
   solution: Solution;
-  companies: Company[];
+  companies: CompanyTrustContact[];
   estimates: PriceEstimate[];
 }) {
   const { market, city, resolved } = useRegion();
@@ -119,7 +120,7 @@ export function ProPanel({
   );
 }
 
-function CompanyRow({ company, sponsor = false }: { company: Company; sponsor?: boolean }) {
+function CompanyRow({ company, sponsor = false }: { company: CompanyTrustContact; sponsor?: boolean }) {
   const hasRating =
     company.reviewCount > 0 && (company.ratingSource === "google" || company.ratingSource === "yandex");
   const categoryId = company.categories[0];

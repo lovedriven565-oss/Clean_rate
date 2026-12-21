@@ -7,6 +7,7 @@ import type {
   SolutionSurface,
 } from "@/lib/types";
 import { formatCompanyPriceFrom, formatMarketCurrency } from "@/lib/format";
+import type { CompanyTrustContact } from "@/lib/companies/contact";
 import { PROBLEM_TYPES, PROBLEM_TYPE_LABELS, SURFACES, SURFACE_LABELS } from "@/lib/solutions/meta";
 
 /**
@@ -217,7 +218,7 @@ export function externalRating(
   return { value: baseRating, count: reviewCount, source: source === "google" ? "Google" : "Яндекс" };
 }
 
-export const covers = (company: Company, solution?: Pick<Solution, "relatedCategory">) => {
+export const covers = (company: Pick<CompanyTrustContact, "categories">, solution?: Pick<Solution, "relatedCategory">) => {
   if (solution?.relatedCategory === null) return false;
   return !solution?.relatedCategory || company.categories.includes(solution.relatedCategory);
 };
@@ -228,8 +229,8 @@ export const covers = (company: Company, solution?: Pick<Solution, "relatedCateg
  * Поле promoted здесь намеренно не читается: оплата на порядок не влияет.
  * Без решения релевантность категории не учитывается (общая подборка компаний).
  */
-export function rankOrganicCompanies(list: Company[], solution?: Pick<Solution, "relatedCategory">): Company[] {
-  const key = (c: Company) => {
+export function rankOrganicCompanies<T extends CompanyTrustContact>(list: T[], solution?: Pick<Solution, "relatedCategory">): T[] {
+  const key = (c: T) => {
     const rating = externalRating(c);
     return [
       covers(c, solution) ? 1 : 0,
@@ -249,25 +250,25 @@ export function rankOrganicCompanies(list: Company[], solution?: Pick<Solution, 
 }
 
 /** Спонсорский слот: только промо-компания из городов региона, подходящая по категории решения. */
-export function pickSponsor(
-  list: Company[],
-  solution: Solution,
+export function pickSponsor<T extends CompanyTrustContact>(
+  list: T[],
+  solution: Pick<Solution, "relatedCategory">,
   cities: readonly string[] = [DIAGNOSTIC_CONTEXT.city],
-): Company | null {
+): T | null {
   const candidates = list.filter((c) => c.promoted && cities.includes(c.city) && covers(c, solution));
   return rankOrganicCompanies(candidates, solution)[0] ?? null;
 }
 
-export interface ProCompanies {
-  sponsor: Company | null;
-  organic: Company[];
+export interface ProCompanies<T extends CompanyTrustContact = Company> {
+  sponsor: T | null;
+  organic: T[];
 }
 
-export function buildProCompanies(
-  list: Company[],
-  solution: Solution,
+export function buildProCompanies<T extends CompanyTrustContact>(
+  list: T[],
+  solution: Pick<Solution, "relatedCategory">,
   options: { limit?: number; cities?: readonly string[]; countryCode?: string } = {},
-): ProCompanies {
+): ProCompanies<T> {
   const cities = options.cities ?? [DIAGNOSTIC_CONTEXT.city];
   const inRegion = list.filter((c) => cities.includes(c.city));
   if (solution.relatedCategory === null) return { sponsor: null, organic: [] };
@@ -279,24 +280,24 @@ export function buildProCompanies(
   return { sponsor, organic };
 }
 
-export interface EscalationOffer {
+export interface EscalationOffer<T extends CompanyTrustContact = Company> {
   /** Нижняя граница сметы мастера в валюте рынка («60 Br»), null — сметы для рынка нет. */
   priceFrom: string | null;
   unit?: string;
   /** Первая органическая компания региона с прямым контактом; спонсор сюда не попадает. */
-  company: Company | null;
+  company: T | null;
 }
 
 /**
  * Мостик в конце DIY-протокола: смета «от» и мастер для быстрого звонка.
  * Компания берётся из органического порядка (как в блоке «Вызвать мастера»), без учёта оплаты.
  */
-export function buildEscalation(
+export function buildEscalation<T extends CompanyTrustContact>(
   solution: Solution,
   estimates: PriceEstimate[],
-  companies: Company[],
+  companies: T[],
   ctx: DiagnosticContext & { cities?: readonly string[] } = DIAGNOSTIC_CONTEXT,
-): EscalationOffer {
+): EscalationOffer<T> {
   const estimate = pickEstimate(estimates, solution, ctx);
   const { organic } = buildProCompanies(companies, solution, { cities: ctx.cities ?? [ctx.city], limit: companies.length });
   const company = organic.find((c) => covers(c, solution) && (c.phone || c.telegramUrl)) ?? null;

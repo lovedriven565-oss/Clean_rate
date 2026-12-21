@@ -13,6 +13,7 @@
 ## Команды
 - `npm run typecheck` / `lint` / `test` / `build` — стандартные проверки (`node --import tsx --test tests/**`)
 - `npm run verify:prod-seed` — read-only сверка ключевого контента prod-D1 с `seed-data.ts`; несовпадение лечить до контентного деплоя
+- `npx --yes @lhci/cli@0.15.x autorun` — строгий локальный Lighthouse CI по `lighthouserc.json` (включая `/solutions`, `/assistant`, `/for-partners`)
 - `npm run deploy` — OpenNext build + deploy на прод
 - `npm run db:generate` — генерация D1-миграций (`migrations/NNNN_*.sql`)
 - Прод-миграции: `npx wrangler d1 migrations apply cleaning-rating-db --remote` — **только с разрешения владельца**
@@ -58,6 +59,7 @@
 - **Incremental cache** ключуется `CF_VERSION_METADATA.id` (fallback `OPEN_NEXT_BUILD_ID`); `set()` пропускает status≥400. Без `version_metadata` воркер может отдавать HTML прошлого деплоя
 - **cf:typegen** пишет литералы vars → env-переменные читать как `string | undefined`
 - **`motion.create` в рендере запрещён** (линт static-components) — только модульные карты
+- **Browser bundle:** client components не импортируют `db/seed-data` runtime-импортом; статичная таксономия живёт в `lib/categories.ts`, а интерактивные островки получают compact DTO вместо полных протоколов/компаний. Регрессия покрыта `tests/performance-architecture.test.ts`
 - **Рекламная политика:** ≤1 блока/экран, не в hero/таблицах/поп-апах, «Реклама» обязательно, erid для RU, promoted не влияет на органический порядок
 - **Совместимость товаров** (`solution.sponsored_product`) закрыта до подтверждённых данных (material+surface+источник)
 - **ИИ-ответы** маркируются предварительными; промпты не должны генерировать рецепты — только проверенная база
@@ -70,7 +72,6 @@
 - Доступы Google Search Console + Яндекс.Вебмастер (sitemap вручную); IndexNow — `npm run indexnow` после деплоев
 - `NEXT_PUBLIC_YM_ID` / `NEXT_PUBLIC_CF_BEACON_TOKEN` — реальные токены
 - Включение фото-беты после живого теста на реальных фото
-- Perf-пакет: TBT ~5.8с (scriptEvaluation/styleLayout), LCP; вернуть строгие пороги `lighthouserc.json`
 - Реальные `rating_sources` для BY-компаний; подтверждения совместимости товаров для ad-слота
 - Цены в `lib/ads/media-kit.ts` и тарифы — плейсхолдеры до утверждения
 - Внешние рейтинги/упоминания брендов для «Индекса доверия»

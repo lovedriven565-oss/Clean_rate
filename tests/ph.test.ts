@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { seedProducts } from "../db/seed-data.js";
 import { describe, it } from "node:test";
 import {
   buildHumanSafetyBadge,
@@ -104,13 +105,13 @@ describe("human safety traffic light badges", () => {
   });
 
   it("resolves seedProducts by productId or by product name inside solution note", () => {
-    const byId = findSeedProduct({ productId: "prod-prochem-stainpro" });
+    const byId = findSeedProduct({ productId: "prod-prochem-stainpro" }, seedProducts);
     assert.equal(byId?.name, "Prochem Stain Pro");
 
     const byNote = findSeedProduct({
       brandId: "prochem",
       note: "Prochem Stain Pro — щелочной пятновыводитель для вина (pH 10.5)",
-    });
+    }, seedProducts);
     assert.equal(byNote?.id, "prod-prochem-stainpro");
     assert.equal(byNote?.ph, 10.5);
   });

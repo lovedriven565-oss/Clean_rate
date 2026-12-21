@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((entry) => {
+    const path = join(dir, entry);
+    return statSync(path).isDirectory() ? walk(path) : [path];
+  });
+}
+
+describe("browser bundle architecture", () => {
+  it("keeps static category taxonomy independent from the content seed", () => {
+    const categories = readFileSync("lib/categories.ts", "utf8");
+    assert.ok(!categories.includes("@/db/seed-data"), "client-safe categories must not pull the whole seed into browser chunks");
+
+    const seed = readFileSync("db/seed-data.ts", "utf8");
+    assert.ok(seed.includes('export { seedCategories }'), "seed-data must re-export the single taxonomy source for D1 seeding");
+  });
+
+  it("forbids direct content-seed imports in client components", () => {
+    const offenders = walk("components")
+      .filter((path) => path.endsWith(".tsx") || path.endsWith(".ts"))
+      .filter((path) => readFileSync(path, "utf8").startsWith('"use client"'))
+      .filter((path) => {
+        const source = readFileSync(path, "utf8");
+        return source.split("\n").some((line) =>
+          line.includes("@/db/seed-data") && /^import\s+(?!type)/.test(line.trim())
+        );
+      });
+    assert.deepEqual(offenders, []);
+  });
+
+
+  it("keeps the pH helper free of a runtime content-seed dependency", () => {
+    const ph = readFileSync("lib/ph.ts", "utf8");
+    assert.ok(ph.includes('import type { SeedProduct } from "@/db/seed-data"'));
+    assert.ok(!ph.includes('import { seedProducts'));
+    assert.ok(ph.includes("catalog: readonly SeedProduct[],"), "product lookup must receive an explicit server-provided catalog");
+  });
+
+  it("keeps conversion pages server-rendered and free of content-seed browser imports", () => {
+    const page = readFileSync("app/for-partners/page.tsx", "utf8");
+    const conversion = readFileSync("components/partners/PartnerConversionSection.tsx", "utf8");
+    const assistantPage = readFileSync("app/assistant/page.tsx", "utf8");
+    const assistantPanel = readFileSync("components/assistant/AssistantPanel.tsx", "utf8");
+    const solutionPage = readFileSync("app/solutions/[slug]/page.tsx", "utf8");
+
+    assert.ok(!page.startsWith('"use client"'), "for-partners static content must stay server-rendered");
+    assert.ok(conversion.startsWith('"use client"'));
+    assert.ok(!conversion.includes("@/db/seed-data"), "interactive partner section must not ship the content seed");
+    assert.ok(!assistantPage.includes("getAllSolutions"), "assistant must not serialize every protocol before the first question");
+    assert.ok(!assistantPanel.includes("solutions?:"), "assistant answers must reconstruct the selected protocol summary instead");
+    assert.ok(solutionPage.includes("toCompanyTrustContact"), "solution islands must receive compact company cards");
+
+    const solutionsPage = readFileSync("app/solutions/page.tsx", "utf8");
+    const explorer = readFileSync("components/solution/SolutionsExplorer.tsx", "utf8");
+    assert.ok(solutionsPage.includes("toFilterItem"), "solutions index must serialize only filter metadata");
+    assert.ok(solutionsPage.includes("data-solution-item"), "solution cards must stay in server-rendered HTML");
+    assert.ok(explorer.includes("searchText"), "client search must use the precomputed index rather than full instructions");
+    assert.ok(!explorer.includes("SolutionCard"), "filtering must hide server cards instead of remounting them in React");
+    assert.ok(!explorer.includes("useSearchParams"), "solutions explorer must not bail the whole catalog out of SSR");
+  });
+
+  it("serializes only the minimal company contact DTO into contact islands", () => {
+    const table = readFileSync("components/CompanyTable.tsx", "utf8");
+    const profile = readFileSync("app/companies/[slug]/page.tsx", "utf8");
+    const actions = readFileSync("components/CompanyContactActions.tsx", "utf8");
+
+    assert.ok(table.includes("toCompanyContactInfo(company)"));
+    assert.ok(profile.includes("toCompanyContactInfo(company)"));
+    assert.ok(actions.includes("CompanyContactInfo"));
+    assert.ok(!actions.includes('import type { Company } from "@/lib/types"'));
+  });
+});

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -41,7 +40,9 @@ import { SURFACE_LABELS } from "@/lib/solutions/meta";
 import { useAssistantConsult } from "@/lib/assistant/useAssistantConsult";
 import { PhotoAssist } from "@/components/assistant/PhotoAssist";
 import { UsefulnessFeedback } from "@/components/feedback/UsefulnessFeedback";
-import type { Brand, Company, PriceEstimate, Solution, SolutionSurface } from "@/lib/types";
+import type { Brand, PriceEstimate, Solution, SolutionSurface } from "@/lib/types";
+import type { SeedProduct } from "@/db/seed-data";
+import type { CompanyTrustContact } from "@/lib/companies/contact";
 import { cn, scrollBehavior } from "@/lib/utils";
 import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
@@ -63,10 +64,10 @@ const TIMING_OPTIONS: { value: AssistantTiming; label: string; hint: string }[] 
 ];
 
 export interface AssistantPanelProps {
-  companies?: Company[];
-  brands?: Brand[];
+  companies?: CompanyTrustContact[];
+  brands?: Pick<Brand, "id" | "slug" | "name" | "affiliateUrl">[];
   estimates?: PriceEstimate[];
-  solutions?: Solution[];
+  productCatalog?: SeedProduct[];
 }
 
 /** Панель ИИ-технолога ChistoLab: точечный диагноз + полный ответ «Два пути» на одном экране.
@@ -75,17 +76,13 @@ export function AssistantPanel({
   companies = [],
   brands = [],
   estimates = [],
-  solutions = [],
+  productCatalog = [],
 }: AssistantPanelProps) {
-  const params = useSearchParams();
   const { market, city } = useRegion();
-  const initialQuery = params.get("q")?.trim() ?? "";
-  const initialTiming = parseAssistantTiming(params.get("timing"));
-  const initialMaterial = params.get("material")?.trim().slice(0, 120) || undefined;
 
-  const [query, setQuery] = useState(initialQuery);
-  const [timing, setTiming] = useState<AssistantTiming | undefined>(initialTiming);
-  const [material, setMaterial] = useState<string | undefined>(initialMaterial);
+  const [query, setQuery] = useState("");
+  const [timing, setTiming] = useState<AssistantTiming | undefined>(undefined);
+  const [material, setMaterial] = useState<string | undefined>(undefined);
   const [selectedSlug, setSelectedSlug] = useState<string | undefined>(undefined);
   const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>({});
   const { answer, loading, received, consult, applyAnswer } = useAssistantConsult();
@@ -115,20 +112,31 @@ export function AssistantPanel({
     }
   }, [loading, answer, received]);
 
-  // Авто-запуск при переходе из умного поиска или экспресс-триажа (/assistant?q=...&timing=...)
+  // Авто-запуск при переходе из умного поиска или экспресс-триажа (/assistant?q=...&timing=...).
+  // Query читается после монтирования через window.location, а не useSearchParams: иначе вся панель
+  // выпадает из SSR в Suspense и footer получает огромный layout shift на мобильных.
   useEffect(() => {
-    const autoKey = `${initialQuery}::${initialTiming ?? ""}`;
-    if (initialQuery && autoSubmittedRef.current !== autoKey) {
-      autoSubmittedRef.current = autoKey;
-      setQuery(initialQuery);
-      setTiming(initialTiming);
-      void runConsultation(initialQuery, {
-        timing: initialTiming ?? timing,
-        material,
-        solutionSlug: selectedSlug,
-      });
-    }
-  }, [initialQuery, initialTiming, material, runConsultation, selectedSlug, timing]);
+    const timeout = globalThis.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const initialQuery = params.get("q")?.trim() ?? "";
+      const initialTiming = parseAssistantTiming(params.get("timing"));
+      const initialMaterial = params.get("material")?.trim().slice(0, 120) || undefined;
+      if (initialTiming) setTiming(initialTiming);
+      if (initialMaterial) setMaterial(initialMaterial);
+
+      const autoKey = `${initialQuery}::${initialTiming ?? ""}::${initialMaterial ?? ""}`;
+      if (initialQuery && autoSubmittedRef.current !== autoKey) {
+        autoSubmittedRef.current = autoKey;
+        setQuery(initialQuery);
+        void runConsultation(initialQuery, {
+          timing: initialTiming,
+          material: initialMaterial,
+          solutionSlug: undefined,
+        });
+      }
+    }, 0);
+    return () => globalThis.clearTimeout(timeout);
+  }, [runConsultation]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -190,8 +198,6 @@ export function AssistantPanel({
   // Полный объект решения из базы (для совместимости с компонентами смет и компаний)
   const fullSolution = useMemo<Solution | null>(() => {
     if (!answer?.solution) return null;
-    const fromProp = solutions.find((s) => s.slug === answer.solution!.slug);
-    if (fromProp) return fromProp;
     return {
       id: answer.solution.id,
       slug: answer.solution.slug,
@@ -210,7 +216,7 @@ export function AssistantPanel({
       relatedCategory: answer.solution.relatedCategory,
       status: "published",
     };
-  }, [answer, solutions]);
+  }, [answer]);
 
   const solutionEstimates = useMemo(() => {
     if (!answer?.solution) return [];
@@ -643,7 +649,7 @@ export function AssistantPanel({
                           brandId: p.brandId,
                           productName: p.productName,
                           note: p.note,
-                        });
+                        }, productCatalog);
                         const safetyBadge = buildHumanSafetyBadge({
                           product: seedProduct,
                           surface: answer.solution?.surface,

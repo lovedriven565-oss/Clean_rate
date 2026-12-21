@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AlertTriangle, ArrowUpRight, FlaskConical, Hand, ShieldCheck, ShoppingCart, Wallet } from "lucide-react";
+import { seedProducts } from "@/db/seed-data";
 import { buildHumanSafetyBadge, findSeedProduct } from "@/lib/ph";
-import type { Brand, Company, PriceEstimate, Solution } from "@/lib/types";
+import type { Brand, PriceEstimate, Solution } from "@/lib/types";
+import type { CompanyTrustContact } from "@/lib/companies/contact";
 import { SURFACE_LABELS } from "@/lib/solutions/meta";
 import { cn } from "@/lib/utils";
 import { DiyChecklist } from "./DiyChecklist";
@@ -54,7 +56,7 @@ export function DiyPanel({
   solution: Solution;
   brands: Brand[];
   estimates: PriceEstimate[];
-  companies: Company[];
+  companies: CompanyTrustContact[];
   /** Серверный рекламный слот dealer.local_partner — рендерится после блока средств. */
   dealerSlot?: ReactNode;
 }) {
@@ -148,7 +150,7 @@ export function DiyPanel({
           <ul className="mt-4 space-y-2.5">
             {[...recommended, ...alternatives].map((product) => {
               const brand = brandBySlugOrId(product.brandId);
-              const seedProduct = findSeedProduct(product);
+              const seedProduct = findSeedProduct(product, seedProducts);
               const safetyBadge = buildHumanSafetyBadge({
                 product: seedProduct,
                 surface: solution.surface,

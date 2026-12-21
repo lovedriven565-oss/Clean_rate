@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-21 — Partner readiness: чистые данные, измеримость, trust layer и mobile-perf
+
+- **Данные и demo-метрики:** демонстрационные счётчики показов/кликов draft-кампаний обнулены в seed; добавлен read-only verifier `npm run verify:prod-seed` для контроля зеркала prod-D1 ↔ `seed-data.ts`. Создан точечный `seed-stage18.sql` только для очистки уже опубликованных demo-счётчиков в проде; массовый seed по-прежнему запрещён.
+- **Аналитика переходов:** внешние коммерческие ссылки компаний, брендов и товаров переведены на серверный `/go` с allowlist назначений, `noreferrer`, отказом для draft-кампаний и Zero-PII событиями outbound. Поиск и demand-radar фильтруют scanner/headless-шум, чтобы технические проверки не смешивались со спросом. Внутренняя статистика остаётся без IP/cookies/user IDs.
+- **Trust layer без неподтверждённых реквизитов:** опубликована `/advertising` с правилами маркировки, допуска по химической безопасности, viewability и ограничениями статистики. Методология рейтинга и страницы для партнёров/брендов прямо разделяют проверку профиля, подтверждение бренда и рекламное размещение; erid остаётся обязательным для РФ-кампаний.
+- **B2B-контент спроса:** добавлены 3 facility/B2B-протокола (грязезащитные ковры, реагенты на гранитных ступенях, разводы на нержавейке лифта) с проверенными источниками, предметными обложками, ценовыми сметами BY/RU/KZ и intent keywords. Всего в seed-fallback 58 published-протоколов. Создан идемпотентный `seed-stage19.sql` для прод-D1.
+- **Mobile performance architecture:** статичная таксономия категорий вынесена из контентного seed в `lib/categories.ts`; client components больше не импортируют `db/seed-data`. Контакты компаний, решения и assistant-islands получают compact DTO вместо полных профилей/протоколов; pH-helper требует явный server-provided каталог. `/assistant` не сериализует все 58 протоколов до первого вопроса и читает query после монтирования, поэтому footer больше не получает CLS 0.31. `/for-partners` разделён на server-rendered статику и маленький client conversion-section. Каталог `/solutions` использует лёгкие radio-pills без animation-layout библиотеки, первый LCP-cover получает priority/fetchPriority, нижние карточки — `content-visibility:auto`; карточки остаются серверным HTML, а фильтры лишь скрывают/показывают готовые элементы вместо повторного монтирования десятков React-карточек. Исправлен сброс фасетов каталога.
+- **Lighthouse CI:** строгие пороги сохранены и распространены на `/solutions`, `/assistant`, `/for-partners` (performance ≥0.85, accessibility/SEO 1, LCP ≤3.5с, TBT ≤800мс, CLS ≤0.05, медиана 3 прогонов). Добавлен regression-test `tests/performance-architecture.test.ts` против возврата seed-data и полных DTO в browser bundle.
+- Проверки: typecheck/lint 0, тесты 409/409, production build успешен. Ручная mobile browser-проверка без console errors: фильтры/поиск/reset/keyboard-навигация каталога, ответ assistant и выбор PRO на `/for-partners` работают. Точечные Lighthouse после финального build: `/solutions` performance 0.89–0.94, LCP 2866–2905мс, CLS 0; `/for-partners` performance 0.94, accessibility/SEO 1, LCP 3002мс, CLS 0. Деплой и прод-SQL не выполнялись; `seed-stage18.sql`/`seed-stage19.sql` ожидают контролируемого релиза после деплоя статики.
+
+---
+
 ## 2026-12-20 — Hotfix: retrieval-гейт против химически нерелевантных протоколов
 
 - **Проблема:** production-verification запроса «запах горелого пластика в квартире» показал опасную подстановку протокола после потопа: совпадение только по общим словам «запах/квартира» выглядело как релевантность, хотя источник запаха и химия были другими.

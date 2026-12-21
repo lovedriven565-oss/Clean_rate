@@ -1,11 +1,11 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Search, SearchX } from "lucide-react";
-import { PillTabs } from "@/components/ui/fx";
+import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Search } from "lucide-react";
+import { PillTabs } from "@/components/ui/PillTabs";
 import { Input } from "@/components/ui/primitives";
-import type { Solution, SolutionProblemType, SolutionSurface } from "@/lib/types";
+import type { SolutionProblemType, SolutionSurface } from "@/lib/types";
 import {
   PROBLEM_TYPES,
   PROBLEM_TYPE_LABELS,
@@ -14,20 +14,55 @@ import {
   isProblemType,
   isSurface,
 } from "@/lib/solutions/meta";
-import { SolutionCard } from "./SolutionCard";
 
 const TABS_CLASS = "no-scrollbar -mx-4 flex-nowrap overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0";
 
-function ExplorerInner({ solutions }: { solutions: Solution[] }) {
+export type SolutionFilterItem = {
+  id: string;
+  problemType: SolutionProblemType;
+  surface: SolutionSurface;
+  searchText: string;
+};
+
+type ExplorerProps = {
+  solutions: SolutionFilterItem[];
+  typeCounts: Partial<Record<SolutionProblemType, number>>;
+  surfaceCounts: Partial<Record<SolutionSurface, number>>;
+};
+
+export function SolutionsExplorer({ solutions, typeCounts, surfaceCounts }: ExplorerProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  const typeParam = searchParams.get("type");
-  const surfaceParam = searchParams.get("surface");
-  const activeType: SolutionProblemType | "all" = isProblemType(typeParam) ? typeParam : "all";
-  const activeSurface: SolutionSurface | "all" = isSurface(surfaceParam) ? surfaceParam : "all";
+  const [activeType, setActiveType] = useState<SolutionProblemType | "all">("all");
+  const [activeSurface, setActiveSurface] = useState<SolutionSurface | "all">("all");
   const [query, setQuery] = useState("");
+
+  // URL-фасеты читаем после монтирования, чтобы фильтры не выпадали
+  // из SSR в Suspense fallback и не сдвигали каталог при гидратации.
+  useEffect(() => {
+    const timeout = globalThis.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const typeParam = params.get("type");
+      const surfaceParam = params.get("surface");
+      if (isProblemType(typeParam)) setActiveType(typeParam);
+      if (isSurface(surfaceParam)) setActiveSurface(surfaceParam);
+    }, 0);
+    return () => globalThis.clearTimeout(timeout);
+  }, []);
+
+  useEffect(() => {
+    const reset = document.querySelector<HTMLElement>("[data-solutions-reset]");
+    if (!reset) return;
+
+    const onReset = () => {
+      setQuery("");
+      setActiveType("all");
+      setActiveSurface("all");
+      router.replace(pathname, { scroll: false });
+    };
+    reset.addEventListener("click", onReset);
+    return () => reset.removeEventListener("click", onReset);
+  }, [pathname, router]);
 
   const availableTypes = useMemo(() => PROBLEM_TYPES.filter((t) => solutions.some((s) => s.problemType === t)), [solutions]);
   const availableSurfaces = useMemo(() => SURFACES.filter((s) => solutions.some((sol) => sol.surface === s)), [solutions]);
@@ -39,24 +74,33 @@ function ExplorerInner({ solutions }: { solutions: Solution[] }) {
         const matchesFacets = (activeType === "all" || solution.problemType === activeType) && (activeSurface === "all" || solution.surface === activeSurface);
         if (!matchesFacets) return false;
         if (!normalized) return true;
-        const haystack = [
-          solution.title,
-          solution.material ?? "",
-          ...solution.searchKeywords,
-          ...solution.diySteps.map((step) => step.instruction),
-        ].join(" ").toLowerCase();
-        return normalized.split(/\s+/).every((token) => haystack.includes(token));
+        return normalized.split(/\s+/).every((token) => solution.searchText.includes(token));
       });
     },
     [solutions, activeType, activeSurface, query]
   );
+  const filteredIds = useMemo(() => filtered.map((solution) => solution.id), [filtered]);
+
+  // Карточки остаются серверным HTML: фильтр только скрывает/показывает готовые
+  // элементы и не заставляет React заново монтировать десятки карточек на mobile.
+  useEffect(() => {
+    const visible = new Set(filteredIds);
+    document.querySelectorAll<HTMLElement>("[data-solution-item]").forEach((element) => {
+      element.hidden = !visible.has(element.dataset.solutionId ?? "");
+    });
+    const empty = document.querySelector<HTMLElement>("[data-solutions-empty]");
+    if (empty) empty.hidden = filteredIds.length > 0;
+  }, [filteredIds]);
 
   function update(key: "type" | "surface", value: string | null) {
-    const params = new URLSearchParams(searchParams.toString());
+    if (key === "type") setActiveType(isProblemType(value) ? value : "all");
+    else setActiveSurface(isSurface(value) ? value : "all");
+
+    const params = new URLSearchParams(window.location.search);
     if (value) params.set(key, value);
     else params.delete(key);
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    const queryString = params.toString();
+    router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
   }
 
   return (
@@ -84,7 +128,7 @@ function ExplorerInner({ solutions }: { solutions: Solution[] }) {
             ...availableTypes.map((type) => ({
               id: type,
               label: PROBLEM_TYPE_LABELS[type],
-              meta: String(solutions.filter((s) => s.problemType === type).length),
+              meta: String(typeCounts[type] ?? 0),
             })),
           ]}
         />
@@ -98,7 +142,7 @@ function ExplorerInner({ solutions }: { solutions: Solution[] }) {
             ...availableSurfaces.map((surface) => ({
               id: surface,
               label: SURFACE_LABELS[surface],
-              meta: String(solutions.filter((s) => s.surface === surface).length),
+              meta: String(surfaceCounts[surface] ?? 0),
             })),
           ]}
         />
@@ -108,52 +152,6 @@ function ExplorerInner({ solutions }: { solutions: Solution[] }) {
       <p className="mt-6 text-sm text-muted-foreground" aria-live="polite">
         {filtered.length} из {solutions.length} решений
       </p>
-
-      {filtered.length > 0 ? (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((solution) => (
-            <SolutionCard key={solution.id} solution={solution} />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-4 flex flex-col items-center gap-3 rounded-panel border border-dashed border-border bg-card/50 p-12 text-center">
-          <SearchX className="h-8 w-8 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Для этой комбинации решений пока нет.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              router.replace(pathname, { scroll: false });
-            }}
-            className="text-sm font-semibold text-teal hover:underline"
-          >
-            Сбросить фильтры
-          </button>
-        </div>
-      )}
     </div>
-  );
-}
-
-function ExplorerFallback({ solutions }: { solutions: Solution[] }) {
-  return (
-    <div>
-      <p className="text-sm text-muted-foreground">
-        {solutions.length} решений — фильтры по типу задачи и поверхности
-      </p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {solutions.map((solution) => (
-          <SolutionCard key={solution.id} solution={solution} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function SolutionsExplorer({ solutions }: { solutions: Solution[] }) {
-  return (
-    <Suspense fallback={<ExplorerFallback solutions={solutions} />}>
-      <ExplorerInner solutions={solutions} />
-    </Suspense>
   );
 }

@@ -5,7 +5,8 @@ import { PhoneButton } from "@/components/PhoneButton";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { buildEscalation } from "@/lib/solutions/diagnostic";
 import { SURFACE_RISK_LABELS } from "@/lib/solutions/meta";
-import type { Company, PriceEstimate, Solution } from "@/lib/types";
+import type { PriceEstimate, Solution } from "@/lib/types";
+import type { CompanyTrustContact } from "@/lib/companies/contact";
 import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 /**
@@ -19,7 +20,7 @@ export function DiyEscalation({
 }: {
   solution: Solution;
   estimates: PriceEstimate[];
-  companies: Company[];
+  companies: CompanyTrustContact[];
 }) {
   const { market, city, resolved } = useRegion();
   const offer = buildEscalation(solution, estimates, companies, {

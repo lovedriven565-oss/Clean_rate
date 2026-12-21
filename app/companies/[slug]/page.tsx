@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, BriefcaseBusiness, Check, ExternalLink, MapPin, Navigation, ShieldCheck, Star } from "lucide-react";
 import { CompanyAvatar } from "@/components/CompanyAvatar";
 import { CompanyContactActions } from "@/components/CompanyContactActions";
+import { toCompanyContactInfo } from "@/lib/companies/contact";
 import { CompanyEquipmentTags } from "@/components/CompanyEquipmentTags";
 import { RatingSourceLink } from "@/components/RatingSourceLink";
 import { Footer } from "@/components/Footer";
@@ -161,7 +162,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 </div>
                 <p className="mt-7 max-w-3xl text-base leading-7 text-muted-foreground sm:text-lg">{company.description}</p>
                 <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <CompanyContactActions company={company} placement="company.profile" />
+                  <CompanyContactActions company={toCompanyContactInfo(company)} placement="company.profile" />
                   <ShareButton url={`/companies/${company.slug}`} title={`${company.name} — ${company.city}`} />
                 </div>
               </div>

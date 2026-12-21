@@ -11,6 +11,7 @@
  * с золотой плашкой «Спонсор», которое НЕ влияет на органический рейтинг.
  */
 
+import { seedCategories } from "@/lib/categories";
 import type {
   AdCtaType,
   AdPlacement,
@@ -25,6 +26,8 @@ import type {
   SolutionSeverity,
   SolutionSurface,
 } from "@/lib/types";
+
+export { seedCategories };
 
 export interface SeedCompany {
   id: string;
@@ -185,15 +188,6 @@ export const seedBrands: SeedBrand[] = [
     accent: "#D97706",
     isSponsor: false,
   },
-];
-
-export const seedCategories: Array<{ id: CategoryId; name: string; icon: string; brandId?: string }> = [
-  { id: "apartments", name: "Уборка квартир", icon: "Home", brandId: "dyson" },
-  { id: "offices", name: "Уборка офисов", icon: "Building2", brandId: "bosch" },
-  { id: "upholstery", name: "Химчистка мебели", icon: "Sofa", brandId: "ecolab" },
-  { id: "windows", name: "Мытьё окон", icon: "AppWindow", brandId: "vileda-pro" },
-  { id: "post-renovation", name: "Уборка после ремонта", icon: "HardHat", brandId: "karcher" },
-  { id: "deep-cleaning", name: "Генеральная уборка", icon: "Sparkles", brandId: "karcher" },
 ];
 
 const now = Date.now();
