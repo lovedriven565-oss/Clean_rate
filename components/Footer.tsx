@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Mail } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { getAllCompanies } from "@/lib/db/queries";
 import { getFooterCityLinks, getFooterLandingLinksByCity } from "@/lib/landing";
-import { SITE_DOMAIN, SITE_NAME } from "@/lib/site";
+import { SITE_CONTACT_EMAIL, SITE_DOMAIN, SITE_NAME } from "@/lib/site";
 
 const columns = [
   {
@@ -59,6 +59,13 @@ export async function Footer() {
           <p className="max-w-sm text-sm leading-6 text-cta-foreground/70">
             Профессиональная платформа индустрии чистоты: компании, бренды и знания в единой структуре рынка.
           </p>
+          <a
+            href={`mailto:${SITE_CONTACT_EMAIL}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-cta-foreground/15 px-4 text-sm font-semibold text-cta-foreground transition-colors hover:border-brand hover:text-brand"
+          >
+            <Mail className="h-4 w-4" aria-hidden />
+            {SITE_CONTACT_EMAIL}
+          </a>
           <Link
             href="/for-partners"
             prefetch={false}

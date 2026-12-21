@@ -9,6 +9,7 @@ export const SITE_NAME = "ChistoLab";
 /** Домен платформы и доменная зона (используются в логотипе, OG и бейджах). */
 export const SITE_DOMAIN = "chistolab.pro";
 export const SITE_TLD = ".pro";
+export const SITE_CONTACT_EMAIL = "info@chistolab.pro";
 
 /** Короткий слоган для OG-картинок, манифеста и подписи логотипа. */
 export const SITE_TAGLINE = "Лаборатория решений чистоты и честный рейтинг компаний";

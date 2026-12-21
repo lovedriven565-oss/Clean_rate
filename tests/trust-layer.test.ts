@@ -20,6 +20,11 @@ describe("trust layer: публичная рекламная политика", 
     assert.ok(!advertisingPage.includes("гарантируем клики"));
   });
 
+  it("показывает публичную почту платформы в футере как mailto-ссылку", () => {
+    assert.ok(footer.includes("SITE_CONTACT_EMAIL"));
+    assert.ok(footer.includes("mailto:${SITE_CONTACT_EMAIL}"));
+  });
+
   it("связана с футером, sitemap, terms и методологией рейтинга", () => {
     assert.ok(footer.includes('href: "/advertising"'));
     assert.ok(sitemap.includes('absoluteUrl("/advertising")'));
