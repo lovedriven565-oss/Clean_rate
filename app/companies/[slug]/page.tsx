@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BriefcaseBusiness, Check, ExternalLink, MapPin, Navigation, ShieldCheck, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, Check, ExternalLink, MapPin, Navigation, ShieldCheck, Star } from "lucide-react";
 import { CompanyAvatar } from "@/components/CompanyAvatar";
 import { CompanyContactActions } from "@/components/CompanyContactActions";
 import { toCompanyContactInfo } from "@/lib/companies/contact";
@@ -14,12 +14,13 @@ import { ShareButton } from "@/components/ShareButton";
 import { StickyCallBar } from "@/components/StickyCallBar";
 import { Badge } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { getAllBrands, getAllCategories, getCompanyBySlug, getCompanySlugs } from "@/lib/db/queries";
+import { getAllBrands, getAllCategories, getAllSolutions, getCompanyBySlug, getCompanySlugs } from "@/lib/db/queries";
 import { calculateOrganicScore, hasPublishedRating } from "@/lib/rating";
 import { formatCompanyPriceFrom, formatNumber, formatRating } from "@/lib/format";
 import { getCityByName, getMarketByCity } from "@/lib/markets";
 import { categoryLandingHref } from "@/lib/categories";
 import { partnerClaimHref } from "@/lib/partners";
+import { buildCompanyProfileInsights, selectRelatedSolutionsForCompany } from "@/lib/companies/profile-insights";
 import { absoluteUrl, pageAlternates, pageSocialMeta, SITE_NAME } from "@/lib/site";
 
 function companyMetaDescription(description: string, maxLength = 155): string {
@@ -63,7 +64,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   const company = await getCompanyBySlug(slug);
   if (!company) notFound();
 
-  const [allBrands, allCategories] = await Promise.all([getAllBrands(), getAllCategories()]);
+  const [allBrands, allCategories, allSolutions] = await Promise.all([getAllBrands(), getAllCategories(), getAllSolutions()]);
 
   const fullAddress = company.address ? `${company.city}, ${company.address}` : company.city;
   const organicScore = calculateOrganicScore(company);
@@ -74,6 +75,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   const companyBrands = (company.equipment ?? [])
     .map((id) => allBrands.find((brand) => brand.id === id))
     .filter((brand): brand is (typeof allBrands)[number] => Boolean(brand));
+  const profileInsights = buildCompanyProfileInsights(company);
+  const relatedSolutions = selectRelatedSolutionsForCompany(company, allSolutions);
   // aggregateRating намеренно не размечается: оценка взята из Google/Яндекса, а правила Google
   // запрещают разметку отзывов, собранных на сторонних сайтах. Вернуть — когда появятся свои отзывы.
   const companyCity = getCityByName(company.city);
@@ -224,7 +227,117 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   ))}
                 </ul>
               )}
+              {(company.guarantees ?? []).length > 0 && (
+                <div className="mt-7 border-t border-border/70 pt-6">
+                  <h3 className="font-display text-lg font-bold text-foreground">Договорные условия</h3>
+                  <ul className="mt-3 grid gap-2.5">
+                    {(company.guarantees ?? []).map((guarantee) => (
+                      <li key={guarantee} className="flex items-start gap-2 text-sm leading-6 text-muted-foreground">
+                        <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-teal" aria-hidden />
+                        {guarantee}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </article>
+
+            <article className="data-surface rounded-panel p-7 sm:p-9">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-control bg-teal/10 text-teal">
+                  <ShieldCheck className="h-5 w-5" aria-hidden />
+                </span>
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-[0.18em] text-teal">Прозрачность данных</span>
+                  <h2 className="font-display text-2xl font-bold text-foreground">Что проверить перед заказом</h2>
+                </div>
+              </div>
+              <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground">
+                Профиль показывает только те сигналы, которые реально есть в данных платформы. Отсутствие сигнала —
+                не недостаток компании, а вопрос, который лучше задать до выезда мастера.
+              </p>
+              <div className="mt-7 grid gap-7 lg:grid-cols-2">
+                <div>
+                  <h3 className="font-display text-lg font-bold text-foreground">Что уже видно в профиле</h3>
+                  {profileInsights.visibleFacts.length > 0 ? (
+                    <ul className="mt-4 space-y-3">
+                      {profileInsights.visibleFacts.map((fact) => (
+                        <li key={fact} className="flex items-start gap-2.5 text-sm leading-6 text-foreground">
+                          <Check className="mt-1 h-4 w-4 shrink-0 text-teal" aria-hidden />
+                          {fact}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                      Подтверждающих сигналов пока мало — сверьте контакты, отзывы и условия напрямую с компанией.
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-display text-lg font-bold text-foreground">Что уточнить у компании</h3>
+                  <ul className="mt-4 space-y-3">
+                    {profileInsights.clarificationQuestions.map((question) => (
+                      <li key={question} className="flex items-start gap-2.5 text-sm leading-6 text-muted-foreground">
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-teal" aria-hidden />
+                        {question}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              {profileInsights.acceptanceChecks.length > 0 && (
+                <div className="mt-7 border-t border-border/70 pt-6">
+                  <h3 className="font-display text-lg font-bold text-foreground">Контроль результата</h3>
+                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {profileInsights.acceptanceChecks.map((check) => (
+                      <li key={check} className="flex items-start gap-2.5 text-sm leading-6 text-muted-foreground">
+                        <Check className="mt-1 h-4 w-4 shrink-0 text-teal" aria-hidden />
+                        {check}
+                      </li>
+                    ))}
+                  </ul>
+                  {companyCity && companyCategories[0] && (
+                    <Link
+                      href={categoryLandingHref(companyCity.city.slug, companyCategories[0].id)}
+                      className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal hover:underline"
+                    >
+                      Полный гид по услуге в городе {companyCity.city.name}
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </Link>
+                  )}
+                </div>
+              )}
+            </article>
+
+            {relatedSolutions.length > 0 && (
+              <article className="data-surface rounded-panel p-7 sm:p-9">
+                <span className="text-xs font-bold uppercase tracking-[0.18em] text-teal">Подготовка к звонку</span>
+                <h2 className="mt-2 font-display text-2xl font-bold text-foreground">Как точнее описать задачу</h2>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  Сверьте свою ситуацию с проверенным протоколом: так проще назвать компании тип загрязнения,
+                  материал поверхности и ограничения по химии до начала работ.
+                </p>
+                <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {relatedSolutions.map((solution) => (
+                    <li key={solution.id}>
+                      <Link
+                        href={`/solutions/${solution.slug}`}
+                        className="group flex h-full min-h-11 flex-col justify-between gap-3 rounded-control border border-border bg-card/60 p-4 transition-colors hover:border-teal/35"
+                      >
+                        <span className="font-display text-base font-bold leading-6 text-foreground group-hover:text-teal">
+                          {solution.title}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal">
+                          Открыть протокол
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            )}
 
             <article className="data-surface rounded-panel p-7 sm:p-9">
               <h2 className="font-display text-2xl font-bold text-foreground">Техника и профессиональные решения</h2>

@@ -17,6 +17,7 @@ import { getFooterLandingLinksByCity } from "../lib/landing.js";
 import { absoluteUrl, cityAlternates, pageAlternates, pageSocialMeta } from "../lib/site.js";
 import { NextRequest } from "next/server";
 import { proxy } from "../proxy.js";
+import { buildCompanyProfileInsights, selectRelatedSolutionsForCompany } from "../lib/companies/profile-insights.js";
 
 
 describe("canonical host redirects", () => {
@@ -47,6 +48,36 @@ describe("canonical host redirects", () => {
     const local = proxy(new NextRequest("http://localhost:3000/brands"));
     assert.equal(local.status, 200);
     assert.equal(local.headers.get("location"), null);
+  });
+});
+
+
+describe("company profile SEO insights", () => {
+  it("uses only existing trust signals and turns missing evidence into pre-order questions", () => {
+    const companies = getFallbackCompanies();
+    const verified = companies.find((company) => company.slug === "spectrclean");
+    const sparse = companies.find((company) => company.slug === "chistiy-kit");
+    assert.ok(verified && sparse);
+
+    const verifiedInsights = buildCompanyProfileInsights(verified);
+    assert.ok(verifiedInsights.visibleFacts.some((fact) => fact.includes("Профиль подтверждён")));
+    assert.ok(verifiedInsights.visibleFacts.some((fact) => fact.includes("стартовая цена")));
+    assert.ok(verifiedInsights.clarificationQuestions.some((question) => question.includes("независимые отзывы")));
+
+    const sparseInsights = buildCompanyProfileInsights(sparse);
+    assert.ok(!sparseInsights.visibleFacts.some((fact) => fact.includes("Профиль подтверждён")));
+    assert.ok(sparseInsights.clarificationQuestions.some((question) => question.includes("химия и техника")));
+    assert.ok(sparseInsights.clarificationQuestions.some((question) => question.includes("договор")));
+  });
+
+  it("links companies only to published protocols of their own service categories", () => {
+    const company = getFallbackCompanies().find((item) => item.slug === "spectrclean");
+    assert.ok(company);
+    const related = selectRelatedSolutionsForCompany(company, getFallbackSolutions());
+    assert.ok(related.length > 0);
+    assert.ok(related.every((solution) => solution.status === "published"));
+    assert.ok(related.every((solution) => solution.relatedCategory && company.categories.includes(solution.relatedCategory)));
+    assert.ok(related.every((solution) => solution.slug && solution.title));
   });
 });
 
