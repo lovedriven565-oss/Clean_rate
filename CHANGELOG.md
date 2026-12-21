@@ -5,12 +5,23 @@
 
 ---
 
+## 2026-12-21 — Видимость desktop-снега: контраст и быстрый старт
+
+- **Что сделано:** снежинки стали крупнее (2.8–11.5px), плотнее (430 частиц) и контрастнее — глубокий ледяной синий вместо почти белого, иначе на светлой карточке hero их не было видно. Старт эффекта больше не ждёт `window load` (hero-видео с R2 задерживало его на секунды) — запуск по `requestIdleCallback` с таймаутом 1.2с.
+- **Ключевые файлы:** `components/home/HeroSnowfall.tsx`, `components/home/HeroSnowfallLazy.tsx`.
+- **Проверки:** typecheck/lint чистые; живой `chistolab.pro` — хлопья явно видны на белом фоне hero.
+- **Деплой:** production, version `030b724f-3cd9-46b3-b983-573c676c8274`.
+
+---
+
 ## 2026-12-21 — Production release partner-readiness
 
 - **Деплой:** PR #10 merged в `main`; production worker `cleaning-rating` задеплоен, Version ID `71da42a6-0121-4038-a230-bbeaadeb2a35`.
 - **Данные:** после deploy применены `seed-stage18.sql` (demo-счётчики очищены), `seed-stage19.sql` (3 B2B facility-протокола + intent/price/product rows) и `seed-stage20.sql` (brand/campaign URL fixes); все три файла вручную зарегистрированы в `d1_migrations`.
 - **Post-release verification:** `npm run verify:prod-seed` — sync ok (`solutions=58`, `companies=28`, `products=24`, `intents=196`, `prices=192`); live smoke PASS: HTTP→HTTPS 301, новые solution pages 200, brand schema только `Brand`/`BreadcrumbList`, company без адреса — `Organization` без `priceRange`, `/go` Kärcher и Puzzi ведут на исправленные URL, sitemap содержит 121 URL включая новые протоколы.
 - **Indexation ping:** IndexNow отправлен для 121 URL (`api.indexnow.org` и `yandex.com` — HTTP 200); sitemap повторно submitted в Google Search Console API (`204`, pending, 0 errors/warnings).
+
+---
 
 ## 2026-12-21 — Partner readiness: чистые данные, измеримость, trust layer и mobile-perf
 

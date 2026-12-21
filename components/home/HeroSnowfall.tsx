@@ -43,10 +43,10 @@ void main() {
   vec2 clip = (position / u_resolution) * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
 
-  float crystal = mix(1.8, 8.4, a_seed.z) * mix(0.68, 2.55, layer);
+  float crystal = mix(2.8, 11.5, a_seed.z) * mix(0.72, 2.6, layer);
   gl_PointSize = crystal * u_pixel_ratio;
   float foreground_softness = smoothstep(0.72, 1.0, a_seed.z);
-  v_alpha = mix(0.24, 0.82, layer) * mix(0.68, 1.0, a_seed.z) * (1.0 - foreground_softness * 0.28);
+  v_alpha = mix(0.42, 0.95, layer) * mix(0.72, 1.0, a_seed.z) * (1.0 - foreground_softness * 0.22);
   v_twinkle = 0.78 + 0.22 * sin(u_time * (1.1 + a_motion.w * 2.6) + a_motion.z);
   v_layer = layer;
   v_shape = step(0.78, a_motion.w);
@@ -70,12 +70,12 @@ void main() {
   float vertical = (1.0 - smoothstep(0.0, 0.075, abs(uv.x))) * (1.0 - smoothstep(0.0, 0.48, abs(uv.y)));
   float sparkle = max(horizontal, vertical) * (1.0 - smoothstep(0.0, 0.86, dist));
   float crystal = mix(max(soft_disk, halo), max(soft_disk * 0.62, sparkle), v_shape);
-  float alpha = crystal * v_alpha * v_twinkle * 0.78;
+  float alpha = crystal * v_alpha * v_twinkle * 0.96;
 
-  vec3 teal_edge = vec3(0.05, 0.43, 0.46);
-  vec3 ice_blue = vec3(0.62, 0.86, 0.96);
+  vec3 teal_edge = vec3(0.02, 0.32, 0.4);
+  vec3 ice_blue = vec3(0.38, 0.68, 0.88);
   vec3 snow_white = vec3(1.0, 1.0, 1.0);
-  vec3 body = mix(ice_blue, snow_white, 0.42 + v_layer * 0.58);
+  vec3 body = mix(ice_blue, snow_white, 0.12 + v_layer * 0.3);
   vec3 color = mix(teal_edge, body, clamp(core * 1.25 + sparkle * 0.55, 0.0, 1.0));
   gl_FragColor = vec4(color, alpha);
 }
@@ -139,7 +139,7 @@ export function HeroSnowfall() {
     }
 
     const lowPower = (navigator.hardwareConcurrency || 8) <= 4;
-    const particleCount = connection?.saveData ? 90 : lowPower ? 170 : 280;
+    const particleCount = connection?.saveData ? 120 : lowPower ? 240 : 430;
     const seeds = new Float32Array(particleCount * 4);
     const motion = new Float32Array(particleCount * 4);
 
