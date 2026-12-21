@@ -4,13 +4,13 @@ import { useState } from "react";
 import { AlertTriangle, ArrowDown, CheckCircle2, Clock, FlaskConical, MessageCircle, Sparkles, Wallet } from "lucide-react";
 import { PhoneButton } from "@/components/PhoneButton";
 import { useRegion } from "@/components/providers/RegionProvider";
-import { trackClick } from "@/lib/analytics";
 import { formatMarketCurrency } from "@/lib/format";
 import { MARKETS, type CountryCode, type CurrencyCode } from "@/lib/markets";
 import { DIAGNOSTIC_CONTEXT, buildEscalation, formatEstimate, pickEstimate } from "@/lib/solutions/diagnostic";
 import { SURFACE_RISK_LABELS } from "@/lib/solutions/meta";
 import type { Company, PriceEstimate, Solution } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 export type RescueScenarioId = "fresh" | "dried" | "rubbed";
 export type RescueRiskLevel = 1 | 2 | 3;
@@ -316,20 +316,15 @@ export function RescueCalculator({
                   }
                 />
               ) : company?.telegramUrl ? (
-                <a
-                  href={company.telegramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() =>
-                    trackClick({ companyId: company.id, categoryId: solution.relatedCategory ?? undefined, clickType: "telegram" })
-                  }
+                <TrackedOutboundLink
+                  outbound={{ entityType: "company", entityId: company.id, targetType: "telegram", categoryId: solution.relatedCategory ?? undefined, placement: "solution.rescue_calculator" }}
                   className="inline-flex h-10 items-center gap-2 rounded-full bg-lime px-4 text-xs font-semibold text-ink shadow-xs transition-transform hover:-translate-y-0.5 active:scale-[0.98] sm:text-sm"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden />
                   {offer.priceFrom
                     ? `Написать проверенному мастеру — от ${offer.priceFrom}`
                     : "Написать проверенному мастеру"}
-                </a>
+                </TrackedOutboundLink>
               ) : null}
 
               <a

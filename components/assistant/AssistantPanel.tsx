@@ -28,7 +28,6 @@ import { PriceRange } from "@/components/solution/PriceRange";
 import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Input } from "@/components/ui/primitives";
-import { trackClick } from "@/lib/analytics";
 import {
   parseAssistantTiming,
   type AssistantAnswer,
@@ -44,6 +43,7 @@ import { PhotoAssist } from "@/components/assistant/PhotoAssist";
 import { UsefulnessFeedback } from "@/components/feedback/UsefulnessFeedback";
 import type { Brand, Company, PriceEstimate, Solution, SolutionSurface } from "@/lib/types";
 import { cn, scrollBehavior } from "@/lib/utils";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 const ASSISTANT_PHOTO_BETA_ENABLED = process.env.NEXT_PUBLIC_PHOTO_BETA === "1";
 
@@ -712,16 +712,15 @@ export function AssistantPanel({
                                     О бренде
                                   </Link>
                                 )}
-                                {buyUrl && (
-                                  <a
-                                    href={buyUrl}
-                                    target="_blank"
+                                {brand && buyUrl && (
+                                  <TrackedOutboundLink
+                                    outbound={{ entityType: "brand", entityId: brand.id, placement: "assistant.products", solutionId: answer.solution?.slug }}
                                     rel="sponsored nofollow noopener"
                                     className="inline-flex min-h-11 shrink-0 items-center sm:min-h-8 gap-1.5 rounded-full border border-teal/25 bg-teal/10 px-3 text-xs font-semibold text-teal transition-colors hover:bg-teal hover:text-teal-foreground"
                                   >
                                     <ShoppingCart className="h-3.5 w-3.5" />
                                     Купить
-                                  </a>
+                                  </TrackedOutboundLink>
                                 )}
                               </div>
                             </div>
@@ -840,22 +839,13 @@ export function AssistantPanel({
                               />
                             )}
                             {company.telegramUrl && (
-                              <a
-                                href={company.telegramUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                              <TrackedOutboundLink
+                                outbound={{ entityType: "company", entityId: company.id, targetType: "telegram", categoryId, placement: "assistant.companies" }}
                                 aria-label={`Telegram ${company.name}`}
-                                onClick={() =>
-                                  trackClick({
-                                    companyId: company.id,
-                                    categoryId,
-                                    clickType: "telegram",
-                                  })
-                                }
                                 className="inline-flex h-11 w-11 items-center sm:h-9 sm:w-9 justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-teal/40 hover:text-teal"
                               >
                                 <MessageCircle className="h-4 w-4" />
-                              </a>
+                              </TrackedOutboundLink>
                             )}
                           </div>
                         </li>

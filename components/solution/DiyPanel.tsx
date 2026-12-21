@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { DiyChecklist } from "./DiyChecklist";
 import { DeferredDiyEscalation, DeferredRescueCalculator, DeferredSolutionVideo } from "./DeferredActionIslands";
 import { WarningList } from "./WarningList";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 
 function stepPlaceholders(total: number, shown: number) {
@@ -233,16 +234,15 @@ export function DiyPanel({
                         О бренде
                       </Link>
                     )}
-                    {buyUrl && safetyBadge.verdict !== "forbidden" && (
-                      <a
-                        href={buyUrl}
-                        target="_blank"
+                    {brand && buyUrl && safetyBadge.verdict !== "forbidden" && (
+                      <TrackedOutboundLink
+                        outbound={{ entityType: "brand", entityId: brand.id, placement: "solution.diy_products", solutionId: solution.slug }}
                         rel="sponsored nofollow noopener"
                         className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-teal/25 bg-teal/10 px-3.5 text-xs font-semibold text-teal transition-colors hover:bg-teal hover:text-teal-foreground active:scale-[0.98]"
                       >
                         <ShoppingCart className="h-3.5 w-3.5" />
                         Купить
-                      </a>
+                      </TrackedOutboundLink>
                     )}
                   </div>
                 </li>

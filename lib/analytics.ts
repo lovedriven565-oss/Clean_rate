@@ -60,6 +60,16 @@ function getAcquisitionMetadata(): AcquisitionMetadata | undefined {
   return acquisitionMetadata;
 }
 
+/** Канал первого захода для server-side outbound redirect tracking; не является visitor-ID. */
+export function getAcquisitionMetadataForTracking(): AcquisitionMetadata | undefined {
+  return getAcquisitionMetadata();
+}
+
+/** ID текущего просмотра для server-side outbound tracking; между страницами не связан. */
+export function getCurrentPageViewIdForTracking(): string | undefined {
+  return currentPageViewId;
+}
+
 function newId(): string {
   return typeof crypto !== "undefined" && crypto.randomUUID
     ? crypto.randomUUID()

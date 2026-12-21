@@ -7,12 +7,12 @@ import { PhoneButton } from "@/components/PhoneButton";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { StickyCallBar } from "@/components/StickyCallBar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { trackClick } from "@/lib/analytics";
 import { categoryLandingHref } from "@/lib/categories";
 import { formatRating } from "@/lib/format";
 import { buildProCompanies } from "@/lib/solutions/diagnostic";
 import type { Company, PriceEstimate, Solution } from "@/lib/types";
 import { PriceRange } from "./PriceRange";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 export function ProPanel({
   solution,
@@ -153,16 +153,13 @@ function CompanyRow({ company, sponsor = false }: { company: Company; sponsor?: 
           <PhoneButton phone={company.phone} companyId={company.id} categoryId={categoryId} compact placement="solution.pro_panel" />
         )}
         {company.telegramUrl && (
-          <a
-            href={company.telegramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <TrackedOutboundLink
+            outbound={{ entityType: "company", entityId: company.id, targetType: "telegram", categoryId, placement: "solution.pro_panel" }}
             aria-label={`Telegram ${company.name}`}
-            onClick={() => trackClick({ companyId: company.id, categoryId, clickType: "telegram", placement: "solution.pro_panel" })}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-teal/40 hover:text-teal"
           >
             <MessageCircle className="h-4 w-4" />
-          </a>
+          </TrackedOutboundLink>
         )}
       </div>
     </article>

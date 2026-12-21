@@ -16,7 +16,7 @@ import { matchesQuery, mergeRanked, rankSolutions, rankSolutionsByTokens } from 
 import { sanitizeDemandSearchQuery } from "@/lib/search/demand";
 import { getEligibleAd } from "@/lib/ads/queries";
 import { getMarket, isCountryCode } from "@/lib/markets";
-import { checkRateLimit, tooManyRequests } from "@/lib/security/guard";
+import { checkRateLimit, isObviousAutomationRequest, tooManyRequests } from "@/lib/security/guard";
 import type { Brand, Company, EligibleAd, Solution } from "@/lib/types";
 
 const REGION_COOKIE = "ch_region";
@@ -185,7 +185,7 @@ export async function GET(request: Request) {
   // Пропуски поиска — будущий «индекс спроса»: какие проблемы ищут и не находят.
   // Записываются в analytics_events (entity_id="search") и видны в /admin-отчётах.
   // Запрос проходит Zero-PII очистку: отсекаются телефоны, email и адреса.
-  if (classification.confidence < 0.5) {
+  if (classification.confidence < 0.5 && !isObviousAutomationRequest(request)) {
     const safeQuery = sanitizeDemandSearchQuery(query);
     if (safeQuery) {
       await recordAnalyticsEvent({

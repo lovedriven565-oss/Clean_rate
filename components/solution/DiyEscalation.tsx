@@ -3,10 +3,10 @@
 import { ArrowDown, MessageCircle, ShieldCheck } from "lucide-react";
 import { PhoneButton } from "@/components/PhoneButton";
 import { useRegion } from "@/components/providers/RegionProvider";
-import { trackClick } from "@/lib/analytics";
 import { buildEscalation } from "@/lib/solutions/diagnostic";
 import { SURFACE_RISK_LABELS } from "@/lib/solutions/meta";
 import type { Company, PriceEstimate, Solution } from "@/lib/types";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 
 /**
  * Мостик в конце DIY-чеклиста: тот, кто испугался испортить материал, получает смету мастера
@@ -74,18 +74,13 @@ export function DiyEscalation({
                 placement="solution.diy_escalation"
               />
             ) : company?.telegramUrl ? (
-              <a
-                href={company.telegramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  trackClick({ companyId: company.id, categoryId: solution.relatedCategory ?? undefined, clickType: "telegram", placement: "solution.diy_escalation" })
-                }
+              <TrackedOutboundLink
+                outbound={{ entityType: "company", entityId: company.id, targetType: "telegram", categoryId: solution.relatedCategory ?? undefined, placement: "solution.diy_escalation" }}
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-lime px-5 text-sm font-semibold text-ink shadow-sm shadow-lime/30 transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 <MessageCircle className="size-4" aria-hidden />
                 Написать мастеру
-              </a>
+              </TrackedOutboundLink>
             ) : null}
             <a
               href="#pro"

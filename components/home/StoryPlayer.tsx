@@ -22,6 +22,7 @@ import { howToTitle } from "@/lib/solutions/meta";
 import { parseVideoSource, sameSiteMediaPath } from "@/lib/solutions/video";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { cn } from "@/lib/utils";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 import type { CurrencyCode } from "@/lib/markets";
 import type { Solution } from "@/lib/types";
 
@@ -330,24 +331,22 @@ function StoryBody({
                         </p>
                         {product.affiliateUrl && (
                           <span className="flex flex-col items-end gap-1">
-                            <a
-                              href={product.affiliateUrl}
-                              target="_blank"
+                            <TrackedOutboundLink
+                              outbound={{
+                                entityType: "product",
+                                entityId: product.id,
+                                placement: "home.video_lab",
+                                solutionId: solution.slug,
+                                zones: product.zones[0],
+                                brandId: product.brandId,
+                                countryCode,
+                              }}
                               rel="noopener noreferrer sponsored"
-                              onClick={() =>
-                                trackEvent({
-                                  entityType: "product",
-                                  entityId: product.id,
-                                  eventType: "website",
-                                  countryCode,
-                                  metadata: { placement: "home.video_lab", solutionId: solution.slug },
-                                })
-                              }
                               className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-ink-foreground"
                             >
                               {product.promoCode || !brandSite ? "Где купить" : "Сайт бренда"}
                               <ArrowUpRight className="size-3.5" aria-hidden />
-                            </a>
+                            </TrackedOutboundLink>
                             {product.promoCode ? (
                               <>
                                 <span className="inline-flex items-center rounded-full border border-teal/25 bg-teal/10 px-2 py-0.5 text-[9px] font-semibold text-teal">

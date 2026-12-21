@@ -35,6 +35,17 @@ export async function checkRateLimit(request: Request, limiter: LimiterName, sco
   }
 }
 
+/**
+ * Транзитная проверка очевидных роботов: user-agent не сохраняется и не попадает
+ * в analytics metadata. Нужна, чтобы сканеры и headless-проверки не становились
+ * спросом или кликами в партнёрской статистике. Не является полноценной bot-management системой.
+ */
+export function isObviousAutomationRequest(request: Request): boolean {
+  const ua = request.headers.get("user-agent")?.toLowerCase() ?? "";
+  if (!ua) return true;
+  return /(?:bot|crawler|spider|curl|wget|python-requests|headless|lighthouse|pagespeed|pingdom|gtmetrix|scanner|sqlmap|nikto|nmap|undici|axios|postmanruntime|^node)/i.test(ua);
+}
+
 export function tooManyRequests() {
   return NextResponse.json(
     { ok: false, error: "Слишком много запросов. Попробуйте через минуту." },

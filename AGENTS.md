@@ -11,7 +11,8 @@
 - Биндинги: `DB` (D1), `MEDIA` (R2 `chisyolab`), `AI`, rate-limit'ы LEAD/EVENT/SEARCH/ASSISTANT/PHOTO
 
 ## Команды
-- `npm run typecheck` / `lint` / `test` / `build` — стандартные проверки (test = 296 тестов, `node --import tsx --test tests/**`)
+- `npm run typecheck` / `lint` / `test` / `build` — стандартные проверки (`node --import tsx --test tests/**`)
+- `npm run verify:prod-seed` — read-only сверка ключевого контента prod-D1 с `seed-data.ts`; несовпадение лечить до контентного деплоя
 - `npm run deploy` — OpenNext build + deploy на прод
 - `npm run db:generate` — генерация D1-миграций (`migrations/NNNN_*.sql`)
 - Прод-миграции: `npx wrangler d1 migrations apply cleaning-rating-db --remote` — **только с разрешения владельца**
@@ -33,6 +34,7 @@
 - Видео: `solutions.video_url` → `/media/[...key]` из R2; конвенция имён `{slug}-9x16.mp4`
 - Реклама: `campaigns` + `lib/ads/eligibility.ts` (pH/безопасность/гео/сроки/erid для RU), серверный рендер `AdPlacement`→`AdCreative` (CLS=0), `AdBadge` «РЕКЛАМА», viewability IAB в `AdImpression`. Демо-кампании = draft
 - Аналитика: Zero-PII, `METADATA_ALLOWLIST`, placement-воронка; внешние YM/CF — только после ch_consent
+- Внешние коммерческие переходы — через `/go` (`TrackedOutboundLink`): цель разрешается сервером по id компании/бренда/товара/кампании, произвольный URL от клиента запрещён; draft-кампании не считаются, очевидные автоматические UA фильтруются транзитно
 
 ## Флаги и секреты (wrangler vars / .dev.vars)
 - `PHOTO_ASSIST_ENABLED=""` — серверный kill-switch `/api/assistant/photo` (503 photo_disabled)

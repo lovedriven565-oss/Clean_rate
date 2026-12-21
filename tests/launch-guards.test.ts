@@ -9,7 +9,7 @@ import { getFooterLandingLinks, getIndexableLandings, landingStaticParams } from
 import { getFallbackCompanies } from "../lib/db/fallback.js";
 import { SITE_DOMAIN, SITE_MONOGRAM, SITE_NAME, SITE_TLD, SITE_URL, absoluteUrl, pageAlternates } from "../lib/site.js";
 import { isValidPhone } from "../lib/telegram.js";
-import { verifyTurnstile } from "../lib/security/guard.js";
+import { isObviousAutomationRequest, verifyTurnstile } from "../lib/security/guard.js";
 import { sanitizeDemandSearchQuery } from "../lib/search/demand.js";
 
 const realFetch = globalThis.fetch;
@@ -76,6 +76,18 @@ describe("lead forms", () => {
       })
     );
     assert.equal(brand.status, 403);
+  });
+});
+
+describe("analytics automation filter", () => {
+  it("filters scripts and empty user-agents but keeps normal browsers", () => {
+    assert.equal(isObviousAutomationRequest(new Request("http://localhost")), true);
+    assert.equal(isObviousAutomationRequest(new Request("http://localhost", { headers: { "user-agent": "curl/8.0" } })), true);
+    assert.equal(isObviousAutomationRequest(new Request("http://localhost", { headers: { "user-agent": "HeadlessChrome/120" } })), true);
+    assert.equal(
+      isObviousAutomationRequest(new Request("http://localhost", { headers: { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1" } })),
+      false
+    );
   });
 });
 
@@ -271,6 +283,11 @@ describe("input hardening", () => {
     assert.equal(sanitizeDemandSearchQuery("смотри https://spam.example/page?id=1"), "смотри");
     assert.equal(sanitizeDemandSearchQuery("+375 29 123-45-67"), null);
     assert.equal(sanitizeDemandSearchQuery("!!!"), null);
+    assert.equal(sanitizeDemandSearchQuery("/etc/passwd"), null);
+    assert.equal(sanitizeDemandSearchQuery("/proc/self/environ"), null);
+    assert.equal(sanitizeDemandSearchQuery(".env"), null);
+    assert.equal(sanitizeDemandSearchQuery("encodeURIComponent(e)"), null);
+    assert.equal(sanitizeDemandSearchQuery("http://169.254.169.254/latest/meta-data"), null);
     assert.ok((sanitizeDemandSearchQuery("слово ".repeat(50)) ?? "").length <= 80);
   });
 

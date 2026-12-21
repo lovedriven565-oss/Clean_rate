@@ -17,6 +17,7 @@ import {
   telHref,
 } from "@/lib/solutions/diagnostic";
 import { cn } from "@/lib/utils";
+import { TrackedOutboundLink } from "@/components/analytics/TrackedOutboundLink";
 import type { CategoryId, Company, PriceEstimate } from "@/lib/types";
 
 const ORGANIC_LIMIT = 3;
@@ -233,17 +234,14 @@ function CleanerCard({
             </a>
           )}
           {company.telegramUrl && (
-            <a
-              href={company.telegramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <TrackedOutboundLink
+              outbound={{ entityType: "company", entityId: company.id, targetType: "telegram", categoryId: service, countryCode, placement: "home.cleaners" }}
               aria-label={`Telegram ${company.name}`}
-              onClick={() => trackClick({ companyId: company.id, categoryId: service, clickType: "telegram", countryCode, placement: "home.cleaners" })}
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control bg-ink px-4 text-sm font-semibold text-ink-foreground transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
             >
               <MessageCircle className="size-4" aria-hidden />
               Telegram
-            </a>
+            </TrackedOutboundLink>
           )}
         </div>
       </div>
