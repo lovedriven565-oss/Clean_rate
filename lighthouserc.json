@@ -9,7 +9,8 @@
         "http://localhost:3100/companies/spectrclean",
         "http://localhost:3100/minsk/uborka-kvartir",
         "http://localhost:3100/assistant",
-        "http://localhost:3100/for-partners"
+        "http://localhost:3100/for-partners",
+        "http://localhost:3100/advertising"
       ],
       "startServerCommand": "npm run start -- --port 3100",
       "startServerReadyPattern": "Ready in|started server",
@@ -54,7 +55,8 @@
             "maxNumericValue": 0.05
           }
         ]
-      }
+      },
+      "aggregationMethod": "median"
     },
     "upload": {
       "target": "temporary-public-storage"

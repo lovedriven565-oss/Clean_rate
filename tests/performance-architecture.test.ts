@@ -61,6 +61,12 @@ describe("browser bundle architecture", () => {
     assert.ok(explorer.includes("searchText"), "client search must use the precomputed index rather than full instructions");
     assert.ok(!explorer.includes("SolutionCard"), "filtering must hide server cards instead of remounting them in React");
     assert.ok(!explorer.includes("useSearchParams"), "solutions explorer must not bail the whole catalog out of SSR");
+
+    const navSearch = readFileSync("components/NavSearch.tsx", "utf8");
+    const navbar = readFileSync("components/Navbar.tsx", "utf8");
+    assert.ok(navSearch.includes('import("@/components/NavSearchPanel")'), "mobile nav search must load its heavy panel on demand");
+    assert.ok(!navSearch.includes("useSmartSearch"), "closed nav search button must not evaluate the suggestion engine");
+    assert.ok(navbar.includes('window.matchMedia("(min-width: 1024px)")'), "desktop header search must not hydrate inside the mobile bundle path");
   });
 
   it("serializes only the minimal company contact DTO into contact islands", () => {

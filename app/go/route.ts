@@ -87,17 +87,21 @@ export async function GET(request: Request) {
     ...resolution.metadata,
   });
 
-  await recordAnalyticsEvent({
-    eventId: crypto.randomUUID(),
-    campaignId: resolution.campaignId,
-    entityType: resolution.entityType,
-    entityId: resolution.entityId,
-    eventType: resolution.eventType,
-    pageViewId: query.pvid,
-    path: sanitizePath(query.from) ?? sameOriginRefererPath(request),
-    countryCode: query.cc,
-    metadata,
-  });
+  try {
+    await recordAnalyticsEvent({
+      eventId: crypto.randomUUID(),
+      campaignId: resolution.campaignId,
+      entityType: resolution.entityType,
+      entityId: resolution.entityId,
+      eventType: resolution.eventType,
+      pageViewId: query.pvid,
+      path: sanitizePath(query.from) ?? sameOriginRefererPath(request),
+      countryCode: query.cc,
+      metadata,
+    });
+  } catch {
+    // Аналитика не должна превращаться в broken outbound link: redirect уже готов.
+  }
 
   return response;
 }

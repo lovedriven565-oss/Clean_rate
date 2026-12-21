@@ -4,7 +4,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Menu, Sparkles, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Menu, Search, Sparkles, X } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { NavSearch } from "@/components/NavSearch";
 import { RegionSelector } from "@/components/RegionSelector";
@@ -20,9 +20,35 @@ import type { EligibleAd } from "@/lib/types";
  * и из поиска («Спросить ИИ-консультанта»), и отдельной кнопкой.
  */
 
-// Десктопная строка поиска — отдельный client-chunk; серверная разметка сохраняется,
-// но тяжёлая логика подсказок не входит в основной бандл шапки.
-const LazyHeaderSearch = dynamic(() => import("@/components/HeaderSearch").then((module) => module.HeaderSearch));
+// Десктопная строка поиска — отдельный client-chunk. Статичный placeholder держит ширину шапки,
+// а мобильный viewport вообще не выполняет логику подсказок до реального открытия поиска.
+const LazyHeaderSearch = dynamic(() => import("@/components/HeaderSearch").then((module) => module.HeaderSearch), {
+  loading: () => <HeaderSearchPlaceholder />,
+});
+
+function HeaderSearchPlaceholder() {
+  return (
+    <div aria-hidden className="mx-4 hidden min-w-0 max-w-xl flex-1 lg:block">
+      <div className="flex w-full items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="flex h-11 items-center rounded-control border border-border bg-card pl-10 pr-4 text-sm text-muted-foreground">
+            Вино на диване, обезжириватель, клинер…
+          </div>
+        </div>
+        <div className="inline-flex h-11 shrink-0 items-center rounded-control bg-ink px-5 text-sm font-semibold text-ink-foreground">
+          Найти
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function subscribeDesktopSearch(onChange: () => void) {
+  const media = window.matchMedia("(min-width: 1024px)");
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
 
 const navLinks = [
   { href: "/solutions", label: "Как убрать", match: ["/solutions"] },
@@ -48,6 +74,7 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const scrolled = useSyncExternalStore(subscribeScroll, () => window.scrollY > 24, () => false);
+  const desktopSearch = useSyncExternalStore(subscribeDesktopSearch, () => window.matchMedia("(min-width: 1024px)").matches, () => false);
 
   const promo = pathname === "/" ? promoAds?.[countryCode] : null;
 
@@ -102,11 +129,12 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
             <BrandLogo markClassName="transition-transform group-hover:scale-105" />
           </Link>
 
-          {pathname !== "/" && <LazyHeaderSearch />}
+          {pathname !== "/" && (desktopSearch ? <LazyHeaderSearch /> : <HeaderSearchPlaceholder />)}
 
           <div className="flex items-center gap-2">
-            <div className="lg:hidden">
-              <NavSearch />
+            {/* На desktop home компактная кнопка — fallback после hero; на остальных desktop-страницах hotkey ведёт в inline search. */}
+            <div className={pathname === "/" ? undefined : "lg:hidden"}>
+              <NavSearch yieldToInlineSearch={pathname !== "/"} />
             </div>
             <RegionSelector className="hidden md:inline-flex" />
             <Link

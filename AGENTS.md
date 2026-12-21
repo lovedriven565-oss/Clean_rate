@@ -4,7 +4,7 @@
 > правила и TODO. Не дописывай сюда спринты — добавляй записи в CHANGELOG.
 
 ## Стек
-- Next.js 16.3.3 (App Router, Turbopack), React 19, Tailwind CSS 4 (`@theme inline` в `globals.css`)
+- Next.js 16.5.3 (App Router, Turbopack, Node 22.24.0 по `.nvmrc`), React 19, Tailwind CSS 4 (`@theme inline` в `globals.css`)
 - OpenNext Cloudflare → воркер `cleaning-rating`, custom_domain `chistolab.pro` + `www` (301 www→apex в `proxy.ts`)
 - D1 (SQLite) + Drizzle ORM + seed-fallback (`STRICT_DB=0`)
 - Рынки `lib/markets.ts`: BY (Минск), RU (Москва) открыты; KZ `enabled:false` (данные/сметы KZT в seed сохранены)
@@ -13,7 +13,7 @@
 ## Команды
 - `npm run typecheck` / `lint` / `test` / `build` — стандартные проверки (`node --import tsx --test tests/**`)
 - `npm run verify:prod-seed` — read-only сверка ключевого контента prod-D1 с `seed-data.ts`; несовпадение лечить до контентного деплоя
-- `npx --yes @lhci/cli@0.15.x autorun` — строгий локальный Lighthouse CI по `lighthouserc.json` (включая `/solutions`, `/assistant`, `/for-partners`)
+- `npx --yes @lhci/cli@0.15.x autorun` — строгий локальный Lighthouse CI по `lighthouserc.json` (включая `/solutions`, `/assistant`, `/for-partners`, `/advertising`)
 - `npm run deploy` — OpenNext build + deploy на прод
 - `npm run db:generate` — генерация D1-миграций (`migrations/NNNN_*.sql`)
 - Прод-миграции: `npx wrangler d1 migrations apply cleaning-rating-db --remote` — **только с разрешения владельца**
@@ -57,9 +57,9 @@
 - **`dynamicParams` НЕ отключать** на `[city]`/`[city]/[category]` — NoFallbackError даёт закешированный 404 в воркере
 - **OG-шрифты** (`ogFonts`): fs → `env.ASSETS` → fetch `SITE_URL/fonts/*` (fs нет в воркере)
 - **Incremental cache** ключуется `CF_VERSION_METADATA.id` (fallback `OPEN_NEXT_BUILD_ID`); `set()` пропускает status≥400. Без `version_metadata` воркер может отдавать HTML прошлого деплоя
-- **cf:typegen** пишет литералы vars → env-переменные читать как `string | undefined`
+- **cf:typegen** запускается с `--strict-vars=false`; env-переменные всё равно читать как `string | undefined`
 - **`motion.create` в рендере запрещён** (линт static-components) — только модульные карты
-- **Browser bundle:** client components не импортируют `db/seed-data` runtime-импортом; статичная таксономия живёт в `lib/categories.ts`, а интерактивные островки получают compact DTO вместо полных протоколов/компаний. Регрессия покрыта `tests/performance-architecture.test.ts`
+- **Browser bundle:** client components не импортируют `db/seed-data` runtime-импортом; статичная таксономия живёт в `lib/categories.ts`, а интерактивные островки получают compact DTO вместо полных протоколов/компаний. Тяжёлая панель поиска загружается только после открытия, desktop inline search не выполняется в mobile viewport. Регрессия покрыта `tests/performance-architecture.test.ts`
 - **Рекламная политика:** ≤1 блока/экран, не в hero/таблицах/поп-апах, «Реклама» обязательно, erid для RU, promoted не влияет на органический порядок
 - **Совместимость товаров** (`solution.sponsored_product`) закрыта до подтверждённых данных (material+surface+источник)
 - **ИИ-ответы** маркируются предварительными; промпты не должны генерировать рецепты — только проверенная база

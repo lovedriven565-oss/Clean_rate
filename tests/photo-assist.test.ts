@@ -230,7 +230,7 @@ function photoRequest(body?: BodyInit | null, headers: Record<string, string> = 
 
 describe("photo route: gates", () => {
   it("returns 503 photo_disabled when the runtime flag is off", async () => {
-    delete process.env.PHOTO_ASSIST_ENABLED;
+    Reflect.deleteProperty(process.env, "PHOTO_ASSIST_ENABLED");
     const res = await photoPOST(photoRequest());
     assert.equal(res.status, 503);
     const body = (await res.json()) as { error: string };

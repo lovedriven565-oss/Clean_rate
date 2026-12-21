@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Building2, Check, Phone, ShieldCheck } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
@@ -82,6 +83,13 @@ export default function ForPartnersPage() {
                   <Phone className="h-4 w-4" />
                   Отправить заявку
                 </a>
+                <Link
+                  href="/advertising"
+                  prefetch={false}
+                  className="inline-flex h-14 items-center justify-center rounded-full border border-border bg-card px-7 text-sm font-semibold text-foreground transition-colors hover:border-teal/35 hover:text-teal"
+                >
+                  Правила спонсорства
+                </Link>
               </div>
             </div>
 

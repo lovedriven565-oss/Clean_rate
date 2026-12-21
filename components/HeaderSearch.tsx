@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Loader2, Search } from "lucide-react";
 import { SearchSuggestions, useSmartSearch } from "@/components/SmartSearch";
+import { useSearchHotkey } from "@/lib/search/useSearchHotkey";
 import { Input } from "@/components/ui/primitives";
 
 export function HeaderSearch() {
@@ -10,6 +11,14 @@ export function HeaderSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
   const search = useSmartSearch();
   const { query, loading, open, setOpen, handleQueryChange, handleSubmit, handleKeyDown } = search;
+
+  useSearchHotkey(() => {
+    const input = inputRef.current;
+    if (!input) return false;
+    input.focus();
+    input.select();
+    return true;
+  });
 
   useEffect(() => {
     function onClickOutside(event: MouseEvent) {

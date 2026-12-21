@@ -7,6 +7,8 @@ const footer = readFileSync(new URL("../components/Footer.tsx", import.meta.url)
 const terms = readFileSync(new URL("../app/terms/page.tsx", import.meta.url), "utf8");
 const ratingMethodology = readFileSync(new URL("../app/rating/methodology/page.tsx", import.meta.url), "utf8");
 const sitemap = readFileSync(new URL("../app/sitemap.ts", import.meta.url), "utf8");
+const forPartners = readFileSync(new URL("../app/for-partners/page.tsx", import.meta.url), "utf8");
+const forBrands = readFileSync(new URL("../app/for-brands/page.tsx", import.meta.url), "utf8");
 
 describe("trust layer: публичная рекламная политика", () => {
   it("фиксирует разделение рекламы, химический допуск и честные ограничения статистики", () => {
@@ -23,6 +25,8 @@ describe("trust layer: публичная рекламная политика", 
     assert.ok(sitemap.includes('absoluteUrl("/advertising")'));
     assert.ok(terms.includes('href="/advertising"'));
     assert.ok(ratingMethodology.includes('href="/advertising"'));
+    assert.ok(forPartners.includes('href="/advertising"'));
+    assert.ok(forBrands.includes('href="/advertising"'));
   });
 
   it("не скрывает ограничения проверки компаний и подтверждения брендов", () => {

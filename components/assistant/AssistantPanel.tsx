@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -70,6 +71,39 @@ export interface AssistantPanelProps {
   productCatalog?: SeedProduct[];
 }
 
+
+type AssistantUrlQuery = {
+  query: string;
+  timing?: AssistantTiming;
+  material?: string;
+  key: string;
+};
+
+/** Маленький reactive-мост query string → панель. Он изолирован в Suspense, чтобы
+ * useSearchParams не выключал SSR всего assistant-экрана, но переходы на тот же
+ * маршрут с новым ?q= по-прежнему запускали консультацию. */
+function AssistantQueryReader({ onQuery }: { onQuery: (value: AssistantUrlQuery) => void }) {
+  const queryString = useSearchParams().toString();
+
+  useEffect(() => {
+    const timeout = globalThis.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      const query = params.get("q")?.trim() ?? "";
+      const timing = parseAssistantTiming(params.get("timing"));
+      const material = params.get("material")?.trim().slice(0, 120) || undefined;
+      onQuery({
+        query,
+        timing,
+        material,
+        key: `${query}::${timing ?? ""}::${material ?? ""}`,
+      });
+    }, 0);
+    return () => globalThis.clearTimeout(timeout);
+  }, [queryString, onQuery]);
+
+  return null;
+}
+
 /** Панель ИИ-технолога ChistoLab: точечный диагноз + полный ответ «Два пути» на одном экране.
  * Читает `?q=`, `?timing=` и `?material=` из URL (автозапуск при переходе из поиска или hero). */
 export function AssistantPanel({
@@ -112,30 +146,19 @@ export function AssistantPanel({
     }
   }, [loading, answer, received]);
 
-  // Авто-запуск при переходе из умного поиска или экспресс-триажа (/assistant?q=...&timing=...).
-  // Query читается после монтирования через window.location, а не useSearchParams: иначе вся панель
-  // выпадает из SSR в Suspense и footer получает огромный layout shift на мобильных.
-  useEffect(() => {
-    const timeout = globalThis.setTimeout(() => {
-      const params = new URLSearchParams(window.location.search);
-      const initialQuery = params.get("q")?.trim() ?? "";
-      const initialTiming = parseAssistantTiming(params.get("timing"));
-      const initialMaterial = params.get("material")?.trim().slice(0, 120) || undefined;
-      if (initialTiming) setTiming(initialTiming);
-      if (initialMaterial) setMaterial(initialMaterial);
+  const applyUrlQuery = useCallback((initial: AssistantUrlQuery) => {
+    if (initial.timing) setTiming(initial.timing);
+    if (initial.material) setMaterial(initial.material);
 
-      const autoKey = `${initialQuery}::${initialTiming ?? ""}::${initialMaterial ?? ""}`;
-      if (initialQuery && autoSubmittedRef.current !== autoKey) {
-        autoSubmittedRef.current = autoKey;
-        setQuery(initialQuery);
-        void runConsultation(initialQuery, {
-          timing: initialTiming,
-          material: initialMaterial,
-          solutionSlug: undefined,
-        });
-      }
-    }, 0);
-    return () => globalThis.clearTimeout(timeout);
+    if (initial.query && autoSubmittedRef.current !== initial.key) {
+      autoSubmittedRef.current = initial.key;
+      setQuery(initial.query);
+      void runConsultation(initial.query, {
+        timing: initial.timing,
+        material: initial.material,
+        solutionSlug: undefined,
+      });
+    }
   }, [runConsultation]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -195,7 +218,7 @@ export function AssistantPanel({
     setCheckedSteps((prev) => ({ ...prev, [order]: !prev[order] }));
   }
 
-  // Полный объект решения из базы (для совместимости с компонентами смет и компаний)
+  // Компактная реконструкция выбранного решения из ответа API: полный каталог не сериализуется в браузер
   const fullSolution = useMemo<Solution | null>(() => {
     if (!answer?.solution) return null;
     return {
@@ -253,6 +276,9 @@ export function AssistantPanel({
 
   return (
     <div className="mt-8">
+      <Suspense fallback={null}>
+        <AssistantQueryReader onQuery={applyUrlQuery} />
+      </Suspense>
       {/* Панель ввода и первичного триажа */}
       <Panel variant="glass" className="p-4 sm:p-5">
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">

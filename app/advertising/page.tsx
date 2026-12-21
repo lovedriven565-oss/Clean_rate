@@ -18,7 +18,8 @@ import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 
-const title = "Рекламная политика ChistoLab";
+const title = "Рекламная политика";
+const socialTitle = "Рекламная политика ChistoLab";
 const description =
   "Открытые правила рекламы и измерения в ChistoLab: маркировка, независимость рейтинга, химический допуск продуктов, viewability, переходы через /go и ограничения статистики.";
 
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: pageAlternates("/advertising"),
-  ...pageSocialMeta("/advertising", title, description),
+  ...pageSocialMeta("/advertising", socialTitle, description),
 };
 
 const principles = [
@@ -67,7 +68,7 @@ const measurementSteps = [
   },
   {
     icon: Radar,
-    metric: "noise out",
+    metric: "без шума",
     title: "Фильтрация шума",
     text: "Очевидные сканеры, headless-проверки и технические probe-запросы не считаются спросом или действием пользователя. User-agent используется транзитно и не сохраняется в событии.",
   },
@@ -161,7 +162,7 @@ export default function AdvertisingPolicyPage() {
           <div className="container">
             <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
               <div>
-                <p className="font-data text-[11px] font-bold uppercase tracking-[0.18em] text-lime">measurement layer</p>
+                <p className="font-data text-[11px] font-bold uppercase tracking-[0.18em] text-lime">уровень измерения</p>
                 <h2 className="mt-4 font-display text-3xl font-bold tracking-[-0.035em] sm:text-4xl">
                   Как считается результат пилота
                 </h2>
@@ -180,7 +181,7 @@ export default function AdvertisingPolicyPage() {
                       </span>
                       <span className="font-data text-[11px] font-bold uppercase tracking-[0.14em] text-lime/90">{step.metric}</span>
                     </div>
-                    <p className="mt-6 font-data text-xs text-ink-foreground/45">0{index + 1}</p>
+                    <p className="mt-6 font-data text-xs text-ink-foreground/65">0{index + 1}</p>
                     <h3 className="mt-1 font-display text-xl font-bold">{step.title}</h3>
                     <p className="mt-3 text-xs leading-5 text-ink-foreground/68">{step.text}</p>
                   </article>

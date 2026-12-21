@@ -1,57 +1,68 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
-import { Input } from "@/components/ui/primitives";
-import { SEARCH_KEYSHORTCUTS, SearchSuggestions, useSearchHotkey, useSmartSearch } from "@/components/SmartSearch";
+import { SEARCH_KEYSHORTCUTS, useSearchHotkey } from "@/lib/search/useSearchHotkey";
 import { cn } from "@/lib/utils";
 
+const LazyNavSearchPanel = dynamic(
+  () => import("@/components/NavSearchPanel").then((module) => module.NavSearchPanel),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="glass absolute right-0 top-[calc(100%+0.75rem)] z-40 flex h-16 w-[min(92vw,26rem)] items-center justify-center rounded-panel p-3 shadow-xl">
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Загрузка поиска" />
+      </div>
+    ),
+  }
+);
+
 /**
- * Компактный умный поиск для Navbar — доступен на всех страницах, не только на главной.
- * Переиспользует ту же логику и подсказки (решения/компании/бренды), что и SmartSearch на hero.
+ * Компактная кнопка поиска в Navbar. Тяжёлая логика подсказок, рекламных карточек
+ * и assistant-маршрутов подгружается только после реального открытия панели.
  */
-export function NavSearch({ className }: { className?: string }) {
+export function NavSearch({ className, yieldToInlineSearch = false }: { className?: string; yieldToInlineSearch?: boolean }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const search = useSmartSearch();
-  const { query, loading, open, setOpen, handleQueryChange, handleSubmit, handleKeyDown } = search;
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
-  // Вторичный обработчик: срабатывает, если поиск на hero не в кадре или его нет на странице.
   useSearchHotkey(() => {
+    if (yieldToInlineSearch && window.matchMedia("(min-width: 1024px)").matches) return false;
     setPanelOpen(true);
-    inputRef.current?.focus();
     return true;
   });
 
   useEffect(() => {
-    if (panelOpen) {
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
-  }, [panelOpen]);
-
-  useEffect(() => {
+    if (!panelOpen) return;
     function onClickOutside(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setPanelOpen(false);
-        setOpen(false);
       }
     }
+    function onEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setPanelOpen(false);
+      buttonRef.current?.focus();
+    }
     document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, [setOpen]);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("mousedown", onClickOutside);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [panelOpen]);
 
   function closePanel() {
     setPanelOpen(false);
-    setOpen(false);
-    handleQueryChange("");
   }
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => setPanelOpen((v) => !v)}
+        onClick={() => setPanelOpen((value) => !value)}
         aria-label={panelOpen ? "Закрыть поиск" : "Поиск по платформе"}
         aria-expanded={panelOpen}
         aria-keyshortcuts={SEARCH_KEYSHORTCUTS}
@@ -61,37 +72,7 @@ export function NavSearch({ className }: { className?: string }) {
         {panelOpen ? <X className="h-4.5 w-4.5" /> : <Search className="h-4.5 w-4.5" />}
       </button>
 
-      {panelOpen && (
-        <div className="glass absolute right-0 top-[calc(100%+0.75rem)] z-40 w-[min(92vw,26rem)] rounded-panel p-3 shadow-xl">
-          <form
-            onSubmit={(event) => {
-              handleSubmit(event);
-              closePanel();
-            }}
-            className="relative"
-          >
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              ref={inputRef}
-              value={query}
-              onChange={(event) => handleQueryChange(event.target.value)}
-              onFocus={() => query.trim() && setOpen(true)}
-              onKeyDown={handleKeyDown}
-              type="search"
-              aria-label="Умный поиск по платформе"
-              placeholder="Диван, офис 500 м², Kiehl..."
-              className="h-11 pl-10 pr-4"
-            />
-            {loading && (
-              <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-            )}
-          </form>
-
-          {open && query.trim() && (
-            <SearchSuggestions search={search} className="static mt-2 shadow-none" />
-          )}
-        </div>
-      )}
+      {panelOpen && <LazyNavSearchPanel onClose={closePanel} />}
     </div>
   );
 }

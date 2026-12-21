@@ -6,7 +6,8 @@ import { Navbar } from "@/components/Navbar";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { absoluteUrl, pageAlternates, pageSocialMeta } from "@/lib/site";
 
-const title = "Как проверяются инструкции ChistoLab";
+const title = "Как проверяются инструкции";
+const socialTitle = "Как проверяются инструкции ChistoLab";
 const description =
   "Открытая редакционная методика протоколов чистки: источники, проверка совместимости, ограничения бытовых лайфхаков и статус видео-иллюстраций.";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: pageAlternates("/solutions/methodology"),
-  ...pageSocialMeta("/solutions/methodology", title, description),
+  ...pageSocialMeta("/solutions/methodology", socialTitle, description),
 };
 
 const principles = [
