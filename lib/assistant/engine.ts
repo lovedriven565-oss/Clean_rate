@@ -224,6 +224,24 @@ export function getSolutionMaterialOptions(solution: Solution): string[] {
 }
 
 const MATERIAL_STOP_TOKENS = new Set(["или", "и", "на", "для", "без", "под", "над", "покрытие", "материал"]);
+const TASK_CONTEXT_TOKENS = new Set([
+  ...MATERIAL_STOP_TOKENS,
+  "от",
+  "как",
+  "убрать",
+  "очистить",
+  "пятно",
+  "пятна",
+  "следы",
+  "разводы",
+  "белые",
+  "ковер",
+  "ковре",
+  "обувь",
+  "обуви",
+  "сапоги",
+  "сапогах",
+]);
 
 function materialTokens(value: string): string[] {
   return value
@@ -244,14 +262,38 @@ function scoreSolutionMaterialMatch(requestedMaterial: string, solution: Solutio
   return score;
 }
 
+function taskEvidenceTokens(solution: Solution): Set<string> {
+  return new Set(
+    [solution.title, ...(solution.searchKeywords ?? [])]
+      .join(" ")
+      .toLowerCase()
+      .replaceAll("ё", "е")
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((token) => token.length > 2 && !TASK_CONTEXT_TOKENS.has(token))
+  );
+}
+
+function sharesTaskEvidence(reference: Solution, candidate: Solution): boolean {
+  if (reference.problemType !== candidate.problemType || reference.surface !== candidate.surface) return false;
+  const referenceTokens = taskEvidenceTokens(reference);
+  for (const token of taskEvidenceTokens(candidate)) {
+    if (referenceTokens.has(token)) return true;
+  }
+  return false;
+}
+
 /** Если пользователь уточнил материал после первого ответа, среди уже релевантных
  * retrieved-протоколов выбираем вариант именно для этого материала (например,
- * соль на обуви: гладкая кожа ≠ замша/нубук), а не блокируем влажный протокол. */
+ * соль на обуви: гладкая кожа ≠ замша/нубук), а не блокируем влажный протокол.
+ * Перестановка разрешена только внутри одной задачи: общий материал ковра не должен
+ * заменять протокол смолы протоколом воска/жвачки. */
 function prioritizeMaterialMatch(ordered: Solution[], material?: string): Solution[] {
   if (!material || ordered.length < 2) return ordered;
+  const reference = ordered[0];
   const scores = ordered.map((solution) => scoreSolutionMaterialMatch(material, solution));
   let bestIndex = 0;
   for (let index = 1; index < ordered.length; index += 1) {
+    if (!sharesTaskEvidence(reference, ordered[index])) continue;
     if (scores[index] > scores[bestIndex]) bestIndex = index;
   }
   if (bestIndex === 0 || scores[bestIndex] < scores[0] + 2) return ordered;

@@ -66,6 +66,19 @@ describe("assistant consultant", () => {
     assert.ok(!answer.materialOptions.includes("Коммерческий ковролин"));
   });
 
+  it("does not switch pine resin to wax protocol when carpet material is refined", async () => {
+    const answer = await consult({
+      env: null,
+      query: "смола от елки на ковре",
+      context: { material: "Синтетический ковёр / ковролин" },
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+      estimates,
+    });
+    assert.equal(answer.solution?.slug, "smola-ot-elki-na-kovre");
+  });
+
   it("switches salt-on-shoes protocol when the user refines material to suede", async () => {
     const answer = await consult({
       env: null,
