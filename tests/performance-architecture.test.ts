@@ -77,6 +77,12 @@ describe("browser bundle architecture", () => {
     assert.ok(solutionsPage.includes("grid grid-cols-1"), "mobile solutions grid must explicitly collapse to one fractional column");
     assert.ok(solutionsPage.includes("[contain-intrinsic-height:auto_430px]"), "deferred solution cards may reserve height only, never intrinsic width");
     assert.ok(!solutionsPage.includes("[contain-intrinsic-size:auto_430px]"), "intrinsic width reservation causes mobile horizontal overflow");
+
+    const solutionCard = readFileSync("components/solution/SolutionCard.tsx", "utf8");
+    assert.ok(solutionCard.includes("order-4"), "mobile cards must put the decorative illustration after useful text");
+    assert.ok(solutionCard.includes("sm:order-1"), "desktop cards may keep the illustration-led layout");
+    assert.ok(!solutionCard.includes("priority="), "catalog illustrations must not preload as LCP candidates");
+    assert.ok(!solutionsPage.includes("imagePriority"), "solutions catalog must not force-preload the first illustration");
     assert.ok(navSearch.includes("useViewportContainedPanel"), "compact search loading panel must be clamped inside the viewport");
     const navPanel = readFileSync("components/NavSearchPanel.tsx", "utf8");
     assert.ok(navPanel.includes("useViewportContainedPanel"), "compact search panel must be clamped inside the viewport");

@@ -119,7 +119,7 @@ export default async function SolutionsPage() {
                 data-solution-id={solution.id}
                 className={index >= 6 ? "min-w-0 [content-visibility:auto] [contain-intrinsic-height:auto_430px]" : "min-w-0"}
               >
-                <SolutionCard solution={solution} imagePriority={index === 0} />
+                <SolutionCard solution={solution} />
               </div>
             ))}
           </div>

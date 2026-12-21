@@ -26,7 +26,7 @@ function cardSummary(solution: SolutionCardSolution): string {
   return "";
 }
 
-export function SolutionCard({ solution, className, imagePriority = false }: { solution: SolutionCardSolution; className?: string; imagePriority?: boolean }) {
+export function SolutionCard({ solution, className }: { solution: SolutionCardSolution; className?: string }) {
   return (
     <Link
       href={`/solutions/${solution.slug}`}
@@ -35,15 +35,15 @@ export function SolutionCard({ solution, className, imagePriority = false }: { s
         className
       )}
     >
-      <div className="relative -mx-5 -mt-5 mb-4 aspect-[16/9] overflow-hidden rounded-t-[0.75rem] bg-muted sm:-mx-6 sm:-mt-6">
+      {/* На mobile сначала идут признаки и название задачи: декоративная иллюстрация
+          не должна становиться LCP и задерживать полезный текст каталога. */}
+      <div className="relative order-4 -mx-5 mt-4 mb-4 aspect-[16/9] overflow-hidden rounded-panel bg-muted sm:order-1 sm:-mx-6 sm:-mt-6 sm:rounded-b-none">
         <Image
           src={solutionCoverWebp(solution)}
           alt=""
           fill
           unoptimized
-          priority={imagePriority}
-          fetchPriority={imagePriority ? "high" : undefined}
-          loading={imagePriority ? undefined : "lazy"}
+          loading="lazy"
           decoding="async"
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
@@ -54,18 +54,18 @@ export function SolutionCard({ solution, className, imagePriority = false }: { s
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+      <div className="order-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold sm:order-2">
         <span className="rounded-full bg-teal/10 px-2.5 py-1 text-teal">{PROBLEM_TYPE_LABELS[solution.problemType]}</span>
         <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">{SURFACE_LABELS[solution.surface]}</span>
         <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">{SEVERITY_LABELS[solution.severity]}</span>
       </div>
 
-      <h3 className="mt-4 font-display text-lg font-bold leading-snug tracking-[-0.02em] text-foreground group-hover:text-teal">
+      <h3 className="order-2 mt-4 font-display text-lg font-bold leading-snug tracking-[-0.02em] text-foreground group-hover:text-teal sm:order-3">
         {solution.title}
       </h3>
-      <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">{cardSummary(solution)}</p>
+      <p className="order-3 mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground sm:order-4">{cardSummary(solution)}</p>
 
-      <div className="mt-auto flex items-center justify-between gap-3 pt-5 text-xs text-muted-foreground">
+      <div className="order-5 mt-auto flex items-center justify-between gap-3 pt-5 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-3">
           <span className="inline-flex items-center gap-1">
             <Hand className="h-3.5 w-3.5" />
