@@ -58,6 +58,7 @@
 - **OG-шрифты** (`ogFonts`): fs → `env.ASSETS` → fetch `SITE_URL/fonts/*` (fs нет в воркере)
 - **Incremental cache** ключуется `CF_VERSION_METADATA.id` (fallback `OPEN_NEXT_BUILD_ID`); `set()` пропускает status≥400. Без `version_metadata` воркер может отдавать HTML прошлого деплоя
 - **cf:typegen** запускается с `--strict-vars=false`; env-переменные всё равно читать как `string | undefined`
+- **Worker Previews:** `wrangler preview` требует top-level `previews` в `wrangler.jsonc`; preview-D1 `cleaning-rating-preview` — schema-only изолированная база, контент идёт из seed-fallback (`STRICT_DB=0`), боевую D1 в preview не подключать. Внешние счётчики в preview-vars держать пустыми; `MEDIA` допустимо смотрит в боевой bucket только потому, что `app/media` исключительно читает объекты
 - **`motion.create` в рендере запрещён** (линт static-components) — только модульные карты
 - **Browser bundle:** client components не импортируют `db/seed-data` runtime-импортом; статичная таксономия живёт в `lib/categories.ts`, а интерактивные островки получают compact DTO вместо полных протоколов/компаний. Тяжёлая панель поиска загружается только после открытия, desktop inline search не выполняется в mobile viewport. Регрессия покрыта `tests/performance-architecture.test.ts`
 - **Рекламная политика:** ≤1 блока/экран, не в hero/таблицах/поп-апах, «Реклама» обязательно, erid для RU, promoted не влияет на органический порядок
