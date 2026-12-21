@@ -3,6 +3,7 @@ import { HeroStats, type HeroStatsData } from "@/components/home/HeroStats";
 import { HeroAnswerSlot, HeroAnswerStatus, HeroAssistantProvider, HeroMobileAnswerSlot, HeroPhotoAssist } from "@/components/home/HeroAssistant";
 import { HeroSearch } from "@/components/home/HeroSearch";
 import { HeroProtocolVideo } from "@/components/home/HeroProtocolVideo";
+import { HeroSnowfallLazy } from "@/components/home/HeroSnowfallLazy";
 
 /**
  * Первый экран — светлая карточка: H1, умный поиск (тот же, что в шапке на
@@ -14,7 +15,8 @@ import { HeroProtocolVideo } from "@/components/home/HeroProtocolVideo";
 export function PlatformHero({ stats }: { stats: HeroStatsData }) {
   return (
     <section className="container pt-6 sm:pt-8">
-      <div className="grid overflow-hidden rounded-panel border border-border bg-card lg:grid-cols-[1.02fr_0.98fr]">
+      <div className="relative grid overflow-hidden rounded-panel border border-border bg-card lg:grid-cols-[1.02fr_0.98fr]">
+        <HeroSnowfallLazy />
         {/* H1 и лид остаются полностью серверными: Lighthouse LCP не должен ждать гидратацию hero-ассистента. */}
         <div className="px-7 pt-7 sm:px-10 sm:pt-10 lg:col-start-1 lg:row-start-1 lg:px-12 lg:pt-12">
           <p className="font-data text-[11px] font-bold uppercase tracking-[0.16em] text-teal">
