@@ -55,6 +55,10 @@ describe("browser bundle architecture", () => {
     assert.ok(assistantPanel.includes("setTiming(initial.timing);"), "a new assistant URL query must clear stale timing when timing is absent");
     assert.ok(assistantPanel.includes("setMaterial(initial.material);"), "a new assistant URL query must clear stale material when material is absent");
     assert.ok(assistantPanel.includes("setSelectedSlug(undefined);"), "a new assistant URL query must not inherit the previous protocol refinement");
+    assert.ok(
+      assistantPanel.indexOf("if (!initial.query)") < assistantPanel.indexOf("setTiming(initial.timing);"),
+      "empty assistant navigation must preserve the open answer instead of erasing checklist progress",
+    );
     assert.ok(solutionPage.includes("toCompanyTrustContact"), "solution islands must receive compact company cards");
 
     const solutionsPage = readFileSync("app/solutions/page.tsx", "utf8");

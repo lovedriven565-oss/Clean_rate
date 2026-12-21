@@ -151,18 +151,21 @@ export function AssistantPanel({
     if (lastUrlKeyRef.current === initial.key) return;
     lastUrlKeyRef.current = initial.key;
 
-    // Новый URL — это новая пользовательская задача, а не refinement предыдущей.
+    // Пустой `/assistant` — не новая задача: navbar-ссылка не должна стирать
+    // чек-лист уже открытого ответа. Но автозапуск переармится, чтобы возврат
+    // на прежний `?q=` после пустого состояния мог выполниться заново.
+    if (!initial.query) {
+      autoSubmittedRef.current = null;
+      return;
+    }
+
+    // Новый непустой URL — это новая пользовательская задача, а не refinement предыдущей.
     // Отсутствующие timing/material должны честно очищаться: иначе старое состояние
     // не влияет на первый запрос, но неожиданно возвращается в следующий refinement.
     setTiming(initial.timing);
     setMaterial(initial.material);
     setSelectedSlug(undefined);
     setCheckedSteps({});
-
-    if (!initial.query) {
-      autoSubmittedRef.current = null;
-      return;
-    }
 
     if (autoSubmittedRef.current !== initial.key) {
       autoSubmittedRef.current = initial.key;
