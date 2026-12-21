@@ -24,13 +24,13 @@
 - `/` — `PlatformHero` (H1 «Уберите любое пятно — сами или с мастером», `SmartSearch bare`) → `ProductZoneShelf` → `SeasonalBrandBanner` → `VideoLabSection` → `CleanersByServiceSection` → `TaskRibbon` → trust-строка → B2B
 - `/assistant` + hero-ИИ — `AssistantPanel`/`HeroAssistant`: триаж timing/material, вердикт-светофор, чек-лист, средства, смета, мастера. Retrieval: Vectorize при наличии binding → токен-ранкер+синонимы → LLM `@cf/meta/llama-4-scout-17b-16e-instruct`; сейчас VECTORIZE не подключён
 - `/api/assistant/photo` — фото-триаж бета (**выключен**, см. флаги); ответ только из проверенной базы, модель отдаёт токен категории
-- `/solutions/[slug]` — 55 протоколов «Два пути», SSG, answer-engine блок с прямым ответом, JSON-LD HowTo+FAQ+Breadcrumb, E-E-A-T блок (reviewed_by/sources)
+- `/solutions/[slug]` — 58 протоколов «Два пути», SSG, answer-engine блок с прямым ответом, JSON-LD HowTo+FAQ+Breadcrumb, E-E-A-T блок (reviewed_by/sources)
 - `/[city]`, `/[city]/[category]` — посадочные minsk/moscow; порог индексации ≥2 компаний (`LANDING_INDEX_MIN_COMPANIES`)
 - `/rating` — `CompanyTable` (единственный список), спонсорская полка над органикой, `noindex` при фильтрах
 - `/brands`, `/brands/[slug]` — «Индекс доверия профи» (`lib/brand-score.ts`)
 - `/for-partners`, `/for-brands` — B2B: тарифы (`lib/partners.ts`), media-kit (`lib/ads/media-kit.ts`)
 - `/admin` — закрыт по умолчанию (`isAdminAllowed`), «Радар спроса», плейсменты, статистика контактов
-- `/privacy` (п.6 — фото-бета), `/terms` (п.6), `/llms.txt`, `/sitemap.xml` (force-dynamic, lastmod из D1); базовые security headers в `next.config.mjs`
+- `/privacy` (п.6 — фото-бета), `/terms` (п.6), `/advertising` (открытая рекламная политика и измерение), `/llms.txt`, `/sitemap.xml` (force-dynamic, lastmod из D1); базовые security headers в `next.config.mjs`
 - Видео: `solutions.video_url` → `/media/[...key]` из R2; конвенция имён `{slug}-9x16.mp4`
 - Реклама: `campaigns` + `lib/ads/eligibility.ts` (pH/безопасность/гео/сроки/erid для RU), серверный рендер `AdPlacement`→`AdCreative` (CLS=0), `AdBadge` «РЕКЛАМА», viewability IAB в `AdImpression`. Демо-кампании = draft
 - Аналитика: Zero-PII, `METADATA_ALLOWLIST`, placement-воронка; внешние YM/CF — только после ch_consent
