@@ -866,8 +866,6 @@ function findExclusionScopeEnd(rest: string): number {
       // противопоставления («без хлора, но с уксусом»). Противопоставление —
       // граница exclusion scope, перечисление — нет.
       if (/^\s*(?:но|а|однако|только|but|however|only)(?:\s|$)/iu.test(after)) return stop.index;
-      const before = rest.slice(0, stop.index);
-      if (/(?:средств|состав|чистк|обработк|хими|cleaner|product|detergent)/iu.test(before)) continue;
       // В перечислении после «без» русская форма обычно остаётся в genitive:
       // «без хлора, уксуса». Нominative/accusative «лимонная кислота» или
       // «используй лимонную кислоту» — уже positive request, а не часть запрета.
