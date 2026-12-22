@@ -129,7 +129,7 @@ Latency живых `mode=answer`: median **7.18s**, mean **7.38s**, max **10.7s*
 
 ## Проверка hardening-ветки
 
-- `npm run typecheck` — чисто; `npm run lint` — чисто; `npm run test` — **470/470 pass**.
+- `npm run typecheck` — чисто; `npm run lint` — чисто; `npm run test` — **472/472 pass**.
 - `npm run build` — успешен.
 - Локальный smoke `/api/assistant`: `text/plain` → 415; валидный JSON → 200 protocol `vino-na-divane`; химический hazard → 200 safety refusal без шагов; body 20 KB → 413; ответ `cache-control: private, no-store`.
 - Важно: strict fail-closed режим делает `next start` без Workers bindings локально 503. Это ожидаемое поведение защиты платного AI, а не регрессия production worker, где `ASSISTANT_LIMITER` объявлен в `wrangler.jsonc`; после деплоя его нужно обязательно проверить живым запросом.
