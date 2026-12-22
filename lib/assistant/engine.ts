@@ -872,6 +872,13 @@ function findExclusionScopeEnd(rest: string): number {
       if (startsWithExcludedChemicalListItem(after)) continue;
       return stop.index;
     }
+    if (token === "(") {
+      const after = rest.slice(stop.index + 1);
+      // Скобки могут быть positive clarification («(используй кислоту)»),
+      // но в форме «без химии (уксуса и кислоты)» это пояснение exclusion list.
+      if (startsWithExcludedChemicalListItem(after)) continue;
+      return stop.index;
+    }
     if (token !== "с" && token !== "with") return stop.index;
     // «Без средств с хлором» — это исключение категории средств, а не
     // positive inclusion marker вроде «без абразива с лимонной кислотой».

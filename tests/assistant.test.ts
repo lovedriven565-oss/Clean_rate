@@ -1721,6 +1721,19 @@ describe("assistant consultant", () => {
     }
   });
 
+  it("honors parenthesized chemical lists after a broad chemistry ban", async () => {
+    const answer = await consult({
+      env: null,
+      query: "накипь в чайнике без химии (уксуса и лимонной кислоты)",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(answer.steps.length, 0);
+  });
+
   it("keeps the citric-acid kettle method when only optional vinegar is excluded", async () => {
     const answer = await consult({
       env: null,
