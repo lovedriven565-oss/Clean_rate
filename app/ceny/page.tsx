@@ -5,6 +5,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { getAllSolutions, getPriceEstimates } from "@/lib/db/queries";
 import { CATEGORIES, categoryLandingHref } from "@/lib/categories";
+import { pluralForm } from "@/lib/format";
 import { formatPriceRange, buildCategoryPriceRows, PRICE_DATASET_VERSION, buildSolutionPriceRows, priceIndexStats, priceRowsByCategory, type MarketPricePoint } from "@/lib/prices";
 import { PROBLEM_TYPE_LABELS, SURFACE_LABELS } from "@/lib/solutions/meta";
 import { serializeJsonLd } from "@/lib/solutions/structured-data";
@@ -147,7 +148,7 @@ export default async function PricesPage() {
                   Сколько стоит клининг в Минске и Москве
                 </h1>
                 <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-                  Собрали ориентиры по шести услугам и {stats.solutionCount} конкретным задачам: от уборки квартиры до выведения вина, реагентов и запаха мочи. Это не оферта, а честная рамка для разговора с исполнителем.
+                  Собрали ориентиры по шести услугам и {stats.solutionCount} {pluralForm(stats.solutionCount, ["конкретной задаче", "конкретным задачам", "конкретным задачам"])}: от уборки квартиры до выведения вина, реагентов и запаха мочи. Это не оферта, а честная рамка для разговора с исполнителем.
                 </p>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <Link href="#service-prices" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-lime px-5 text-sm font-semibold text-ink">
