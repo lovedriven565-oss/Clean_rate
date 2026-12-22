@@ -835,10 +835,15 @@ function hasTransferChemicalPair(normalized: string): boolean {
   const chlorine = `(?:${CHLORINE_AGENT_RE.source})`;
   const reactive = `(?:${REACTIVE_AGENT_RE.source})`;
   const connector = "(?:\\s+в\\s+|\\s+into\\s+)";
-  return (
-    new RegExp(`${chlorine}[^.!?]{0,35}${connector}[^.!?]{0,35}${reactive}`, "iu").test(normalized) ||
-    new RegExp(`${reactive}[^.!?]{0,35}${connector}[^.!?]{0,35}${chlorine}`, "iu").test(normalized)
-  );
+  // «добавить хлор в воду или уксус» — выбор разведения в воде, а не переливание
+  // одного реагента в другой. Если между «в/into» и вторым реагентом стоит вода
+  // или either/or-выбор, destination — не второй химикат.
+  const transfers = (first: string, second: string): boolean => {
+    const match = new RegExp(`${first}[^.!?]{0,35}${connector}([^.!?]{0,35})${second}`, "iu").exec(normalized);
+    if (!match) return false;
+    return !/вод|water|или|\bor\b/iu.test(match[1]);
+  };
+  return transfers(chlorine, reactive) || transfers(reactive, chlorine);
 }
 
 function hasCoUseAfterWaterDilutionChoice(normalized: string): boolean {
