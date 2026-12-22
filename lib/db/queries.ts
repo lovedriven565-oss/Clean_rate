@@ -876,7 +876,7 @@ export async function getDemandSignals(windowDays: number, now = Date.now()): Pr
       db
         .prepare(
           `SELECT metadata FROM analytics_events
-           WHERE entity_type = 'page' AND entity_id = 'search' AND occurred_at >= ?
+           WHERE entity_type = 'page' AND entity_id IN ('search', 'assistant') AND occurred_at >= ?
            ORDER BY occurred_at DESC LIMIT ?`
         )
         .bind(currentStart, MISSED_SEARCH_LIMIT)

@@ -8,8 +8,9 @@ import {
   recordAnalyticsEvent,
 } from "@/lib/db/queries";
 import { getProductsSafetyMap } from "@/lib/ads/queries";
-import { checkRateLimit, tooManyRequests } from "@/lib/security/guard";
+import { checkStrictRateLimit, tooManyRequests } from "@/lib/security/guard";
 import { getSearchBindings } from "@/lib/search/semantic";
+import { sanitizeDemandSearchQuery } from "@/lib/search/demand";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,35 @@ const bodySchema = z.object({
   context: contextSchema,
 });
 
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 /**
  * POST /api/assistant — AI-консультант ChistoLab по чистке.
  * Отвечает строго по проверенным протоколам: без LLM отдаёт детерминированную
@@ -36,7 +66,16 @@ const bodySchema = z.object({
  * разбор технолога. Продукты с паспортом проходят гейт безопасности.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (!(await checkRateLimit(request, "ASSISTANT_LIMITER", "assistant"))) {
+  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+  if (contentType.split(";", 1)[0].trim() !== "application/json") {
+    return NextResponse.json({ error: "unsupported_media_type" }, { status: 415 });
+  }
+
+  const limit = await checkStrictRateLimit(request, "ASSISTANT_LIMITER", "assistant");
+  if (limit === "unavailable") {
+    return NextResponse.json({ error: "assistant_unavailable" }, { status: 503 });
+  }
+  if (limit === "limited") {
     return tooManyRequests();
   }
 
@@ -44,7 +83,18 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
   }
 
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  const rawBody = await readBoundedBody(request, MAX_BODY_BYTES);
+  if (rawBody === null) {
+    return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
+  }
+
+  let rawJson: unknown = null;
+  try {
+    rawJson = JSON.parse(rawBody);
+  } catch {
+    rawJson = null;
+  }
+  const parsed = bodySchema.safeParse(rawJson);
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_request" }, { status: 400 });
   }
@@ -67,16 +117,18 @@ export async function POST(request: Request): Promise<Response> {
     estimates,
   });
 
-  // Промахи консультанта — дорожная карта новых протоколов: видны в «Радаре
-  // спроса» /admin (placement=assistant.miss), запрос обрезан до 120 символов.
-  if (answer.mode === "empty") {
+  // Промахи консультанта — дорожная карта новых протоколов. Перед записью
+  // запрос проходит тот же Zero-PII фильтр, что и обычный поиск; контакты,
+  // ссылки и технический scanner-noise не сохраняются.
+  const safeDemandQuery = sanitizeDemandSearchQuery(parsed.data.message);
+  if (answer.mode === "empty" && !answer.safetyRefusal && safeDemandQuery) {
     await recordAnalyticsEvent({
       entityType: "page",
       entityId: "assistant",
       eventType: "view",
       path: "/assistant",
       countryCode: parsed.data.context?.countryCode,
-      metadata: { placement: "assistant.miss", query: parsed.data.message.slice(0, 120) },
+      metadata: { placement: "assistant.miss", query: safeDemandQuery },
     });
   }
 

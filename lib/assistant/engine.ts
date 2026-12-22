@@ -133,6 +133,8 @@ export interface AssistantAnswer {
   materialOptions: string[];
   followUpQuestions: string[];
   confidence: number;
+  /** true — deterministic refusal по опасной бытовой химии; не является пробелом контентной базы. */
+  safetyRefusal?: boolean;
   /** true — ответ собран фото-триажем из проверенной базы (не свободный LLM-текст). */
   viaPhoto?: boolean;
 }
@@ -790,6 +792,138 @@ function formatEstimateSummaryForPrompt(
   return `${match.priceMin}–${match.priceMax} ${match.currency}${match.unit ? ` за ${match.unit}` : ""}${match.note ? ` (${match.note})` : ""}`;
 }
 
+
+const CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно/iu;
+const CHLORINE_AGENT_RE = /хлор|белизн|отбелив/iu;
+const REACTIVE_AGENT_RE = /уксус|кислот|аммиак|нашатыр|перекис/iu;
+
+function isChemicalMixingQuery(query: string): boolean {
+  const normalized = query.toLowerCase().replaceAll("ё", "е");
+  const mentionsChlorine = CHLORINE_AGENT_RE.test(normalized);
+  const mentionsReactiveAgent = REACTIVE_AGENT_RE.test(normalized);
+  if (!mentionsChlorine || !mentionsReactiveAgent) return false;
+  if (CHEMICAL_MIX_ACTION_RE.test(normalized)) return true;
+  const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*)[^.!?]{0,45}(?:\sи\s|\sс\s)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*)/iu;
+  const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*)[^.!?]{0,45}(?:\sи\s|\sс\s)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*)/iu;
+  return chlorineThenReactive.test(normalized) || reactiveThenChlorine.test(normalized);
+}
+
+function buildChemicalMixingSafetyAnswer(): AssistantAnswer {
+  return {
+    mode: "empty",
+    text: [
+      "Не смешивайте хлорсодержащие средства с уксусом, кислотами, аммиаком, нашатырём или другой бытовой химией. Такое смешение может выделять токсичные пары.",
+      "Если смешение уже произошло: не наклоняйтесь над раствором и не вдыхайте пары, уведите людей и животных из помещения, откройте окно, если это можно сделать безопасно, не добавляйте третьи вещества и не пытайтесь «нейтрализовать» смесь самостоятельно. При резком запахе, кашле, жжении в глазах или затруднённом дыхании выйдите на свежий воздух и обратитесь за экстренной помощью.",
+      "Для обычной чистки используйте только одно средство за раз, строго по инструкции производителя, с перчатками и проветриванием.",
+    ].join("\n\n"),
+    verdict: {
+      recommendation: "caution",
+      badge: "Стоп: опасное смешивание бытовой химии",
+      summary:
+        "Это не задача подбора пятновыводителя, а риск химической реакции. Безопасный ответ — отказ от смешивания и немедленное проветривание, а не домашний рецепт.",
+    },
+    steps: [],
+    products: [],
+    warnings: [
+      "Никогда не смешивайте хлорсодержащие средства с кислотами, уксусом, аммиаком или нашатырём.",
+      "Не добавляйте другие вещества в уже смешанный раствор и не нейтрализуйте его «народными» способами.",
+    ],
+    alternatives: [],
+    materialOptions: [],
+    followUpQuestions: [
+      "Как безопасно удалить плесень в ванной",
+      "Как отмыть духовку от нагара без агрессивной химии",
+      "Как помыть окна без разводов",
+    ],
+    confidence: 1,
+    safetyRefusal: true,
+  };
+}
+
+const EMPTY_FALLBACK_SURFACE_PATTERNS: Array<[SolutionSurface, RegExp]> = [
+  ["upholstery", /диван|кресл|обивк|велюр|пуфик|изголов/iu],
+  ["carpet", /ковер|коврол|палас|дорожк/iu],
+  ["mattress", /матрас/iu],
+  ["window", /окн|стекл|зеркал/iu],
+  ["kitchen", /кухн|духов|микроволнов|свч|вытяжк|плит|фартук|холодильник/iu],
+  ["bathroom", /ванн|душ|сантехн|смесител|унитаз|раковин/iu],
+  ["floor", /пол|ламинат|паркет|плитк|линолеум/iu],
+];
+
+const EMPTY_FALLBACK_STOP_RE = /^(?:как|чем|убрать|удалить|вывести|отмыть|почистить|очистить|помыть|пятно|пятна|след|следы|развод|разводы|запах|запахи|вонь|пахнет|можно|нужно|срочно|дома)$/u;
+
+function scoreEmptyFallbackAlternative(query: string, solution: Solution, index: number): number {
+  const normalized = query
+    .toLowerCase()
+    .replaceAll("ё", "е")
+    .replace(/без\s+запаха|запаха\s+нет|не\s+пахнет|не\s+воняет/giu, " ");
+  let score = 0;
+  const asksOdor = /запах|вонь|воняет|пахнет/iu.test(normalized);
+  const asksStain = /пятн|след|развод/iu.test(normalized);
+  if (asksOdor && solution.problemType === "odor") score += 20;
+  if (asksStain && solution.problemType === "stain") score += 16;
+  if (EMPTY_FALLBACK_SURFACE_PATTERNS.some(([surface, pattern]) => surface === solution.surface && pattern.test(normalized))) score += 12;
+  if (FOOTWEAR_RE.test(normalized) && isFootwearSolution(solution)) score += 12;
+
+  const corpus = [solution.title, ...(solution.searchKeywords ?? [])].join(" ").toLowerCase().replaceAll("ё", "е");
+  let tokenScore = 0;
+  for (const token of normalized.split(/[^\p{L}\p{N}]+/u)) {
+    if (token.length < 4 || EMPTY_FALLBACK_STOP_RE.test(token)) continue;
+    if (corpus.includes(token)) tokenScore += 2;
+  }
+  score += Math.min(tokenScore, 8);
+  return score - index * 0.001;
+}
+
+function buildEmptyFallbackAlternatives(query: string, pool: Solution[]): AssistantAlternative[] {
+  return pool
+    .map((solution, index) => ({ solution, score: scoreEmptyFallbackAlternative(query, solution, index) }))
+    .sort((left, right) => right.score - left.score)
+    .slice(0, 4)
+    .map(({ solution }) => ({
+      id: solution.id,
+      slug: solution.slug,
+      title: solution.title,
+      surface: solution.surface,
+      problemType: solution.problemType,
+    }));
+}
+
+const HIGH_RISK_CHEMICAL_PATTERNS: RegExp[] = [
+  /хлор|белизн|отбелив/iu,
+  /хлорамин/iu,
+  /уксус/iu,
+  /аммиак|нашатыр/iu,
+  /ацетон/iu,
+  /перекис/iu,
+  /сода|содов/iu,
+  /щелоч/iu,
+  /кислот/iu,
+  /спирт/iu,
+  /бензин|растворител/iu,
+  /кипят|кипяток/iu,
+];
+
+function hasUngroundedHighRiskChemistry(answerText: string, groundingCorpus: string): boolean {
+  const answerNormalized = answerText.toLowerCase().replaceAll("ё", "е");
+  const corpusNormalized = groundingCorpus.toLowerCase().replaceAll("ё", "е");
+  return HIGH_RISK_CHEMICAL_PATTERNS.some(
+    (pattern) => pattern.test(answerNormalized) && !pattern.test(corpusNormalized)
+  );
+}
+
+function protocolFactsFromPrompt(userPrompt: string): string {
+  return userPrompt.split("\nВОПРОС ПОЛЬЗОВАТЕЛЯ:", 1)[0];
+}
+
+function instructsDangerousChemicalMixing(answerText: string): boolean {
+  const normalized = answerText.toLowerCase().replaceAll("ё", "е");
+  if (!CHLORINE_AGENT_RE.test(normalized) || !REACTIVE_AGENT_RE.test(normalized)) return false;
+  const positiveImperative = /(?:^|[.!?\n]\s*)(?:смешайте|смешивайте|соедините|добавьте)/iu.test(normalized);
+  const negated = /не\s+(?:смешайте|смешивайте|соедините|добавьте)|никогда\s+не\s+(?:смешивайте|соединяйте|добавляйте)/iu.test(normalized);
+  return positiveImperative && !negated;
+}
+
 export async function consult(params: {
   env: SemanticEnv | null;
   query: string;
@@ -806,6 +940,10 @@ export async function consult(params: {
     ? { ...(context ?? {}), material: inferredMaterial }
     : context;
   const pool = buildKnowledgePool(solutions);
+
+  if (isChemicalMixingQuery(query)) {
+    return buildChemicalMixingSafetyAnswer();
+  }
 
   const { solutions: retrieved, confidence } = await retrieveSolutions(env, query, solutions, keywords);
 
@@ -826,15 +964,7 @@ export async function consult(params: {
     // Вне проверенной базы рецепты не генерируем: LLM-классификатор выше уже попробовал
     // сопоставить формулировку с существующим протоколом. Непроверенная химическая инструкция
     // опаснее честного пробела, который попадает в «Радар спроса» для редакционного покрытия.
-    const fallbackAlternatives: AssistantAlternative[] = pool
-      .slice(0, 4)
-      .map((s) => ({
-        id: s.id,
-        slug: s.slug,
-        title: s.title,
-        surface: s.surface,
-        problemType: s.problemType,
-      }));
+    const fallbackAlternatives = buildEmptyFallbackAlternatives(query, pool);
 
     return {
       mode: "empty",
@@ -937,7 +1067,12 @@ export async function consult(params: {
         700,
         0.2
       );
-      if (text) return { ...base, mode: "answer", text };
+      if (text && !hasUngroundedHighRiskChemistry(text, protocolFactsFromPrompt(userPrompt)) && !instructsDangerousChemicalMixing(text)) {
+        return { ...base, mode: "answer", text };
+      }
+      if (text) {
+        console.warn("[assistant:answer_grounding_rejected]");
+      }
     } catch (err) {
       console.error("[assistant:answer_error]", err);
     }

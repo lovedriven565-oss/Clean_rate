@@ -361,7 +361,7 @@ export function AssistantPanel({
                 type="button"
                 onClick={() => handleScenarioSelect(scenario)}
                 className={cn(
-                  "rounded-full border px-3 py-1 text-xs transition-colors",
+                  "inline-flex min-h-11 items-center rounded-full border px-3 py-1 text-xs transition-colors sm:min-h-8",
                   query === scenario
                     ? "border-teal/40 bg-teal/10 font-semibold text-teal"
                     : "border-border/70 bg-card/50 text-muted-foreground hover:border-teal/30 hover:text-foreground"
@@ -565,7 +565,7 @@ export function AssistantPanel({
                       key={alt.id}
                       type="button"
                       onClick={() => handleAlternativeSwitch(alt.id, alt.title)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/40 hover:text-teal"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/40 hover:text-teal sm:min-h-8"
                     >
                       <Sparkles className="h-3 w-3 text-teal" />
                       {alt.title}
@@ -634,12 +634,12 @@ export function AssistantPanel({
                               type="checkbox"
                               checked={done}
                               onChange={() => toggleStep(step.order)}
-                              className="sr-only"
+                              className="peer sr-only"
                             />
                             <span
                               aria-hidden
                               className={cn(
-                                "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-data text-xs font-bold transition-colors",
+                                "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-data text-xs font-bold transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-teal peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-card",
                                 done
                                   ? "border-success bg-success text-white"
                                   : "border-teal/35 bg-teal/10 text-teal"
@@ -935,7 +935,7 @@ export function AssistantPanel({
                     key={q}
                     type="button"
                     onClick={() => handleFollowUpClick(q)}
-                    className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-4 py-2 text-left text-xs font-medium text-foreground transition-colors hover:border-teal/40 hover:bg-teal/5 hover:text-teal"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-muted/40 px-4 py-2 text-left text-xs font-medium text-foreground transition-colors hover:border-teal/40 hover:bg-teal/5 hover:text-teal sm:min-h-8"
                   >
                     <Sparkles className="h-3.5 w-3.5 shrink-0 text-teal" />
                     <span>{q}</span>

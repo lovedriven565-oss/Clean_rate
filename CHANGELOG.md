@@ -5,6 +5,20 @@
 
 ---
 
+## 2026-12-22 — Assistant quality hardening: химическая безопасность, retrieval evidence и Zero-PII demand capture
+
+- **Production release предыдущего пакета:** PR #15 merged; worker `clean-rate` задеплоен на `chistolab.pro` (version `44f97720-d432-4982-ae15-b08f0b5e3671`). `/ceny`, `/contacts`, `/pyatna-na-odezhde`, CSV, sitemap и OG проверены live; IndexNow отправлен, sitemap повторно передан в Google Search Console.
+- **Аудит функции:** полный аудит текстового ИИ-консультанта зафиксирован в `docs/assistant-quality-audit-2026-12-22.md`. Live production выборка показала критичные cross-surface/hazard дефекты: опасный вопрос про хлор+уксус получал протокол микроволновки и фактически неверное объяснение; чёрный кран уходил в протокол одежды; воск на паласе — в протокол скатерти.
+- **Safety/evidence hardening:** добавлен deterministic refusal для смешивания хлора/«Белизны»/отбеливателей с кислотами, уксусом, аммиаком или перекисью без шагов и товаров (`safetyRefusal`, не засоряет Radar). LLM-ответ теперь проходит post-generation grounding validator: неподтверждённая high-risk химия или imperative mixing отклоняются, пользователь получает детерминированный протокол.
+- **Retrieval:** объектная таксономия дополнена краном/смесителем, паласом/дорожкой и предметами одежды; визуальные атрибуты цвета/матовости больше не считаются химическим источником. Чёрный матовый/PVD faucet protocol не подставляется без явного признака такого финиша. Добавлен `tests/assistant-benchmark.test.ts` — 38 representative cross-surface кейсов.
+- **API/privacy hardening:** `/api/assistant` стал JSON-only (415), читает body bounded stream с cap 16 KB независимо от `content-length` и использует strict fail-closed rate limiter для платного AI в production. Assistant misses перед записью проходят `sanitizeDemandSearchQuery`; `assistant` включён в SQL-выборку Radar. `/privacy` честно раскрывает передачу текстового вопроса в Cloudflare Workers AI и хранение только очищенной формулировки нераспознанной темы.
+- **UX/accessibility:** decision-critical сценарии/альтернативы/follow-up кнопки получили `min-h-11` на mobile и компактную высоту с `sm:`; скрытый checkbox чек-листа получил видимый `peer-focus-visible` ring.
+- **Ключевые файлы:** `lib/assistant/engine.ts`, `lib/search/rank.ts`, `app/api/assistant/route.ts`, `lib/security/guard.ts`, `lib/db/queries.ts`, `app/privacy/page.tsx`, `components/assistant/AssistantPanel.tsx`, `tests/assistant-benchmark.test.ts`, `tests/assistant.test.ts`, `tests/launch-guards.test.ts`, `docs/assistant-quality-audit-2026-12-22.md`.
+- **Проверки:** typecheck/lint чистые; tests 445/445; `next build` успешен. Локальный smoke: `text/plain` → 415; валидный JSON → 200 protocol `vino-na-divane`; химический hazard → 200 safety refusal без шагов; body 20 KB → 413; `cache-control: private, no-store`.
+- **Деплой hardening:** не выполнялся; production D1 не менялась. После deploy обязательно проверить production 200/не-503, потому что strict limiter намеренно закрывает endpoint при отсутствии Workers binding.
+
+---
+
 ## 2026-12-22 — Growth quality architecture: контакт, открытые цены, evergreen-хаб и mobile grid hardening
 
 - **Что сделано:** добавлен публичный контакт редакции `info@chistolab.pro` в Organization schema, футер, `/contacts`, `/privacy`, `/terms`, sitemap и `llms.txt`. Создана `/ceny` — открытая карта цен по 6 услугам и 58 конкретным задачам с честной границей «не оферта и не аудированная рыночная выборка», Dataset/Breadcrumb JSON-LD, видимой версией данных, якорной навигацией по категориям, предметной OG-карточкой и машиночитаемой выгрузкой `/ceny/data.csv` (CC BY 4.0). Создан evergreen-хаб `/pyatna-na-odezhde` с безопасной универсальной инструкцией по типам пятен и явным запретом стирки при запрещающем ярлыке, рискам тканей, FAQ, ссылками на протоколы, источниками ACI/GINETEX и обратной контекстной перелинковкой из этих протоколов. Цена в hero-статистике и сметы решений теперь ведут в ценовой раздел; навигация и футер усиливают внутреннюю перелинковку.
@@ -14,7 +28,7 @@
 - **Deploy target fix:** Cloudflare API показал, что custom domains `chistolab.pro`/`www` обслуживает worker `clean-rate`, а `cleaning-rating` — параллельный worker без доменов. `wrangler.jsonc` и документация выровнены под фактический production service, чтобы `npm run deploy` не обновлял orphan-worker.
 - **Ключевые файлы:** `app/ceny/*`, `app/contacts/page.tsx`, `app/pyatna-na-odezhde/*`, `lib/prices.ts`, `lib/site.ts`, `components/Footer.tsx`, `components/Navbar.tsx`, `components/home/HeroStats.tsx`, `components/solution/PriceRange.tsx`, `scripts/search-console-report.mjs`, `tests/prices.test.ts`, `docs/growth-audit-2026-12-22.md`.
 - **Проверки:** typecheck/lint чистые; tests 433/433; `next build` успешен (255 route entries). Локальные mobile Lighthouse: `/ceny` 96/100/100/100, `/pyatna-na-odezhde` 93/100/100/100; axe mobile 0 violations на `/`, `/ceny`, `/contacts`, `/pyatna-na-odezhde`; document horizontal overflow отсутствует на 320/360/390px; новые URL и CSV отдают 200.
-- **Деплой:** не выполнялся; production D1 не менялась.
+- **Деплой:** на момент создания PR не выполнялся; production D1 не менялась. Фактический merge/deploy зафиксирован в следующей записи «Assistant quality hardening».
 
 ---
 
