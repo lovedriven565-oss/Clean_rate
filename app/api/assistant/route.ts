@@ -10,7 +10,7 @@ import {
 import { getProductsSafetyMap } from "@/lib/ads/queries";
 import { checkStrictRateLimit, tooManyRequests } from "@/lib/security/guard";
 import { getSearchBindings } from "@/lib/search/semantic";
-import { sanitizeDemandSearchQuery } from "@/lib/search/demand";
+import { extractDemandTopicQuery } from "@/lib/search/demand";
 
 export const dynamic = "force-dynamic";
 
@@ -117,10 +117,21 @@ export async function POST(request: Request): Promise<Response> {
     estimates,
   });
 
-  // Промахи консультанта — дорожная карта новых протоколов. Перед записью
-  // запрос проходит тот же Zero-PII фильтр, что и обычный поиск; контакты,
-  // ссылки и технический scanner-noise не сохраняются.
-  const safeDemandQuery = sanitizeDemandSearchQuery(parsed.data.message);
+  // Промахи консультанта — дорожная карта новых протоколов. В analytics
+  // попадает не свободный текст пользователя, а только тема из редакционного
+  // словаря: имя, улица, район и любые неизвестные слова физически отбрасываются.
+  const demandCorpusTexts = [
+    ...solutions.flatMap((solution) => [
+      solution.title,
+      solution.material ?? "",
+      ...(solution.searchKeywords ?? []),
+      ...solution.diySteps.flatMap((step) => [step.instruction, step.tip ?? ""]),
+      ...solution.warnings,
+      solution.whenToCallPro,
+    ]),
+    ...keywords.map((keyword) => keyword.keyword),
+  ];
+  const safeDemandQuery = extractDemandTopicQuery(parsed.data.message, demandCorpusTexts);
   if (answer.mode === "empty" && !answer.safetyRefusal && safeDemandQuery) {
     await recordAnalyticsEvent({
       entityType: "page",
@@ -128,7 +139,7 @@ export async function POST(request: Request): Promise<Response> {
       eventType: "view",
       path: "/assistant",
       countryCode: parsed.data.context?.countryCode,
-      metadata: { placement: "assistant.miss", query: safeDemandQuery },
+      metadata: { placement: "assistant.miss", query: safeDemandQuery, capture: "domain-topic-v2" },
     });
   }
 
