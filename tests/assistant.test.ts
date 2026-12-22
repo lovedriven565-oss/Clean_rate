@@ -1775,6 +1775,11 @@ describe("assistant consultant", () => {
     });
     assert.equal(blackFaucet.solution?.slug, "nalet-chernaya-santehnika");
 
+    for (const query of ["белый налет на черной матовой сантехнике", "белесый налет на черной матовой сантехнике"]) {
+      const matteSanitaryware = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(matteSanitaryware.solution?.slug, "nalet-chernaya-santehnika", query);
+    }
+
     const unspecifiedFaucet = await consult({
       env: null,
       query: "белый налёт на смесителе",
