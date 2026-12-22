@@ -851,6 +851,100 @@ function isChemicalMixingQuery(query: string): boolean {
 
 const CLEANING_OBJECT_CUE_RE = /диван|кресл|обивк|ковер|коврол|палас|матрас|окн|стекл|зеркал|кухн|духов|микроволнов|свч|вытяжк|плит|фартук|холодильник|ванн|душ|сантехн|смесител|кран|унитаз|раковин|(?:^|\s)пол(?:\s|$|[уаеомыи])|ламинат|паркет|линолеум|одежд|рубашк|футболк|джинс|куртк|обув|кроссовк|скатерт|стол|столешниц|стирал|посудомоеч/iu;
 
+interface ChemicalExclusions {
+  chlorine: boolean;
+  vinegar: boolean;
+  acid: boolean;
+  ammonia: boolean;
+  peroxide: boolean;
+}
+
+const VINEGAR_AGENT_RE = /уксус|vinegar/iu;
+const ACID_AGENT_RE = /кислот|acid/iu;
+const AMMONIA_AGENT_RE = /аммиак|нашатыр|ammonia/iu;
+const PEROXIDE_AGENT_RE = /перекис|peroxide/iu;
+
+function extractChemicalExclusions(normalized: string): ChemicalExclusions {
+  const segments = normalized.split(/[,.;!?]/u);
+  const excludedSegment = (agentRe: RegExp) =>
+    segments.some((segment) =>
+      /(?:^|\s)(?:без|without|no|не\s+используя|не\s+применяя)(?:\s|$)/iu.test(segment) && agentRe.test(segment)
+    );
+  return {
+    chlorine: excludedSegment(CHLORINE_AGENT_RE),
+    vinegar: excludedSegment(VINEGAR_AGENT_RE),
+    acid: excludedSegment(ACID_AGENT_RE),
+    ammonia: excludedSegment(AMMONIA_AGENT_RE),
+    peroxide: excludedSegment(PEROXIDE_AGENT_RE),
+  };
+}
+
+function hasAnyChemicalExclusion(exclusions: ChemicalExclusions): boolean {
+  return Object.values(exclusions).some(Boolean);
+}
+
+function mentionsExcludedChemical(text: string | undefined, exclusions: ChemicalExclusions): boolean {
+  if (!text) return false;
+  return (
+    (exclusions.chlorine && CHLORINE_AGENT_RE.test(text)) ||
+    (exclusions.vinegar && VINEGAR_AGENT_RE.test(text)) ||
+    (exclusions.acid && ACID_AGENT_RE.test(text)) ||
+    (exclusions.ammonia && AMMONIA_AGENT_RE.test(text)) ||
+    (exclusions.peroxide && PEROXIDE_AGENT_RE.test(text))
+  );
+}
+
+function rewriteExcludedChemicalAlternative(text: string, exclusions: ChemicalExclusions): string {
+  let adapted = text;
+  if (exclusions.chlorine) {
+    // Протокол может документировать выбор «активным хлором или кислородом».
+    // При явном запрете хлора выбираем только уже подтверждённую кислородную ветку;
+    // если такой ветки нет, mention-check ниже отклонит весь протокол.
+    adapted = adapted
+      .replace(/активным\s+хлором\s+или\s+/giu, "")
+      .replace(/\s+или\s+активным\s+хлором/giu, "");
+  }
+  return adapted.replace(/\s{2,}/g, " ").trim();
+}
+
+function adaptStepsForChemicalExclusions(steps: DiyStep[], exclusions: ChemicalExclusions): DiyStep[] | null {
+  if (!hasAnyChemicalExclusion(exclusions)) return steps;
+  const adapted = steps.map((step) => ({
+    ...step,
+    instruction: rewriteExcludedChemicalAlternative(step.instruction, exclusions),
+    tip: step.tip ? rewriteExcludedChemicalAlternative(step.tip, exclusions) : step.tip,
+  }));
+  return adapted.some((step) => mentionsExcludedChemical(step.instruction, exclusions) || mentionsExcludedChemical(step.tip, exclusions))
+    ? null
+    : adapted;
+}
+
+function filterProductsForChemicalExclusions(products: AssistantProduct[], exclusions: ChemicalExclusions): AssistantProduct[] {
+  if (!hasAnyChemicalExclusion(exclusions)) return products;
+  return products.filter((product) =>
+    !mentionsExcludedChemical([product.brandName, product.productName, product.note].filter(Boolean).join(" "), exclusions)
+  );
+}
+
+function buildChemicalExclusionConflictAnswer(solution: Solution, confidence: number): AssistantAnswer {
+  return {
+    mode: "empty",
+    text: `Проверенный протокол «${solution.title}» опирается на средство, которое вы явно исключили, а безопасная замена внутри протокола не подтверждена. Мы не переписываем химию на ходу: уточните допустимый класс средств или выберите профессиональную обработку.`,
+    verdict: {
+      recommendation: "caution",
+      badge: "Ограничение по средству меняет протокол",
+      summary: "Исключённое средство является ключевым шагом проверенного протокола; без подтверждённой замены безопасная DIY-инструкция не показывается.",
+    },
+    steps: [],
+    products: [],
+    warnings: ["Не заменяйте активное средство по аналогии без инструкции производителя и проверки совместимости с поверхностью."],
+    alternatives: [],
+    materialOptions: [],
+    followUpQuestions: [],
+    confidence,
+  };
+}
+
 function buildChemicalContextRequiredAnswer(): AssistantAnswer {
   return {
     mode: "empty",
@@ -1091,24 +1185,36 @@ export async function consult(params: {
     };
   }
 
-  const unsupportedSuedeMaterial = isUnsupportedSuedeMaterial(primary, effectiveContext);
+  const chemicalExclusions = extractChemicalExclusions(query.toLowerCase().replaceAll("ё", "е"));
+  const chemicallyAdaptedSteps = adaptStepsForChemicalExclusions(primary.diySteps, chemicalExclusions);
+  if (!chemicallyAdaptedSteps) {
+    return buildChemicalExclusionConflictAnswer(primary, confidence);
+  }
+  const protocolSolution = hasAnyChemicalExclusion(chemicalExclusions)
+    ? { ...primary, diySteps: chemicallyAdaptedSteps }
+    : primary;
+
+  const unsupportedSuedeMaterial = isUnsupportedSuedeMaterial(protocolSolution, effectiveContext);
   const products = unsupportedSuedeMaterial
     ? []
-    : filterSafeProducts(effectiveContext?.material ? { ...primary, material: effectiveContext.material } : primary, safetyMap);
+    : filterProductsForChemicalExclusions(
+      filterSafeProducts(effectiveContext?.material ? { ...protocolSolution, material: effectiveContext.material } : protocolSolution, safetyMap),
+      chemicalExclusions
+    );
   const warnings = unsupportedSuedeMaterial
     ? [
         "Для замши и нубука этот влажный протокол не подходит: вода и мыльная пена оставляют разводы и залипают ворс.",
-        ...primary.warnings,
+        ...protocolSolution.warnings,
       ]
-    : buildContextualWarnings(primary, effectiveContext);
+    : buildContextualWarnings(protocolSolution, effectiveContext);
   const verdict = unsupportedSuedeMaterial
     ? {
         recommendation: "pro" as const,
         badge: "Замша или нубук · Влажный протокол не подходит",
-        summary: primary.whenToCallPro,
+        summary: protocolSolution.whenToCallPro,
       }
-    : buildVerdict(primary, effectiveContext);
-  const orderedSteps = unsupportedSuedeMaterial ? [] : [...primary.diySteps].sort((a, b) => a.order - b.order);
+    : buildVerdict(protocolSolution, effectiveContext);
+  const orderedSteps = unsupportedSuedeMaterial ? [] : [...protocolSolution.diySteps].sort((a, b) => a.order - b.order);
   const firstAid = unsupportedSuedeMaterial
     ? "Не мочите замшу или нубук водой и мыльной пеной: до мастера допустима только бережная сухая чистка специальной щёткой."
     : orderedSteps[0]?.instruction;
@@ -1116,7 +1222,7 @@ export async function consult(params: {
   const extraRelated =
     ordered.length > 1
       ? ordered.slice(1)
-      : relatedSolutions(primary, pool, 2);
+      : relatedSolutions(protocolSolution, pool, 2);
 
   const alternatives: AssistantAlternative[] = extraRelated.slice(0, 3).map((s) => ({
     id: s.id,
@@ -1130,36 +1236,36 @@ export async function consult(params: {
     verdict,
     firstAid,
     solution: {
-      id: primary.id,
-      slug: primary.slug,
-      title: primary.title,
-      surface: primary.surface,
-      material: primary.material,
-      problemType: primary.problemType,
-      severity: primary.severity,
-      relatedCategory: primary.relatedCategory,
-      diyCostNote: primary.diyCostNote,
-      proTimeNote: primary.proTimeNote,
-      whenToCallPro: primary.whenToCallPro,
-      isGuide: primary.id.startsWith("guide-"),
+      id: protocolSolution.id,
+      slug: protocolSolution.slug,
+      title: protocolSolution.title,
+      surface: protocolSolution.surface,
+      material: protocolSolution.material,
+      problemType: protocolSolution.problemType,
+      severity: protocolSolution.severity,
+      relatedCategory: protocolSolution.relatedCategory,
+      diyCostNote: protocolSolution.diyCostNote,
+      proTimeNote: protocolSolution.proTimeNote,
+      whenToCallPro: protocolSolution.whenToCallPro,
+      isGuide: protocolSolution.id.startsWith("guide-"),
     },
     steps: orderedSteps,
     products,
     warnings,
     alternatives,
-    materialOptions: getSolutionMaterialOptions(primary),
-    followUpQuestions: getFollowUpQuestions(primary),
+    materialOptions: getSolutionMaterialOptions(protocolSolution),
+    followUpQuestions: getFollowUpQuestions(protocolSolution),
     confidence,
   };
 
   if (env?.AI && !unsupportedSuedeMaterial) {
     try {
       const estimateSummary = formatEstimateSummaryForPrompt(
-        primary,
+        protocolSolution,
         estimates,
         effectiveContext?.countryCode ?? "BY"
       );
-      const userPrompt = buildGroundedPrompt(query, primary, products, effectiveContext, estimateSummary);
+      const userPrompt = buildGroundedPrompt(query, protocolSolution, products, effectiveContext, estimateSummary);
       const text = await runChatCompletionWithFallback(
         env.AI,
         [
@@ -1184,7 +1290,7 @@ export async function consult(params: {
     ...base,
     mode: "protocol",
     text: unsupportedSuedeMaterial
-      ? buildUnsupportedSuedeAnswer(query, primary, effectiveContext)
-      : buildProtocolAnswer(query, primary, products, effectiveContext),
+      ? buildUnsupportedSuedeAnswer(query, protocolSolution, effectiveContext)
+      : buildProtocolAnswer(query, protocolSolution, products, effectiveContext),
   };
 }

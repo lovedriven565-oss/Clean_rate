@@ -1662,6 +1662,20 @@ describe("assistant consultant", () => {
     }
   });
 
+  it("honors explicit chlorine and vinegar exclusions in mold instructions and products", async () => {
+    const answer = await consult({
+      env: null,
+      query: "плесень в ванной без хлора и уксуса",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+    assert.ok(answer.steps.some((step) => /кислородом/i.test(step.instruction)));
+    assert.ok(answer.steps.every((step) => !/хлор|уксус/i.test(`${step.instruction} ${step.tip ?? ""}`)));
+    assert.ok(answer.products.every((product) => !/хлор|уксус/i.test(`${product.brandName} ${product.productName ?? ""} ${product.note ?? ""}`)));
+  });
+
   it("treats bleach-or-vinegar as a surface compatibility choice, not mixing", async () => {
     const answer = await consult({
       env: null,
