@@ -793,9 +793,9 @@ function formatEstimateSummaryForPrompt(
 }
 
 
-const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно|плюс|налив|налил|влив|влил|вылив|вылил|пролив|пролил|капнул|попал|together|mix|combine|plus|pour|splash|spill|spray|simultaneous|at\s+once|same\s+time|\+|&/iu;
+const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|вместе|одновременно|плюс|together|mix|combine|plus|simultaneous|at\s+once|same\s+time|\+|&/iu;
 const CHEMICAL_SEQUENCE_CUE_RE = /потом|затем|после|сначала|then|after|before/iu;
-const CHEMICAL_USE_ACTION_RE = /использ|примен|use|apply/iu;
+const CHEMICAL_USE_ACTION_RE = /использ|примен|добав|налив|налил|влив|влил|вылив|вылил|пролив|пролил|капнул|попал|use|apply|pour|splash|spill|spray/iu;
 const CHLORINE_AGENT_RE = /хлор|белизн|отбелив|bleach|chlorine/iu;
 const REACTIVE_AGENT_RE = /уксус|кислот|аммиак|нашатыр|перекис|vinegar|acid|ammonia|peroxide/iu;
 

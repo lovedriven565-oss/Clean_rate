@@ -1750,6 +1750,16 @@ describe("assistant consultant", () => {
     assert.equal(answer.steps.length, 0);
   });
 
+  it("does not treat additive actions as mixing when the user chooses one alternative", async () => {
+    for (const query of [
+      "можно добавить хлор или уксус",
+      "spray bleach or vinegar for mold",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.notEqual(answer.safetyRefusal, true, query);
+    }
+  });
+
   it("does not treat renovation timing as sequential chemical mixing", async () => {
     const answer = await consult({
       env: null,
