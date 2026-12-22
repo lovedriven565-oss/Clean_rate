@@ -984,6 +984,9 @@ function isProhibitedChemicalMention(text: string, matchIndex: number, matchLeng
   // «Средство без аммиака» / «без содержания аммиака» — это выбор совместимого
   // средства, а не рекомендация исключённого химиката.
   if (/(?:^|[\s,;:—–-])(?:без|without)(?:\s+[\p{L}]+){0,2}\s*$/iu.test(beforeAgent)) return true;
+  // «Поверхность реагирует на хлор» — compatibility caution, а не инструкция
+  // применять хлор. Такие предупреждения не должны отменять совместимый протокол.
+  if (/(?:реагиру[\p{L}]*\s+на|чувствитель[\p{L}]*\s+к|reacts?\s+to|sensitive\s+to)\s*$/iu.test(beforeAgent)) return true;
   const negatedUse = new RegExp(NEGATED_CHEMICAL_USE_RE.source, "giu");
   let prohibition: RegExpExecArray | null;
   while ((prohibition = negatedUse.exec(sentence))) {

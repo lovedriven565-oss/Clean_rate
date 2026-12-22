@@ -1780,6 +1780,18 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.diyCostNote, "2 – 8 BYN / ≈50 – 250 ₽");
   });
 
+  it("does not treat compatibility cautions as positive excluded-chemical use", async () => {
+    const answer = await consult({
+      env: null,
+      query: "плесень на откосах без хлора",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "protocol");
+    assert.equal(answer.solution?.slug, "kondensat-plesen-na-otkosah-okna");
+  });
+
   it("keeps compatible ammonia-free alternatives when ammonia is excluded", async () => {
     const answer = await consult({
       env: null,
