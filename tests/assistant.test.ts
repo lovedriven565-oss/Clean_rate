@@ -1631,6 +1631,8 @@ describe("assistant consultant", () => {
       "can I use bleach and vinegar together",
       "bleach plus vinegar for mold",
       "не надо ли смешивать хлор и уксус",
+      "сначала хлорка потом уксус для плесени",
+      "bleach then vinegar for mold",
       "можно ли смешивать хлор и уксус или использовать их по отдельности",
     ]) {
       const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
