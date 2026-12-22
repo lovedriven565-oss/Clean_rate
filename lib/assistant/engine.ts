@@ -828,6 +828,26 @@ function isAlternativeWaterDilution(normalized: string): boolean {
   return isAlternativeCleanerChoice(normalized) && /(?:\sс\s+водой|\swith\s+water)/iu.test(normalized);
 }
 
+const CHEMICAL_TRANSFER_ACTION_RE = /добав|налил|налива|влил|влива|вылил|вылива|пролив|пролил|капнул|попал|pour|spill|splash/iu;
+
+function hasTransferChemicalPair(normalized: string): boolean {
+  if (!CHEMICAL_TRANSFER_ACTION_RE.test(normalized)) return false;
+  const chlorine = `(?:${CHLORINE_AGENT_RE.source})`;
+  const reactive = `(?:${REACTIVE_AGENT_RE.source})`;
+  const connector = "(?:\\s+в\\s+|\\s+into\\s+)";
+  return (
+    new RegExp(`${chlorine}[^.!?]{0,35}${connector}[^.!?]{0,35}${reactive}`, "iu").test(normalized) ||
+    new RegExp(`${reactive}[^.!?]{0,35}${connector}[^.!?]{0,35}${chlorine}`, "iu").test(normalized)
+  );
+}
+
+function hasCoUseAfterWaterDilutionChoice(normalized: string): boolean {
+  const choice = /\s+(?:или|or)\s+/iu.exec(normalized);
+  if (!choice) return false;
+  const afterChoice = normalized.slice(choice.index + choice[0].length);
+  return /вместе|одновременно|одно\s+за\s+другим|друг\s+за\s+другом|together|at\s+once|same\s+time|one\s+after\s+another|in\s+sequence/iu.test(afterChoice);
+}
+
 function isAlternativeCleanerChoice(normalized: string): boolean {
   const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)[^.!?]{0,45}(?:\s+или\s+|\s+or\s+)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)/iu;
   const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)[^.!?]{0,45}(?:\s+или\s+|\s+or\s+)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)/iu;
@@ -846,7 +866,11 @@ function isChemicalMixingQuery(query: string): boolean {
 
   // «Смешивать хлор или уксус с водой» — выбор разведения одного средства,
   // а не смешивание двух реактивных химикатов между собой.
-  if (isAlternativeWaterDilution(activeNormalized)) return false;
+  // Отчёт о переливании/проливе одного средства в другое — уже exposure или
+  // явная опасная операция. Он важнее background-фраз про раздельное применение
+  // или первой either/or-части вопроса.
+  if (hasTransferChemicalPair(activeNormalized)) return true;
+  if (isAlternativeWaterDilution(activeNormalized) && !hasCoUseAfterWaterDilutionChoice(activeNormalized)) return false;
   // Явный mixing intent важнее упоминания раздельного применения: вопрос
   // «можно ли смешивать … или использовать по отдельности» всё ещё требует отказа.
   if (EXPLICIT_CHEMICAL_MIX_ACTION_RE.test(activeNormalized)) return true;
