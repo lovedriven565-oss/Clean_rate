@@ -896,7 +896,7 @@ interface ExclusionScopeRange {
 }
 
 function extractExclusionScopeRanges(normalized: string): ExclusionScopeRange[] {
-  const markerRe = /(?:^|[^\p{L}\p{N}])(?:без|without|no|avoid|do\s+not\s+use|don't\s+use|не\s+(?:использ|примен)[\p{L}]*)\s+/giu;
+  const markerRe = /(?:^|[^\p{L}\p{N}])(?:без|without|no|avoid|исключи|исключите|do\s+not\s+use|don't\s+use|не\s+(?:использ|примен)[\p{L}]*|не\s+пользуйся|не\s+пользуйтесь|не\s+надо)\s+/giu;
   const ranges: ExclusionScopeRange[] = [];
   let marker: RegExpExecArray | null;
   while ((marker = markerRe.exec(normalized))) {
