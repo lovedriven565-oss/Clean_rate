@@ -1688,7 +1688,7 @@ describe("assistant consultant", () => {
   });
 
   it("recognizes chemical exclusions after compact punctuation and inside product-category phrasing", async () => {
-    for (const query of ["плесень в ванной,без хлора", "плесень в ванной без средств с хлором", "плесень в ванной без хлора, уксуса", "плесень в ванной без средств, содержащих хлор", "плесень в ванной (без хлора)", "плесень в ванной, не используй хлор", "плесень в ванной без чистки с хлором"]) {
+    for (const query of ["плесень в ванной,без хлора", "плесень в ванной без средств с хлором", "плесень в ванной без хлора, уксуса", "плесень в ванной без уксуса, хлорки", "плесень в ванной без средств, содержащих хлор", "плесень в ванной (без хлора)", "плесень в ванной, не используй хлор", "плесень в ванной без чистки с хлором"]) {
       const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
       assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya", query);
       assert.ok(answer.steps.some((step) => /кислородом/i.test(step.instruction)), query);

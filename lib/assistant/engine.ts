@@ -852,7 +852,7 @@ const AMMONIA_AGENT_RE = /аммиак|нашатыр|ammonia/iu;
 const PEROXIDE_AGENT_RE = /перекис|peroxide/iu;
 
 function startsWithExcludedChemicalListItem(text: string): boolean {
-  return /^\s*(?:и\s+)?(?:хлора|хлорного|хлорных|хлорсодержащих|белизны|отбеливателя|уксуса|уксусной|кислоты|кислотной|лимонной|аммиака|нашатыря|перекиси|средств|составов|химии|содержащих|containing|bleach|chlorine|vinegar|acid|ammonia|peroxide)(?=\s|$|[,.;!?])/iu.test(text);
+  return /^\s*(?:и\s+)?(?:хлора|хлорки|хлорного|хлорных|хлорсодержащих|белизны|отбеливателя|уксуса|уксусной|кислоты|кислотной|лимонной|аммиака|нашатыря|нашатырного|перекиси|средств|составов|химии|содержащих|containing|bleach|chlorine|vinegar|acid|ammonia|peroxide)(?=\s|$|[,.;!?])/iu.test(text);
 }
 
 function findExclusionScopeEnd(rest: string): number {
