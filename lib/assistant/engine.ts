@@ -855,12 +855,16 @@ function hasCoUseAfterWaterDilutionChoice(normalized: string): boolean {
   const choice = /\s+(?:или|or)\s+/iu.exec(normalized);
   if (!choice) return false;
   const afterChoice = normalized.slice(choice.index + choice[0].length);
-  if (!/вместе|одновременно|одно\s+за\s+другим|друг\s+за\s+другом|together|at\s+once|same\s+time|one\s+after\s+another|in\s+sequence/iu.test(afterChoice)) return false;
-  // «вместе их использовать не буду» — отказ от совместного применения, а не
-  // intent. Negation отменяет co-use evidence и возвращает разведение в воде
-  // в разряд безопасного выбора одной альтернативы.
-  if (/не\s+(?:буду|будем|будешь|будете|будет|собираюсь|собираемся|планирую|планируем|хочу)|won't|will\s+not|not\s+going\s+to|do\s+not\s+(?:plan|intend)|don't\s+(?:plan|intend)/iu.test(afterChoice)) return false;
-  return true;
+  const coUseRe = /вместе|одновременно|одно\s+за\s+другим|друг\s+за\s+другом|together|at\s+once|same\s+time|one\s+after\s+another|in\s+sequence/iu;
+  const negationRe = /не\s+(?:буду|будем|будешь|будете|будет|собираюсь|собираемся|планирую|планируем|хочу)|won't|will\s+not|not\s+going\s+to|do\s+not\s+(?:plan|intend)|don't\s+(?:plan|intend)/iu;
+  // Negation анализируется на уровне clause, а не всего хвоста: в фразе
+  // «я использовала их вместе, больше не буду» обещание не повторять не отменяет
+  // уже случившийся exposure, а «вместе их использовать не буду» в одном clause —
+  // честный отказ от совместного применения.
+  for (const clause of afterChoice.split(/[,.!?;]|\s+но\s+|\s+а\s+/iu)) {
+    if (coUseRe.test(clause) && !negationRe.test(clause)) return true;
+  }
+  return false;
 }
 
 function isAlternativeCleanerChoice(normalized: string): boolean {
