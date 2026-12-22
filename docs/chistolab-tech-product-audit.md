@@ -7,7 +7,7 @@
 ### Runtime и хостинг
 
 - **Next.js 16.3.3**, App Router, Turbopack; React 19.2.8; TypeScript 5.9.3; Tailwind CSS 4.3.3 — `package.json`.
-- Хостинг — **Cloudflare Workers через OpenNext**, не Cloudflare Pages: `@opennextjs/cloudflare` 1.20.3, `wrangler` 4.126.0, воркер `cleaning-rating`, домены `chistolab.pro` и `www.chistolab.pro` — `wrangler.jsonc`.
+- Хостинг — **Cloudflare Workers через OpenNext**, не Cloudflare Pages: `@opennextjs/cloudflare` 1.20.3, `wrangler` 4.126.0, воркер `clean-rate`, домены `chistolab.pro` и `www.chistolab.pro` — `wrangler.jsonc`.
 - `proxy.ts` делает 301 `www → apex` и региональную cookie-логику.
 - D1 + **Drizzle ORM 0.45.2**; при production build D1 намеренно отключена, контент SSG строится из `db/seed-data.ts` — `lib/db/client.ts`. Это критичная архитектурная грабля: seed обязан быть зеркалом прод-D1.
 - Кэш: собственный OpenNext incremental cache поверх Cloudflare Cache API, ключ включает `CF_VERSION_METADATA.id` с fallback на `OPEN_NEXT_BUILD_ID` — `lib/opennext/cache-api-incremental-cache.ts`. Статика `/_next/static/*` immutable через `public/_headers`.

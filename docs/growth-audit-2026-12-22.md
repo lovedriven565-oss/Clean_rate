@@ -191,7 +191,8 @@ node scripts/search-console-report.mjs \
 | axe-core mobile | 0 violations на `/`, `/ceny`, `/contacts`, `/pyatna-na-odezhde` |
 | Горизонтальный overflow | 320/360/390px: document width равен viewport на ключевых страницах |
 | Новые URL локально | `/ceny`, `/contacts`, `/pyatna-na-odezhde`, `/ceny/data.csv` — 200; 91 внутренняя ссылка этих страниц — без битых |
-| PR preview | Cloudflare build успешен, но URL unavailable. `preview_urls` не включён: по документации это production-bound Version URLs, а не изолированные Previews; вопрос интеграции Workers Builds оставлен вне кода |
+| PR preview | Cloudflare build успешен, но URL unavailable: не включён Preview host. `preview_urls` не включён в этом PR, потому что тот же переключатель также открывает production-bound Version URLs; workers.dev/custom-domain Previews требуют отдельного решения с Access/noindex |
+| Production worker | Cloudflare API подтвердил: apex/www привязаны к `clean-rate`, а не `cleaning-rating`; deploy target в `wrangler.jsonc` исправлен на фактический production service |
 | Локальный sitemap | 124 URL, включая `/ceny`, `/contacts`, `/pyatna-na-odezhde` |
 | CSV-датасет | 128 строк: 12 категорийных и 116 задачных ценовых точек, только BY/RU, без пустого города |
 | OG/canonical/schema | у `/ceny` и `/pyatna-na-odezhde` генерируются предметные `opengraph-image`; canonical корректен, один H1, JSON-LD парсится |

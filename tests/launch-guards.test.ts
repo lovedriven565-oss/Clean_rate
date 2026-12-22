@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, it } from "node:test";
 import { GET as searchGET } from "../app/api/search/route.js";
 import { POST as partnerLeadPOST } from "../app/api/partner-lead/route.js";
@@ -23,6 +24,16 @@ afterEach(() => {
 function jsonRequest(url: string, body: unknown): Request {
   return new Request(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
+
+describe("deployment architecture", () => {
+  it("targets the worker that actually serves chistolab.pro custom domains", () => {
+    const wrangler = readFileSync("wrangler.jsonc", "utf8");
+    assert.match(wrangler, /"name": "clean-rate"/);
+    assert.doesNotMatch(wrangler, /"name": "cleaning-rating"/);
+    assert.match(wrangler, /"pattern": "chistolab\.pro"/);
+    assert.match(wrangler, /"pattern": "www\.chistolab\.pro"/);
+  });
+});
 
 describe("search cache", () => {
   it("never shares a region-dependent answer through the CDN", async () => {
