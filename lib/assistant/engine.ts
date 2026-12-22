@@ -804,21 +804,12 @@ function hasChemicalPair(normalized: string): boolean {
 
 function hasExcludedChemicalPair(normalized: string): boolean {
   if (!hasChemicalPair(normalized)) return false;
-  return normalized
-    .split(/[,.;!?]/u)
-    .some((segment) =>
-      /(?:^|\s)(?:без|without|no|не\s+используя|не\s+применяя)(?:\s|$)/iu.test(segment) &&
-      CHLORINE_AGENT_RE.test(segment) &&
-      REACTIVE_AGENT_RE.test(segment)
-    );
+  const exclusions = extractChemicalExclusions(normalized);
+  return exclusions.chlorine && (exclusions.vinegar || exclusions.acid || exclusions.ammonia || exclusions.peroxide);
 }
 
 function hasSeparatedChemicalPair(normalized: string): boolean {
   return hasChemicalPair(normalized) && /по\s+отдельности|отдельно|раздельно|separately/iu.test(normalized);
-}
-
-function hasSeparatedOrExcludedChemicalPair(normalized: string): boolean {
-  return hasSeparatedChemicalPair(normalized) || hasExcludedChemicalPair(normalized);
 }
 
 function isAlternativeCleanerChoice(normalized: string): boolean {
@@ -881,14 +872,14 @@ function findExclusionScopeEnd(rest: string): number {
     // «Без средств с хлором» — это исключение категории средств, а не
     // positive inclusion marker вроде «без абразива с лимонной кислотой».
     const before = rest.slice(0, stop.index);
-    if (/(?:средств|состав|cleaner|product)/iu.test(before)) continue;
+    if (/(?:средств|состав|чистк|обработк|хими|cleaner|product|detergent)/iu.test(before)) continue;
     return stop.index;
   }
   return -1;
 }
 
 function extractExclusionScopes(normalized: string): string[] {
-  const markerRe = /(?:^|[\s,.;!?])(?:без|without|no|не\s+используя|не\s+применяя)\s+/giu;
+  const markerRe = /(?:^|[^\p{L}\p{N}])(?:без|without|no|avoid|do\s+not\s+use|don't\s+use|не\s+(?:использ|примен)[\p{L}]*)\s+/giu;
   const scopes: string[] = [];
   let marker: RegExpExecArray | null;
   while ((marker = markerRe.exec(normalized))) {
