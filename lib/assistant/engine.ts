@@ -793,19 +793,58 @@ function formatEstimateSummaryForPrompt(
 }
 
 
-const CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно/iu;
-const CHLORINE_AGENT_RE = /хлор|белизн|отбелив/iu;
-const REACTIVE_AGENT_RE = /уксус|кислот|аммиак|нашатыр|перекис/iu;
+const CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно|использ|примен|use|apply|mix|combine/iu;
+const CHLORINE_AGENT_RE = /хлор|белизн|отбелив|bleach|chlorine/iu;
+const REACTIVE_AGENT_RE = /уксус|кислот|аммиак|нашатыр|перекис|vinegar|acid|ammonia|peroxide/iu;
+
+function hasSeparatedOrExcludedChemicalPair(normalized: string): boolean {
+  const hasPair = CHLORINE_AGENT_RE.test(normalized) && REACTIVE_AGENT_RE.test(normalized);
+  if (!hasPair) return false;
+  if (/по\s+отдельности|отдельно|раздельно|separately/iu.test(normalized)) return true;
+  return normalized
+    .split(/[,.;!?]/u)
+    .some((segment) =>
+      /(?:^|\s)(?:без|without|no|не\s+используя|не\s+применяя)(?:\s|$)/iu.test(segment) &&
+      CHLORINE_AGENT_RE.test(segment) &&
+      REACTIVE_AGENT_RE.test(segment)
+    );
+}
 
 function isChemicalMixingQuery(query: string): boolean {
   const normalized = query.toLowerCase().replaceAll("ё", "е");
   const mentionsChlorine = CHLORINE_AGENT_RE.test(normalized);
   const mentionsReactiveAgent = REACTIVE_AGENT_RE.test(normalized);
   if (!mentionsChlorine || !mentionsReactiveAgent) return false;
+
+  // Отрицание/исключение не является запросом на опасное смешивание:
+  // «без хлора и уксуса», «не используя bleach and vinegar», «по отдельности».
+  if (hasSeparatedOrExcludedChemicalPair(normalized)) return false;
+
   if (CHEMICAL_MIX_ACTION_RE.test(normalized)) return true;
   const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*)[^.!?]{0,45}(?:\sи\s|\sс\s)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*)/iu;
   const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*)[^.!?]{0,45}(?:\sи\s|\sс\s)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*)/iu;
   return chlorineThenReactive.test(normalized) || reactiveThenChlorine.test(normalized);
+}
+
+const CLEANING_OBJECT_CUE_RE = /диван|кресл|обивк|ковер|коврол|палас|матрас|окн|стекл|зеркал|кухн|духов|микроволнов|свч|вытяжк|плит|фартук|холодильник|ванн|душ|сантехн|смесител|кран|унитаз|раковин|(?:^|\s)пол(?:\s|$|[уаеомыи])|ламинат|паркет|линолеум|одежд|рубашк|футболк|джинс|куртк|обув|кроссовк|скатерт|стол|столешниц|стирал|посудомоеч/iu;
+
+function buildChemicalContextRequiredAnswer(): AssistantAnswer {
+  return {
+    mode: "empty",
+    text: "Безопасность раздельного применения хлорсодержащих средств, кислот, аммиака или перекиси зависит от поверхности и конкретного продукта. Уточните, что именно нужно очистить, и проверьте инструкцию производителя — универсального безопасного рецепта здесь нет.",
+    verdict: {
+      recommendation: "caution",
+      badge: "Нужна поверхность и состав средства",
+      summary: "Раздельное применение не означает автоматическую совместимость с материалом: сначала нужны поверхность, тип загрязнения и инструкция конкретного средства.",
+    },
+    steps: [],
+    products: [],
+    warnings: ["Не переносите химию с одной поверхности на другую без проверенного протокола или инструкции производителя."],
+    alternatives: [],
+    materialOptions: [],
+    followUpQuestions: ["На какой поверхности нужно использовать средство?", "Что именно нужно отмыть: пятно, налёт, плесень или запах?"],
+    confidence: 0,
+  };
 }
 
 function buildChemicalMixingSafetyAnswer(): AssistantAnswer {
@@ -971,6 +1010,11 @@ export async function consult(params: {
 
   if (isChemicalMixingQuery(query)) {
     return buildChemicalMixingSafetyAnswer();
+  }
+
+  const normalizedChemicalQuery = query.toLowerCase().replaceAll("ё", "е");
+  if (hasSeparatedOrExcludedChemicalPair(normalizedChemicalQuery) && !CLEANING_OBJECT_CUE_RE.test(normalizedChemicalQuery)) {
+    return buildChemicalContextRequiredAnswer();
   }
 
   const { solutions: retrieved, confidence } = await retrieveSolutions(env, query, solutions, keywords);
