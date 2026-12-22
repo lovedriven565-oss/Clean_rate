@@ -75,6 +75,10 @@ Latency живых `mode=answer`: median **7.18s**, mean **7.38s**, max **10.7s*
 | Medium | Chemical-mixing gate первоначально трактовал исключения «без хлора и уксуса» как запрос на смешивание | Review reproduction: stain query получал safety refusal вместо протокола | Исправлено: учитываются исключение/раздельное применение; опасные English/Russian mixing формулировки по-прежнему блокируются |
 | Medium | Чёрный/матовый цвет соседней столешницы мог считаться признаком чёрного матового смесителя | Review reproduction: faucet near black countertop получал finish-specific protocol | Исправлено: finish cue привязывается синтаксически именно к сантехнике; явные формулировки «чёрный матовый смеситель/кран чёрного цвета» сохраняют точный протокол |
 | Medium | Общая «сантехника/санфаянс» не распознавалась как объект с технологически ожидаемым налётом | Review reproduction: «белый налёт на чёрной матовой сантехнике» уходил в empty | Исправлено: добавлены объектные формы sanitaryware; exact black-matte protocol выбирается при явном финишe |
+| High | При явном запрете «без хлора и уксуса» протокол плесени всё ещё показывал ветку с активным хлором и рекомендовал хлорный гель | Review reproduction: шаг и Grass Dos-Gel оставались в ответе | Исправлено: шаг детерминированно сужается до подтверждённой кислородной ветки, хлорный товар исключается; без подтверждённой ветки протокол блокируется conflict-ответом |
+| Medium | Chemical clarification показывал generic quick replies, которые заменяли исходный запрос вопросом без химического контекста | Review reproduction: клик мог подставить unrelated instructions | Исправлено: clarification больше не создаёт самостоятельные quick replies; пользователь уточняет исходный запрос текстом |
+| Medium | В «чёрном кухонном кране» кухонное adjective перехватывало finish cue до слова «кран» | Review reproduction: выбирался общий guide вместо black sanitaryware protocol | Исправлено: «кухонное» считается модификатором объекта, а не владельцем финиша; countertop attribution по-прежнему блокирует неправильную подстановку |
+| High | Residual Zero-PII bypass: дефис склеивал имя/фамилию с доменным словом, и весь token проходил vocabulary filter | Review evidence: `Петрова-хлор` сохранялся целиком | Исправлено: hyphenated tokens разбиваются перед фильтром, каждая часть проверяется отдельно |
 
 ## Дополнительный retrieval benchmark
 
@@ -97,7 +101,10 @@ Latency живых `mode=answer`: median **7.18s**, mean **7.38s**, max **10.7s*
 9. Mobile tap targets и keyboard focus в чек-листе исправлены.
 10. Empty-state больше не предлагает протоколы, уже отклонённые retrieval compatibility gate, и не переносит рекомендации между high-risk объектами; запах гари/жжёного в стиральной машине не приводит к горячему циклу ни напрямую, ни через альтернативу.
 11. Chemical-mixing gate различает опасное смешивание и безопасные формулировки «без хлора и уксуса»/«по отдельности»; запросы без поверхности получают уточнение, а не случайный протокол.
-12. Добавлены regression tests на химический hazard/negation, cross-surface transfer, одежду, black fixture attribution, rejected empty alternatives, grounding validator, JSON/body limits и Zero-PII capture; 38-case benchmark сохранён в `tests/assistant-benchmark.test.ts`.
+12. Chemical protocol adaptation учитывает явные пользовательские исключения: запрещённое средство не остаётся ни в шаге, ни в рекомендованном товаре; если подтверждённой замены нет, ответ честно блокируется.
+13. Chemical clarification лишён опасных standalone quick replies; clarification нельзя потерять из контекста кликом.
+14. Zero-PII vocabulary extraction дополнительно разбивает hyphenated tokens, закрывая residual surname bypass.
+15. Добавлены regression tests на химический hazard/negation/exclusion, cross-surface transfer, одежду, black fixture attribution, rejected empty alternatives, grounding validator, JSON/body limits и Zero-PII capture; 38-case benchmark сохранён в `tests/assistant-benchmark.test.ts`.
 
 ## Остаточные риски и рекомендации в порядке приоритета
 
@@ -112,7 +119,7 @@ Latency живых `mode=answer`: median **7.18s**, mean **7.38s**, max **10.7s*
 
 ## Проверка hardening-ветки
 
-- `npm run typecheck` — чисто; `npm run lint` — чисто; `npm run test` — **445/445 pass**.
+- `npm run typecheck` — чисто; `npm run lint` — чисто; `npm run test` — **448/448 pass**.
 - `npm run build` — успешен.
 - Локальный smoke `/api/assistant`: `text/plain` → 415; валидный JSON → 200 protocol `vino-na-divane`; химический hazard → 200 safety refusal без шагов; body 20 KB → 413; ответ `cache-control: private, no-store`.
 - Важно: strict fail-closed режим делает `next start` без Workers bindings локально 503. Это ожидаемое поведение защиты платного AI, а не регрессия production worker, где `ASSISTANT_LIMITER` объявлен в `wrangler.jsonc`; после деплоя его нужно обязательно проверить живым запросом.
