@@ -1688,6 +1688,31 @@ describe("assistant consultant", () => {
     assert.ok(answer.steps.some((step) => /энзимный очиститель/i.test(step.instruction)));
   });
 
+  it("still blocks positive chlorine when an unrelated prohibition follows", async () => {
+    const adaptedSolutions = solutions.map((solution) =>
+      solution.slug === "pota-na-obivke"
+        ? {
+            ...solution,
+            diySteps: solution.diySteps.map((step, index) =>
+              index === 1
+                ? { ...step, instruction: "На ткани нанесите хлорный очиститель. Не используйте жёсткую щётку." }
+                : step
+            ),
+          }
+        : solution
+    );
+    const answer = await consult({
+      env: null,
+      query: "пот на диване без хлора",
+      solutions: adaptedSolutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+    assert.equal(answer.steps.length, 0);
+  });
+
   it("honors explicit chlorine and vinegar exclusions in mold instructions and products", async () => {
     const answer = await consult({
       env: null,

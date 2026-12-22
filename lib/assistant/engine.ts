@@ -896,19 +896,51 @@ function hasAnyChemicalExclusion(exclusions: ChemicalExclusions): boolean {
   return Object.values(exclusions).some(Boolean);
 }
 
-const PROHIBITED_USE_IN_WINDOW_RE = /(?:^|[\s,;.!?(])(?:не|никогда|no|never)\s+(?:использ[\p{L}]*|примен[\p{L}]*|нанос[\p{L}]*|смеш[\p{L}]*|добав[\p{L}]*|use|apply|mix|add)/iu;
+const NEGATED_CHEMICAL_USE_RE = /(?:^|[\s,;:—–-])(?:не|никогда|no|never)\s+(?:использ[\p{L}]*|примен[\p{L}]*|нанос[\p{L}]*|смеш[\p{L}]*|добав[\p{L}]*|use|apply|mix|add)/giu;
+
+function isProhibitedChemicalMention(text: string, matchIndex: number, matchLength: number): boolean {
+  let sentenceStart = 0;
+  for (let scan = matchIndex - 1; scan >= 0; scan -= 1) {
+    if (".!?\n".includes(text[scan])) {
+      sentenceStart = scan + 1;
+      break;
+    }
+  }
+  let sentenceEnd = text.length;
+  for (let scan = matchIndex + matchLength; scan < text.length; scan += 1) {
+    if (".!?\n".includes(text[scan])) {
+      sentenceEnd = scan;
+      break;
+    }
+  }
+
+  const sentence = text.slice(sentenceStart, sentenceEnd);
+  const agentStart = matchIndex - sentenceStart;
+  const agentEnd = agentStart + matchLength;
+  const negatedUse = new RegExp(NEGATED_CHEMICAL_USE_RE.source, "giu");
+  let prohibition: RegExpExecArray | null;
+  while ((prohibition = negatedUse.exec(sentence))) {
+    const phraseStart = prohibition.index;
+    const phraseEnd = prohibition.index + prohibition[0].length;
+    if (phraseEnd <= agentStart && agentStart - phraseEnd <= 40) return true;
+    if (phraseStart >= agentEnd) {
+      const gap = sentence.slice(agentEnd, phraseStart);
+      // Союз «но» отделяет самостоятельное ограничение: «нанесите хлор,
+      // но не используйте щётку» не является запретом хлора.
+      if (gap.length <= 50 && !/(?:^|\s)но(?:\s|$)/iu.test(gap)) return true;
+    }
+  }
+  return false;
+}
 
 function recommendsChemical(agentRe: RegExp, text: string): boolean {
   const matcher = new RegExp(agentRe.source, "giu");
   let match: RegExpExecArray | null;
   while ((match = matcher.exec(text))) {
-    const window = text.slice(
-      Math.max(0, match.index - 60),
-      Math.min(text.length, match.index + match[0].length + 80)
-    );
-    // «Хлор не используйте» и «не используйте хлор» — это запрет, совместимый
-    // с пользовательским исключением; блокировать надо только рекомендацию применения.
-    if (!PROHIBITED_USE_IN_WINDOW_RE.test(window)) return true;
+    // «Хлор не используйте» и «не используйте хлор» — это запрет внутри той же
+    // фразы, совместимый с пользовательским исключением; блокировать надо только
+    // рекомендацию применения. Запрет из следующего предложения не должен маскировать рекомендацию.
+    if (!isProhibitedChemicalMention(text, match.index, match[0].length)) return true;
   }
   return false;
 }
