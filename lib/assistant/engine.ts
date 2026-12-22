@@ -821,6 +821,10 @@ function hasSequentialUseDespiteChoice(normalized: string): boolean {
   return hasChemicalPair(afterCue) || /(?:^|\s)(?:оба|обе|их|both|them)(?:\s|$)/iu.test(afterCue);
 }
 
+function isAlternativeWaterDilution(normalized: string): boolean {
+  return isAlternativeCleanerChoice(normalized) && /(?:\sс\s+водой|\swith\s+water)/iu.test(normalized);
+}
+
 function isAlternativeCleanerChoice(normalized: string): boolean {
   const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)[^.!?]{0,45}(?:\s+или\s+|\s+or\s+)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)/iu;
   const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)[^.!?]{0,45}(?:\s+или\s+|\s+or\s+)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)/iu;
@@ -837,6 +841,9 @@ function isChemicalMixingQuery(query: string): boolean {
   const mentionsReactiveAgent = REACTIVE_AGENT_RE.test(activeNormalized);
   if (!mentionsChlorine || !mentionsReactiveAgent) return false;
 
+  // «Смешивать хлор или уксус с водой» — выбор разведения одного средства,
+  // а не смешивание двух реактивных химикатов между собой.
+  if (isAlternativeWaterDilution(activeNormalized)) return false;
   // Явный mixing intent важнее упоминания раздельного применения: вопрос
   // «можно ли смешивать … или использовать по отдельности» всё ещё требует отказа.
   if (EXPLICIT_CHEMICAL_MIX_ACTION_RE.test(activeNormalized)) return true;
