@@ -85,7 +85,8 @@ Latency живых `mode=answer`: median **7.18s**, mean **7.38s**, max **10.7s*
 | High | Vinegar-free kettle answer оставлял уксус в budget/AI prompt, а validator мог принять LLM-рекомендацию уксуса из-за prohibitive warning в corpus | Review reproduction: `diyCostNote` содержал «лимонная кислота или уксус» | Исправлено: ingredient list с исключённым средством убирается из budget/pro-time notes до display/prompt, а post-generation validator отклоняет positive recommendation любого explicitly excluded chemical |
 | High | Mixing detector использовал даже уже исключённые пользователем chemicals | Review reproduction: «без хлора, а уксус использовать можно?» получало safety refusal | Исправлено: exclusion scopes удаляются из mixing analysis; запрещённый хлор не образует пару с запрошенным уксусом, а positive mixing вне scope по-прежнему блокируется |
 | Medium | Positive request после comma/parenthesis читался как продолжение запрета | Review reproduction: «без абразива, используй лимонную кислоту» скрывало verified kettle protocol | Исправлено: positive use markers и nominative/accusative request forms завершают exclusion scope; genitive comma-list и «содержащих хлор» остаются exclusions |
-| Medium | Edge-пунктуация и разговорные формы могли смещать exclusion scope | Review reproductions: exposure report после «без перчаток:», «без уксуса, хлорки», «без химии (уксуса и лимонной кислоты)» | Исправлено: colon завершает scope, colloquial chlorine forms распознаются, parenthesized genitive lists читаются как exclusions, positive parenthesized instructions по-прежнему отделяются |
+| Medium | Edge-пунктуация и разговорные формы могли смещать exclusion scope | Review reproductions: exposure report после «без перчаток:», «без уксуса, хлорки», «без химии (уксуса и лимонной кислоты)», «без химии: уксус и лимонная кислота» | Исправлено: colon/parentheses могут продолжать chemical exclusion list, но finite mixing/adding verbs и exposure reports сохраняют hazard gate; colloquial/direct avoidance forms распознаются |
+| Medium | Compatibility/negative mentions могли ложно считаться positive recommendation | Reproductions: «сажа на стекле камина без аммиака» и «плесень на откосах без хлора» отклоняли протоколы, хотя текст лишь говорил «без аммиака» или «поверхность реагирует на хлор» | Исправлено: chemical-free wording, negated содержание и compatibility caution не считаются рекомендацией применения исключённого химиката |
 
 ## Дополнительный retrieval benchmark
 
@@ -126,7 +127,7 @@ Latency живых `mode=answer`: median **7.18s**, mean **7.38s**, max **10.7s*
 
 ## Проверка hardening-ветки
 
-- `npm run typecheck` — чисто; `npm run lint` — чисто; `npm run test` — **458/458 pass**.
+- `npm run typecheck` — чисто; `npm run lint` — чисто; `npm run test` — **462/462 pass**.
 - `npm run build` — успешен.
 - Локальный smoke `/api/assistant`: `text/plain` → 415; валидный JSON → 200 protocol `vino-na-divane`; химический hazard → 200 safety refusal без шагов; body 20 KB → 413; ответ `cache-control: private, no-store`.
 - Важно: strict fail-closed режим делает `next start` без Workers bindings локально 503. Это ожидаемое поведение защиты платного AI, а не регрессия production worker, где `ASSISTANT_LIMITER` объявлен в `wrangler.jsonc`; после деплоя его нужно обязательно проверить живым запросом.
