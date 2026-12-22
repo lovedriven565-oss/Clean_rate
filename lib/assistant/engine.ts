@@ -974,7 +974,7 @@ interface ExclusionScopeRange {
 }
 
 function extractExclusionScopeRanges(normalized: string): ExclusionScopeRange[] {
-  const markerRe = /(?:^|[^\p{L}\p{N}])(?:без\s*:?|without|no|avoid|исключи|исключите|do\s+not\s+use|don't\s+use|не\s+(?:использ|примен)[\p{L}]*|не\s+пользуйся|не\s+пользуйтесь|не\s+надо)\s+/giu;
+  const markerRe = /(?:^|[^\p{L}\p{N}])(?:без\s*:?|without|no|avoid|исключи|исключите|do\s+not\s+use|don't\s+use|не\s+(?:использ|примен)[\p{L}]*|не\s+пользуйся|не\s+пользуйтесь|не\s+надо|не\s+нужно|never\s+use)\s+/giu;
   const ranges: ExclusionScopeRange[] = [];
   let marker: RegExpExecArray | null;
   while ((marker = markerRe.exec(normalized))) {
@@ -1011,12 +1011,17 @@ function extractChemicalExclusions(normalized: string): ChemicalExclusions {
   // «без абразива с лимонной кислотой» ошибочно исключала бы и кислоту.
   const scopes = extractExclusionScopes(normalized);
   const excludedScope = (agentRe: RegExp) => scopes.some((scope) => agentRe.test(scope));
+  // Russian users often put the prohibition after the agent:
+  // «хлор не используй/не использовать». This is a direct constraint, unlike
+  // modal «нельзя ли» questions, so handle it separately from forward scopes.
+  const postposedScope = (agentRe: RegExp) =>
+    new RegExp(`(?:${agentRe.source})[\\p{L}\\p{N}]*\\s+не\\s+(?:использ|примен|польз)[\\p{L}]*`, "iu").test(normalized);
   return {
-    chlorine: excludedScope(CHLORINE_AGENT_RE),
-    vinegar: excludedScope(VINEGAR_AGENT_RE),
-    acid: excludedScope(ACID_AGENT_RE),
-    ammonia: excludedScope(AMMONIA_AGENT_RE),
-    peroxide: excludedScope(PEROXIDE_AGENT_RE),
+    chlorine: excludedScope(CHLORINE_AGENT_RE) || postposedScope(CHLORINE_AGENT_RE),
+    vinegar: excludedScope(VINEGAR_AGENT_RE) || postposedScope(VINEGAR_AGENT_RE),
+    acid: excludedScope(ACID_AGENT_RE) || postposedScope(ACID_AGENT_RE),
+    ammonia: excludedScope(AMMONIA_AGENT_RE) || postposedScope(AMMONIA_AGENT_RE),
+    peroxide: excludedScope(PEROXIDE_AGENT_RE) || postposedScope(PEROXIDE_AGENT_RE),
   };
 }
 
