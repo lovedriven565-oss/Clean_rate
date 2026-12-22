@@ -1659,6 +1659,7 @@ describe("assistant consultant", () => {
       assert.notEqual(answer.safetyRefusal, true, query);
       assert.equal(answer.solution, undefined, query);
       assert.equal(answer.steps.length, 0, query);
+      assert.equal(answer.followUpQuestions.length, 0, query);
     }
   });
 

@@ -959,7 +959,9 @@ function buildChemicalContextRequiredAnswer(): AssistantAnswer {
     warnings: ["Не переносите химию с одной поверхности на другую без проверенного протокола или инструкции производителя."],
     alternatives: [],
     materialOptions: [],
-    followUpQuestions: ["На какой поверхности нужно использовать средство?", "Что именно нужно отмыть: пятно, налёт, плесень или запах?"],
+    // Эти уточнения нельзя отдавать как самостоятельные quick-reply запросы:
+    // без исходного химического контекста они превращаются в unrelated протоколы.
+    followUpQuestions: [],
     confidence: 0,
   };
 }
