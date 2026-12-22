@@ -79,6 +79,9 @@ Latency живых `mode=answer`: median **7.18s**, mean **7.38s**, max **10.7s*
 | Medium | Chemical clarification показывал generic quick replies, которые заменяли исходный запрос вопросом без химического контекста | Review reproduction: клик мог подставить unrelated instructions | Исправлено: clarification больше не создаёт самостоятельные quick replies; пользователь уточняет исходный запрос текстом |
 | Medium | В «чёрном кухонном кране» кухонное adjective перехватывало finish cue до слова «кран» | Review reproduction: выбирался общий guide вместо black sanitaryware protocol | Исправлено: «кухонное» считается модификатором объекта, а не владельцем финиша; countertop attribution по-прежнему блокирует неправильную подстановку |
 | High | Residual Zero-PII bypass: дефис склеивал имя/фамилию с доменным словом, и весь token проходил vocabulary filter | Review evidence: `Петрова-хлор` сохранялся целиком | Исправлено: hyphenated tokens разбиваются перед фильтром, каждая часть проверяется отдельно |
+| Medium | Standalone follow-up chips после chlorine-free mold ответа теряли пользовательский запрет при клике | Review reproduction: повторная отправка протокола возвращала chlorine steps/products | Исправлено: при explicit chemical exclusions follow-up chips не показываются; ограничение нельзя потерять кликом |
+| Medium | Prohibitive mention «хлор не используйте» ошибочно блокировал совместимый enzyme protocol | Review reproduction: sweat-on-sofa protocol уходил в empty при запрете хлора | Исправлено: mention detector различает запрет внутри той же фразы и рекомендацию применения; положительная рекомендация по-прежнему блокируется даже если рядом есть unrelated prohibition |
+| Medium | Scope parser смешивал разные средства в одной фразе | Review reproduction: «без абразива с лимонной кислотой» ошибочно исключало кислоту и скрывало kettle descaling protocol | Исправлено: exclusion binding останавливается на inclusion marker; запрещается только средство в scope после «без/without/no» |
 
 ## Дополнительный retrieval benchmark
 
@@ -119,7 +122,7 @@ Latency живых `mode=answer`: median **7.18s**, mean **7.38s**, max **10.7s*
 
 ## Проверка hardening-ветки
 
-- `npm run typecheck` — чисто; `npm run lint` — чисто; `npm run test` — **448/448 pass**.
+- `npm run typecheck` — чисто; `npm run lint` — чисто; `npm run test` — **451/451 pass**.
 - `npm run build` — успешен.
 - Локальный smoke `/api/assistant`: `text/plain` → 415; валидный JSON → 200 protocol `vino-na-divane`; химический hazard → 200 safety refusal без шагов; body 20 KB → 413; ответ `cache-control: private, no-store`.
 - Важно: strict fail-closed режим делает `next start` без Workers bindings локально 503. Это ожидаемое поведение защиты платного AI, а не регрессия production worker, где `ASSISTANT_LIMITER` объявлен в `wrangler.jsonc`; после деплоя его нужно обязательно проверить живым запросом.
