@@ -1642,6 +1642,18 @@ describe("assistant consultant", () => {
     }
   });
 
+  it("keeps accidental mixing reports hazardous when they follow a gloves aside", async () => {
+    const answer = await consult({
+      env: null,
+      query: "я без перчаток: смешал хлор и уксус, что делать",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.safetyRefusal, true);
+    assert.match(answer.text, /смешение уже произошло/i);
+  });
+
   it("does not refuse safe cleaning that explicitly excludes or separates chlorine and acid", async () => {
     const wine = await consult({
       env: null,
