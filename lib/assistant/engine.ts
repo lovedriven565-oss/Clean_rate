@@ -1013,13 +1013,13 @@ function isProhibitedChemicalMention(text: string, matchIndex: number, matchLeng
     const phraseEnd = prohibition.index + prohibition[0].length;
     if (phraseEnd <= agentStart) {
       const gapBefore = sentence.slice(phraseEnd, agentStart);
-      if (gapBefore.length <= 40 && !/[;—–]/.test(gapBefore) && !/(?:^|\s)но(?:\s|$)/iu.test(gapBefore)) return true;
+      if (gapBefore.length <= 40 && !/[;,—–]/.test(gapBefore) && !/(?:^|\s)но(?:\s|$)/iu.test(gapBefore)) return true;
     }
     if (phraseStart >= agentEnd) {
       const gap = sentence.slice(agentEnd, phraseStart);
       // Союз «но» и clause boundary отделяют самостоятельное ограничение:
       // «нанесите хлор, но не используйте щётку» не является запретом хлора.
-      if (gap.length <= 50 && !/[;—–]/.test(gap) && !/(?:^|\s)но(?:\s|$)/iu.test(gap)) return true;
+      if (gap.length <= 50 && !/[;,—–]/.test(gap) && !/(?:^|\s)но(?:\s|$)/iu.test(gap)) return true;
     }
   }
   return false;

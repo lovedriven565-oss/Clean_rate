@@ -1962,6 +1962,24 @@ describe("assistant consultant", () => {
     assert.doesNotMatch(answer.text, /разведите уксус/i);
   });
 
+  it("does not let an unrelated comma-separated negative hide an excluded chemical", async () => {
+    const ai = {
+      async run() {
+        return { response: "Не используйте жёсткую щётку, разведите уксус водой и прокипятите чайник с этим раствором." };
+      },
+    } as unknown as Ai;
+    const answer = await consult({
+      env: { AI: ai },
+      query: "накипь в чайнике без уксуса",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+      estimates,
+    });
+    assert.equal(answer.mode, "protocol");
+    assert.doesNotMatch(answer.text, /разведите уксус/i);
+  });
+
   it("uses household object synonyms to avoid cross-surface protocol transfers", async () => {
     const faucet = await consult({
       env: null,
