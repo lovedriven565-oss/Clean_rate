@@ -1010,6 +1010,9 @@ function extractExclusionScopeRanges(normalized: string): ExclusionScopeRange[] 
     // «Не надо ли смешивать …?» — вопрос о необходимости/допустимости, а не
     // пользовательский запрет. Иначе marker «не надо» проглатывает сам hazard.
     if (/^ли(?:\s|$)/iu.test(rest)) continue;
+    // «Почему не нужно смешивать …?» — safety question, а не ingredient ban.
+    // Иначе negative marker удаляет оба reagent-а до mixing analysis.
+    if (/^(?:почему|зачем|why|how\s+come)\s/iu.test(normalized) && /не\s+(?:нужно|надо|использ|примен|польз)|never\s+use/iu.test(marker[0])) continue;
     // «хлор не используй» — postposed prohibition, а не forward scope
     // «не используй …». Его обрабатывает removePostposedChemicalProhibitions,
     // иначе positive continuation после запятой теряется вместе со scope.
