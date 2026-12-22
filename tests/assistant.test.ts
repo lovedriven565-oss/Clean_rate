@@ -1633,6 +1633,8 @@ describe("assistant consultant", () => {
       "не надо ли смешивать хлор и уксус",
       "сначала хлорка потом уксус для плесени",
       "bleach then vinegar for mold",
+      "accidentally poured bleach into vinegar",
+      "налила уксус в белизну",
       "можно ли смешивать хлор и уксус или использовать их по отдельности",
     ]) {
       const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
