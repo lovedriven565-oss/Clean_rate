@@ -983,6 +983,12 @@ function extractExclusionScopeRanges(normalized: string): ExclusionScopeRange[] 
     // «Не надо ли смешивать …?» — вопрос о необходимости/допустимости, а не
     // пользовательский запрет. Иначе marker «не надо» проглатывает сам hazard.
     if (/^ли(?:\s|$)/iu.test(rest)) continue;
+    // «хлор не используй» — postposed prohibition, а не forward scope
+    // «не используй …». Его обрабатывает removePostposedChemicalProhibitions,
+    // иначе positive continuation после запятой теряется вместе со scope.
+    const beforeMarker = normalized.slice(Math.max(0, marker.index - 40), marker.index);
+    const chemicalAgent = `(?:${CHLORINE_AGENT_RE.source}|${REACTIVE_AGENT_RE.source})`;
+    if (new RegExp(`${chemicalAgent}[\\p{L}\\p{N}]*$`, "iu").test(beforeMarker)) continue;
     const relativeEnd = findExclusionScopeEnd(rest);
     const end = relativeEnd >= 0 ? start + relativeEnd : normalized.length;
     ranges.push({ start, end, text: normalized.slice(start, end).trim() });
@@ -994,16 +1000,26 @@ function extractExclusionScopes(normalized: string): string[] {
   return extractExclusionScopeRanges(normalized).map((range) => range.text);
 }
 
+function removePostposedChemicalProhibitions(text: string): string {
+  const chemicalAgent = `(?:${CHLORINE_AGENT_RE.source}|${REACTIVE_AGENT_RE.source})`;
+  const postposed = new RegExp(
+    `${chemicalAgent}[\\p{L}\\p{N}]*\\s+не\\s+(?:использ|примен|польз)[\\p{L}]*(?=\\s|$|[,.;!?])` +
+      `(?!\\s+(?:вместе\\s+)?(?:с|и|with|and)\\s+(?:${CHLORINE_AGENT_RE.source}|${REACTIVE_AGENT_RE.source}))`,
+    "giu"
+  );
+  return text.replace(postposed, " ").replace(/\s{2,}/g, " ");
+}
+
 function removeExclusionScopes(normalized: string): string {
   const ranges = extractExclusionScopeRanges(normalized);
-  if (ranges.length === 0) return normalized;
+  if (ranges.length === 0) return removePostposedChemicalProhibitions(normalized);
   let result = "";
   let cursor = 0;
   for (const range of ranges) {
     result += normalized.slice(cursor, range.start);
     cursor = Math.max(cursor, range.end);
   }
-  return result + normalized.slice(cursor);
+  return removePostposedChemicalProhibitions(result + normalized.slice(cursor));
 }
 
 function extractChemicalExclusions(normalized: string): ChemicalExclusions {

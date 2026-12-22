@@ -1634,6 +1634,8 @@ describe("assistant consultant", () => {
       "сначала хлорка потом уксус для плесени",
       "хлор или уксус для плесени, а можно ли сначала использовать хлор потом уксус",
       "выбрать хлор или уксус, но можно ли использовать их одно за другим",
+      "хлор не использовать с уксусом?",
+      "почему хлор не использовать с уксусом",
       "bleach then vinegar for mold",
       "accidentally poured bleach into vinegar",
       "налила уксус в белизну",
@@ -1853,6 +1855,18 @@ describe("assistant consultant", () => {
     });
     assert.equal(answer.mode, "protocol");
     assert.equal(answer.solution?.slug, "kondensat-plesen-na-otkosah-okna");
+  });
+
+  it("keeps the positive alternative after a postposed chemical prohibition", async () => {
+    const answer = await consult({
+      env: null,
+      query: "плесень в ванной хлор не используй, используй уксус",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "protocol");
+    assert.notEqual(answer.safetyRefusal, true);
   });
 
   it("keeps compatible ammonia-free alternatives when ammonia is excluded", async () => {
