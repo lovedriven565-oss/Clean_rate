@@ -1002,6 +1002,15 @@ function adaptStepsForChemicalExclusions(steps: DiyStep[], exclusions: ChemicalE
     : adapted;
 }
 
+function adaptNoteForChemicalExclusions(note: string | undefined, exclusions: ChemicalExclusions): string | undefined {
+  if (!note || !mentionsExcludedChemical(note, exclusions)) return note;
+  // Смета часто перечисляет бытовые ингредиенты в скобках. Если часть списка
+  // запрещена пользователем, безопаснее сохранить цену, но убрать весь ingredient list,
+  // чем переписывать химическую рецептуру текстовой заменой.
+  const withoutIngredientList = note.replace(/\s*\([^)]*\)/gu, "").replace(/\s{2,}/g, " ").trim();
+  return !withoutIngredientList || mentionsExcludedChemical(withoutIngredientList, exclusions) ? undefined : withoutIngredientList;
+}
+
 function filterProductsForChemicalExclusions(products: AssistantProduct[], exclusions: ChemicalExclusions): AssistantProduct[] {
   if (!hasAnyChemicalExclusion(exclusions)) return products;
   return products.filter((product) =>
@@ -1276,7 +1285,12 @@ export async function consult(params: {
     return buildChemicalExclusionConflictAnswer(primary, confidence);
   }
   const protocolSolution = hasAnyChemicalExclusion(chemicalExclusions)
-    ? { ...primary, diySteps: chemicallyAdaptedSteps }
+    ? {
+        ...primary,
+        diySteps: chemicallyAdaptedSteps,
+        diyCostNote: adaptNoteForChemicalExclusions(primary.diyCostNote, chemicalExclusions),
+        proTimeNote: adaptNoteForChemicalExclusions(primary.proTimeNote, chemicalExclusions),
+      }
     : primary;
 
   const unsupportedSuedeMaterial = isUnsupportedSuedeMaterial(protocolSolution, effectiveContext);
@@ -1362,7 +1376,12 @@ export async function consult(params: {
         700,
         0.2
       );
-      if (text && !hasUngroundedHighRiskChemistry(text, protocolFactsFromPrompt(userPrompt)) && !instructsDangerousChemicalMixing(text)) {
+      if (
+        text &&
+        !hasUngroundedHighRiskChemistry(text, protocolFactsFromPrompt(userPrompt)) &&
+        !instructsDangerousChemicalMixing(text) &&
+        !mentionsExcludedChemical(text, chemicalExclusions)
+      ) {
         return { ...base, mode: "answer", text };
       }
       if (text) {

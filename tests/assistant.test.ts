@@ -1696,6 +1696,7 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "nakip-v-chaynike");
     assert.ok(answer.steps.some((step) => /лимонную кислоту/i.test(step.instruction)));
     assert.ok(answer.steps.every((step) => !/уксус/i.test(`${step.instruction} ${step.tip ?? ""}`)));
+    assert.equal(answer.solution?.diyCostNote, "2 – 8 BYN / ≈50 – 250 ₽");
   });
 
   it("does not reject a chlorine-free protocol merely because its steps forbid chlorine", async () => {
@@ -1818,6 +1819,24 @@ describe("assistant consultant", () => {
     assert.doesNotMatch(answer.text, /добавьте хлорный отбеливатель/i);
   });
 
+
+  it("rejects an LLM answer that recommends an explicitly excluded chemical", async () => {
+    const ai = {
+      async run() {
+        return { response: "Разведите уксус водой и прокипятите чайник с этим раствором." };
+      },
+    } as unknown as Ai;
+    const answer = await consult({
+      env: { AI: ai },
+      query: "накипь в чайнике без уксуса",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+      estimates,
+    });
+    assert.equal(answer.mode, "protocol");
+    assert.doesNotMatch(answer.text, /разведите уксус/i);
+  });
 
   it("uses household object synonyms to avoid cross-surface protocol transfers", async () => {
     const faucet = await consult({
