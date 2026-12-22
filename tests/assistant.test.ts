@@ -1675,6 +1675,7 @@ describe("assistant consultant", () => {
     assert.ok(answer.steps.some((step) => /кислородом/i.test(step.instruction)));
     assert.ok(answer.steps.every((step) => !/хлор|уксус/i.test(`${step.instruction} ${step.tip ?? ""}`)));
     assert.ok(answer.products.every((product) => !/хлор|уксус/i.test(`${product.brandName} ${product.productName ?? ""} ${product.note ?? ""}`)));
+    assert.equal(answer.followUpQuestions.length, 0);
   });
 
   it("treats bleach-or-vinegar as a surface compatibility choice, not mixing", async () => {

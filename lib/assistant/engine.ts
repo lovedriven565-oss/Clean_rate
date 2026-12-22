@@ -1256,7 +1256,9 @@ export async function consult(params: {
     warnings,
     alternatives,
     materialOptions: getSolutionMaterialOptions(protocolSolution),
-    followUpQuestions: getFollowUpQuestions(protocolSolution),
+    // Follow-up chips отправляются как новый standalone query. При явном запрете
+    // средства они потеряли бы это ограничение и вернули запрещённую химию.
+    followUpQuestions: hasAnyChemicalExclusion(chemicalExclusions) ? [] : getFollowUpQuestions(protocolSolution),
     confidence,
   };
 
