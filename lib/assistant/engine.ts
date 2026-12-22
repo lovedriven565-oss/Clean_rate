@@ -1032,7 +1032,7 @@ function removePostposedChemicalProhibitions(text: string): string {
   const chemicalAgent = `(?:${CHLORINE_AGENT_RE.source}|${REACTIVE_AGENT_RE.source})`;
   const postposed = new RegExp(
     `${chemicalAgent}[\\p{L}\\p{N}]*\\s+не\\s+(?:использ|примен|польз)[\\p{L}]*(?=\\s|$|[,.;!?])` +
-      `(?!\\s+(?:вместе\\s+)?(?:с|и|with|and)\\s+(?:${CHLORINE_AGENT_RE.source}|${REACTIVE_AGENT_RE.source}))`,
+      `(?!\\s+(?:вместе\\s+)?(?:с|и|with|and)\\s+(?:[\\p{L}]+\\s+){0,2}(?:${CHLORINE_AGENT_RE.source}|${REACTIVE_AGENT_RE.source}))`,
     "giu"
   );
   return text.replace(postposed, " ").replace(/\s{2,}/g, " ");
