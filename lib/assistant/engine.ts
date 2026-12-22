@@ -934,6 +934,9 @@ function extractExclusionScopeRanges(normalized: string): ExclusionScopeRange[] 
   while ((marker = markerRe.exec(normalized))) {
     const start = marker.index + marker[0].length;
     const rest = normalized.slice(start);
+    // «Не надо ли смешивать …?» — вопрос о необходимости/допустимости, а не
+    // пользовательский запрет. Иначе marker «не надо» проглатывает сам hazard.
+    if (/^ли(?:\s|$)/iu.test(rest)) continue;
     const relativeEnd = findExclusionScopeEnd(rest);
     const end = relativeEnd >= 0 ? start + relativeEnd : normalized.length;
     ranges.push({ start, end, text: normalized.slice(start, end).trim() });
