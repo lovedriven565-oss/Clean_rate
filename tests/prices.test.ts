@@ -85,7 +85,7 @@ describe("clothing stains evergreen editorial hub", () => {
 
   it("states the care-label-first safety logic instead of miracle-product advice", () => {
     assert.ok(clothingPage.includes("Прямой ответ"));
-    assert.ok(clothingPage.includes("не сушите теплом"));
+    assert.ok(clothingPage.toLowerCase().includes("не сушите теплом"));
     assert.ok(clothingPage.includes("максимально допустимую обработку"));
     assert.ok(clothingPage.includes("не гарантия удаления пятна"));
     assert.ok(clothingPage.includes("химчистка"));

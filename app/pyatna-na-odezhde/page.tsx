@@ -214,7 +214,7 @@ export default async function ClothingStainsPage() {
               <div className="rounded-panel border border-lime/25 bg-lime/10 p-5 backdrop-blur">
                 <p className="font-data text-[11px] font-bold uppercase tracking-[0.14em] text-lime">Прямой ответ</p>
                 <p className="mt-3 text-sm leading-6 text-white/78">
-                  Уберите избыток, промокните, определите тип пятна и проверьте ярлык. Предварительно обработайте подходящим средством, постирайте всю вещь и не сушите теплом, пока след полностью не исчез.
+                  Уберите избыток, промокните, определите тип пятна и проверьте ярлык. Предварительно обработайте подходящим средством. Если стирка разрешена, постирайте всю вещь в допустимом режиме; если запрещена, не экспериментируйте водой и выбирайте профессиональную оценку. Не сушите теплом, пока след полностью не исчез.
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <ShareButton
