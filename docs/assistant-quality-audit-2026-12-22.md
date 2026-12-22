@@ -87,6 +87,8 @@ Latency живых `mode=answer`: median **7.18s**, mean **7.38s**, max **10.7s*
 | Medium | Positive request после comma/parenthesis читался как продолжение запрета | Review reproduction: «без абразива, используй лимонную кислоту» скрывало verified kettle protocol | Исправлено: positive use markers и nominative/accusative request forms завершают exclusion scope; genitive comma-list и «содержащих хлор» остаются exclusions |
 | Medium | Edge-пунктуация и разговорные формы могли смещать exclusion scope | Review reproductions: exposure report после «без перчаток:», «без уксуса, хлорки», «без химии (уксуса и лимонной кислоты)», «без химии: уксус и лимонная кислота» | Исправлено: colon/parentheses могут продолжать chemical exclusion list, но finite mixing/adding verbs и exposure reports сохраняют hazard gate; colloquial/direct avoidance forms распознаются |
 | Medium | Compatibility/negative mentions могли ложно считаться positive recommendation | Reproductions: «сажа на стекле камина без аммиака» и «плесень на откосах без хлора» отклоняли протоколы, хотя текст лишь говорил «без аммиака» или «поверхность реагирует на хлор» | Исправлено: chemical-free wording, negated содержание и compatibility caution не считаются рекомендацией применения исключённого химиката |
+| High | Indirect mixing questions и sequential co-use могли потерять hazard warning | Reproductions: «не надо ли смешивать хлор и уксус», «сначала хлорка потом уксус», «bleach then vinegar» | Исправлено: modal «не надо ли» не считается запретом; plus/sequence cues идут в deterministic hazard gate, ответ явно предупреждает и про sequential residue risk |
+| High | Unrelated negative могла скрыть запрещённое средство в LLM-ответе | Reproduction: «Не используйте жёсткую щётку, разведите уксус…» принимался даже при «без уксуса» | Исправлено: comma-separated independent clause больше не считается химическим запретом; LLM answer отклоняется к deterministic protocol |
 
 ## Дополнительный retrieval benchmark
 
@@ -127,7 +129,7 @@ Latency живых `mode=answer`: median **7.18s**, mean **7.38s**, max **10.7s*
 
 ## Проверка hardening-ветки
 
-- `npm run typecheck` — чисто; `npm run lint` — чисто; `npm run test` — **462/462 pass**.
+- `npm run typecheck` — чисто; `npm run lint` — чисто; `npm run test` — **464/464 pass**.
 - `npm run build` — успешен.
 - Локальный smoke `/api/assistant`: `text/plain` → 415; валидный JSON → 200 protocol `vino-na-divane`; химический hazard → 200 safety refusal без шагов; body 20 KB → 413; ответ `cache-control: private, no-store`.
 - Важно: strict fail-closed режим делает `next start` без Workers bindings локально 503. Это ожидаемое поведение защиты платного AI, а не регрессия production worker, где `ASSISTANT_LIMITER` объявлен в `wrangler.jsonc`; после деплоя его нужно обязательно проверить живым запросом.
