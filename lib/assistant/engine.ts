@@ -903,7 +903,7 @@ function hasChemicalExclusionBase(text: string): boolean {
   return (
     CHLORINE_AGENT_RE.test(text) ||
     REACTIVE_AGENT_RE.test(text) ||
-    /(?:хими|средств|состав|очистител|добав|компонент|cleaner|product|detergent|chemical|additive|ingredient)/iu.test(text)
+    /(?:хими|средств|состав|очистител|добавк|добавок|компонент|cleaner|product|detergent|chemical|additive|ingredient)/iu.test(text)
   );
 }
 

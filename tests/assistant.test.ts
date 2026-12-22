@@ -1857,6 +1857,18 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "kondensat-plesen-na-otkosah-okna");
   });
 
+  it("does not treat excluded boiling-water addition as a chemical additive ban", async () => {
+    const answer = await consult({
+      env: null,
+      query: "накипь в чайнике без добавления кипятка (лимонная кислота есть)",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "protocol");
+    assert.equal(answer.solution?.slug, "nakip-v-chaynike");
+  });
+
   it("keeps the positive alternative after a postposed chemical prohibition", async () => {
     const answer = await consult({
       env: null,
