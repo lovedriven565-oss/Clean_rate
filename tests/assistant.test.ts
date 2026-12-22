@@ -1834,6 +1834,11 @@ describe("assistant consultant", () => {
     });
     assert.equal(colorConstruction.solution?.slug, "nalet-chernaya-santehnika");
 
+    for (const query of ["белый налет на черном кухонном кране", "известковый налет на черном кухонном смесителе"]) {
+      const blackKitchenFixture = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(blackKitchenFixture.solution?.slug, "nalet-chernaya-santehnika", query);
+    }
+
     const mold = await consult({
       env: null,
       query: "плесень на силиконе в ванной",

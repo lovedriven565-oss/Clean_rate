@@ -294,12 +294,14 @@ function hasFixtureAttachedFinishCue(normalizedRaw: string): boolean {
     const stem = stemAt(index);
     return stem && SURFACE_OBJECT_CONTEXT_STEMS.has(stem) ? stem : undefined;
   };
+  const attributiveLocationStems = new Set(tokenizeRussianStems("кухонный"));
   return words.some((word, index) => {
     if (!/^(?:черн|матов|pvd)/iu.test(word)) return false;
     // Притягательная позиция перед существительным: «чёрной матовой сантехнике».
-    // Два слова достаточно для paired adjectives; «цвета возле окна» уже не создаёт ложную связь.
-    for (let scan = index + 1; scan <= Math.min(words.length - 1, index + 2); scan += 1) {
+    // «Кухонном» здесь adjectival modifier («чёрном кухонном кране»), а не сам объект финиша.
+    for (let scan = index + 1; scan <= Math.min(words.length - 1, index + 3); scan += 1) {
       const owner = objectStemAt(scan);
+      if (owner && attributiveLocationStems.has(owner)) continue;
       if (owner) return SPECIALIZED_FIXTURE_STEMS.has(owner);
     }
     // Постпозитивная позиция: «смеситель чёрного цвета», «кран чёрный матовый».
