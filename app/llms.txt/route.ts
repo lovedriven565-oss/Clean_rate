@@ -1,5 +1,5 @@
 import { getAllCompanies, getAllSolutions } from "@/lib/db/queries";
-import { absoluteUrl, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
+import { absoluteUrl, SITE_CONTACT_EMAIL, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 import { getIndexableLandings } from "@/lib/landing";
 import { CATEGORIES, getCategorySlug } from "@/lib/categories";
 import { ENABLED_MARKETS, getCityBySlug, openCities } from "@/lib/markets";
@@ -32,6 +32,8 @@ export async function GET() {
     `- Страницы протоколов начинаются с короткого прямого ответа, затем дают ветки`,
     `  по состоянию/материалу, запреты, чек-лист DIY и смету мастера.`,
     `- Цены — ориентиры из открытых смет и карточек компаний, а не оферта платформы.`,
+    `- Публичный контакт редакции: ${SITE_CONTACT_EMAIL}. Правки принимаются только`,
+    `  с проверяемым источником; реклама не меняет органические рейтинги.`,
     `- ИИ-консультант формулирует ответы только по проверенным протоколам базы;`,
     `  если точной карты нет, он показывает пробел и не выдумывает непроверенный рецепт.`,
     ``,
@@ -44,11 +46,15 @@ export async function GET() {
     `- [Уборка после Нового года](${absoluteUrl("/novyj-god")}): праздничные пятна, смола ёлки, блёстки и копоть`,
     `- [Методика проверки инструкций](${absoluteUrl("/solutions/methodology")}): источники, безопасность и ограничения протоколов`,
     `- [Рекламная политика](${absoluteUrl("/advertising")}): маркировка, независимость рейтинга, viewability и измерение переходов`,
+    `- [Цены на клининг](${absoluteUrl("/ceny")}): открытые ориентиры стоимости услуг и конкретных задач`,
+    `- [CSV карты цен](${absoluteUrl("/ceny/data.csv")}): машиночитаемая редакционная выгрузка CC BY 4.0`,
+    `- [Пятна на одежде](${absoluteUrl("/pyatna-na-odezhde")}): безопасная универсальная инструкция по типам загрязнений`,
     `- [Рейтинг компаний](${absoluteUrl("/rating")}): каталог клининговых компаний с контактами`,
     `- [Методология рейтинга](${absoluteUrl("/rating/methodology")}): как считается оценка`,
     `- [Бренды и средства](${absoluteUrl("/brands")}): профессиональная химия и техника`,
     `- [ИИ-консультант](${absoluteUrl("/assistant")}): подбор решения по описанию задачи`,
     `- [Для компаний](${absoluteUrl("/for-partners")}): размещение и подтверждение профиля`,
+    `- [Контакты редакции](${absoluteUrl("/contacts")}): правки, источники и партнёрства`,
     ``,
     `## Города`,
     ``,

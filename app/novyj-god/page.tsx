@@ -111,7 +111,7 @@ export default async function NewYearPage() {
               </ol>
             </nav>
 
-            <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-end">
+            <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-end">
               <div>
                 <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1.5 font-data text-[11px] font-bold uppercase tracking-[0.16em] text-lime">
                   <PartyPopper className="size-3.5" aria-hidden />
@@ -167,7 +167,7 @@ export default async function NewYearPage() {
             </Link>
           </div>
 
-          <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {TRIAGE.map((item) => (
               <Link key={item.title} href={item.href} className="group data-surface rounded-panel p-5 transition-transform hover:-translate-y-1 hover:border-teal/45">
                 <span className="grid size-10 place-items-center rounded-full bg-teal/10 text-teal">
@@ -202,7 +202,7 @@ export default async function NewYearPage() {
               <ListChecks className="size-9 text-lime" aria-hidden />
             </div>
 
-            <ol className="mt-7 grid gap-4 lg:grid-cols-5">
+            <ol className="mt-7 grid grid-cols-1 gap-4 lg:grid-cols-5">
               {CLEANUP_PLAN.map((step) => (
                 <li key={step.time} className="rounded-panel border border-border bg-background p-4">
                   <p className="font-data text-xs font-bold uppercase tracking-[0.12em] text-teal">{step.time}</p>
@@ -224,13 +224,13 @@ export default async function NewYearPage() {
               В каждой карточке есть первое действие, точные количества, время контакта, ошибки и честная граница, когда домашний способ уже неуместен.
             </p>
           </div>
-          <div className="mt-7 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {solutions.map((solution) => <SolutionCard key={solution.id} solution={solution} />)}
           </div>
         </section>
 
         <section className="container pb-16 sm:pb-24">
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             <div className="data-surface rounded-panel p-6">
               <p className="inline-flex items-center gap-2 font-data text-[11px] font-bold uppercase tracking-[0.14em] text-teal">
                 <TriangleAlert className="size-3.5" aria-hidden />

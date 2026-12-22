@@ -68,7 +68,7 @@ export default async function ForBrandsPage({
           }}
         />
         <section className="bg-fresh relative overflow-hidden border-b border-border">
-          <div className="container relative grid gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-24">
+          <div className="container relative grid grid-cols-1 gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-24">
             <div>
               <Breadcrumbs items={[{ label: "Главная", href: "/" }, { label: "Брендам и поставщикам" }]} />
               <span className="mt-4 inline-flex items-center gap-2 data-surface rounded-full px-3.5 py-1.5 text-xs font-semibold text-teal">
@@ -115,7 +115,7 @@ export default async function ForBrandsPage({
               Что даёт интеграция в платформу
             </h2>
           </div>
-          <div className="grid gap-8 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             {outcomes.map((outcome) => (
               <div key={outcome.title} className="border-t border-border pt-6">
                 <span className="flex h-11 w-11 items-center justify-center rounded-control bg-teal/10 text-teal">
@@ -137,7 +137,7 @@ export default async function ForBrandsPage({
             <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
               Продаём время размещения нативных слотов — без обещаний кликов и звонков и без места в органическом рейтинге.
             </p>
-            <div className="mt-10 grid gap-5 sm:grid-cols-2">
+            <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
               {AD_FORMATS.map((f) => {
                 const Icon = FORMAT_ICONS[f.id] ?? Sparkles;
                 const selected = format?.id === f.id;
@@ -195,7 +195,7 @@ export default async function ForBrandsPage({
         </section>
 
         {/* Lead Form */}
-        <section id="brand-lead-form" className="container grid gap-10 py-16 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:py-24">
+        <section id="brand-lead-form" className="container grid grid-cols-1 gap-10 py-16 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:py-24">
           <div>
             <h2 className="font-display text-3xl font-bold tracking-[-0.04em] text-foreground sm:text-4xl">
               Соберём формат под один проверяемый результат

@@ -144,7 +144,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
               ]}
             />
 
-            <div className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_0.95fr]">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                   <span className="rounded-full bg-teal/10 px-2.5 py-1 text-teal">{SURFACE_LABELS[solution.surface]}</span>
@@ -188,7 +188,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 
         {/* Two paths */}
         <section className="container py-10 sm:py-14 [content-visibility:auto] [contain-intrinsic-size:auto_1600px]">
-          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
             <DiyPanel
               solution={solution}
               brands={brands}
@@ -265,7 +265,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 
         {/* FAQ */}
         <section id="faq" className="scroll-mt-32 border-y border-border bg-muted/35 py-14 sm:py-20 [content-visibility:auto] [contain-intrinsic-size:auto_900px]">
-          <div className="container grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+          <div className="container grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
               <span className="text-sm font-semibold text-teal">Частые вопросы</span>
               <h2 className="mt-3 font-display text-2xl font-bold tracking-[-0.03em] text-foreground sm:text-3xl">
@@ -304,7 +304,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
               </Link>
             </div>
             {editorialCollections.length > 0 && (
-              <div className="mb-5 grid gap-2.5 sm:grid-cols-2">
+              <div className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {editorialCollections.map((collection) => (
                   <Link
                     key={collection.href}
@@ -317,7 +317,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
                 ))}
               </div>
             )}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((item) => (
                 <SolutionCard key={item.id} solution={item} />
               ))}

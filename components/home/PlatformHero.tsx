@@ -15,7 +15,7 @@ import { HeroSnowfallLazy } from "@/components/home/HeroSnowfallLazy";
 export function PlatformHero({ stats }: { stats: HeroStatsData }) {
   return (
     <section className="container pt-6 sm:pt-8">
-      <div className="relative grid overflow-hidden rounded-panel border border-border bg-card lg:grid-cols-[1.02fr_0.98fr]">
+      <div className="relative grid grid-cols-1 overflow-hidden rounded-panel border border-border bg-card lg:grid-cols-[1.02fr_0.98fr]">
         <HeroSnowfallLazy />
         {/* H1 и лид остаются полностью серверными: Lighthouse LCP не должен ждать гидратацию hero-ассистента. */}
         <div className="px-7 pt-7 sm:px-10 sm:pt-10 lg:col-start-1 lg:row-start-1 lg:px-12 lg:pt-12">

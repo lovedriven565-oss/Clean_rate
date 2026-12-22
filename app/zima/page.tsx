@@ -89,7 +89,7 @@ export default async function WinterPage() {
               </ol>
             </nav>
 
-            <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end">
+            <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end">
               <div>
                 <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1.5 font-data text-[11px] font-bold uppercase tracking-[0.16em] text-lime">
                   <Snowflake className="size-3.5" aria-hidden />
@@ -144,7 +144,7 @@ export default async function WinterPage() {
             </Link>
           </div>
 
-          <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {QUICK_ACTIONS.map((item) => (
               <Link key={item.title} href={item.href} className="group data-surface rounded-panel p-5 transition-transform hover:-translate-y-1 hover:border-teal/45">
                 <span className="grid size-10 place-items-center rounded-full bg-teal/10 text-teal">
@@ -171,17 +171,17 @@ export default async function WinterPage() {
               Внутри каждой карточки: первое действие, запреты, точные шаги, домашний бюджет и признаки, когда лучше не экспериментировать.
             </p>
           </div>
-          <div className="mt-7 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {solutions.map((solution) => <SolutionCard key={solution.id} solution={solution} />)}
           </div>
         </section>
 
         <section className="container pb-16 sm:pb-24">
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             <div className="data-surface rounded-panel p-6">
               <h2 className="font-display text-xl font-bold tracking-tight text-foreground">Почему зимой проблемы возвращаются</h2>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                Реагенты попадают в дом с обувью, отопление пересушивает воздух, а на холодных окнах собирается влага. Поэтому важно не просто отмыть след, а убрать причину: сухую грязь, лишнюю влажность или неправильную сушку.
+                Реагенты попадают в дом с обувью, отопление пересушивает воздух, а на холодных окнах собирается влага. Поэтому важно не просто отмыть след, а убрать причину: сухую грязь, лишнюю влажность или неправильную сушку. Если проблема затронула одежду или обувь, дополнительно смотрите <Link href="/pyatna-na-odezhde" className="font-semibold text-teal underline-offset-4 hover:underline">базовый протокол пятен на текстиле</Link>.
               </p>
             </div>
             <div className="data-surface rounded-panel p-6">

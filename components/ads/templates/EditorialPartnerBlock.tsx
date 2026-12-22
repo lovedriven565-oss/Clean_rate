@@ -38,7 +38,7 @@ export function EditorialPartnerBlock({ ad }: { ad: EligibleAd }) {
 
       <div
         className={cn(
-          "relative grid gap-10 p-7 sm:p-10 lg:items-center lg:gap-16 lg:p-14",
+          "relative grid grid-cols-1 gap-10 p-7 sm:p-10 lg:items-center lg:gap-16 lg:p-14",
           showMedia ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "lg:grid-cols-[1fr_auto]"
         )}
       >

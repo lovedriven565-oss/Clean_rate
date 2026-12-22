@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { formatMarketCurrency } from "@/lib/format";
 import type { PriceEstimate } from "@/lib/types";
@@ -75,6 +76,12 @@ export function PriceRange({
         )}
       </p>
       {estimate.note && <p className="mt-2 text-sm leading-6 text-muted-foreground">{estimate.note}</p>}
+      <Link
+        href="/ceny#compare-quotes"
+        className="mt-3 inline-flex min-h-11 items-center text-xs sm:min-h-8 font-semibold text-teal underline-offset-4 hover:underline"
+      >
+        Как сравнивать смету с другими компаниями
+      </Link>
     </div>
   );
 }

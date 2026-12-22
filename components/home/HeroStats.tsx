@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Building2, FlaskConical, MapPinned, Sparkles } from "lucide-react";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { formatMarketCurrency, pluralForm } from "@/lib/format";
@@ -57,20 +58,34 @@ export function HeroStats({ stats }: { stats: HeroStatsData }) {
           ? neutralPrices.join(" / ")
           : "—",
       label: "выезд мастера",
+      href: "/ceny",
     },
   ];
 
   return (
     <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
-      {items.map((m) => (
-        <li key={m.label} className="flex items-start gap-3">
-          <m.icon className="mt-1 size-5 shrink-0 text-teal" aria-hidden />
-          <div className="min-w-0">
-            <span className="font-data text-2xl font-bold text-foreground">{m.value}</span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">{m.label}</span>
-          </div>
-        </li>
-      ))}
+      {items.map((m) => {
+        const content = (
+          <>
+            <m.icon className="mt-1 size-5 shrink-0 text-teal" aria-hidden />
+            <div className="min-w-0">
+              <span className="font-data text-2xl font-bold text-foreground">{m.value}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">{m.label}</span>
+            </div>
+          </>
+        );
+        return (
+          <li key={m.label}>
+            {m.href ? (
+              <Link href={m.href} className="group flex items-start gap-3 rounded-control outline-none transition-colors focus-visible:ring-2 focus-visible:ring-teal">
+                {content}
+              </Link>
+            ) : (
+              <div className="flex items-start gap-3">{content}</div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -27,7 +27,7 @@ export function BrandLogo({ className, markClassName, nameClassName }: { classNa
       <BrandMark className={markClassName} />
       <span className={cn("flex min-w-0 items-baseline gap-1 truncate font-display text-sm font-bold tracking-[-0.02em] sm:text-base", nameClassName)}>
         <span>{SITE_NAME}</span>
-        <span className="rounded-[6px] bg-lime px-1.5 py-0.5 font-data text-[10px] font-bold uppercase leading-none tracking-tight text-ink">
+        <span className="hidden rounded-[6px] bg-lime px-1.5 py-0.5 font-data text-[10px] font-bold uppercase leading-none tracking-tight text-ink min-[380px]:inline">
           {SITE_TLD}
         </span>
       </span>

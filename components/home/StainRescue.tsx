@@ -110,7 +110,7 @@ export function StainRescue({
         </Link>
       </div>
 
-      <div className="mt-7 grid gap-6 rounded-panel border border-border bg-card p-5 sm:p-7 lg:grid-cols-[210px_minmax(0,1fr)_minmax(0,0.95fr)]">
+      <div className="mt-7 grid grid-cols-1 gap-6 rounded-panel border border-border bg-card p-5 sm:p-7 lg:grid-cols-[210px_minmax(0,1fr)_minmax(0,0.95fr)]">
         {/* Пилюли проблем: счётчик — число реальных протоколов */}
         <ul className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0">
           {problems.map((o) => {

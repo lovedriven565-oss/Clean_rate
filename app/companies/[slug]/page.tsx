@@ -142,7 +142,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               <ArrowLeft className="h-4 w-4" />
               Все компании
             </Link>
-            <div className="mt-9 grid gap-8 lg:grid-cols-[1fr_300px] lg:items-end">
+            <div className="mt-9 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px] lg:items-end">
               <div>
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
                   <CompanyAvatar id={company.id} name={company.name} size="xl" className="h-28 w-28 rounded-panel" />
@@ -203,7 +203,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           </div>
         </section>
 
-        <section className="container grid gap-6 py-14 lg:grid-cols-[1fr_340px] lg:py-20">
+        <section className="container grid grid-cols-1 gap-6 py-14 lg:grid-cols-[1fr_340px] lg:py-20">
           <div className="min-w-0 space-y-6">
             <article className="data-surface rounded-panel p-7 sm:p-9">
               <div className="flex items-center gap-3">
@@ -223,7 +223,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 })}
               </div>
               {company.tags.length > 0 && (
-                <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+                <ul className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {company.tags.map((tag) => (
                     <li key={tag} className="flex items-start gap-2 text-sm text-foreground">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal" />
@@ -261,7 +261,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 Профиль показывает только те сигналы, которые реально есть в данных платформы. Отсутствие сигнала —
                 не недостаток компании, а вопрос, который лучше задать до выезда мастера.
               </p>
-              <div className="mt-7 grid gap-7 lg:grid-cols-2">
+              <div className="mt-7 grid grid-cols-1 gap-7 lg:grid-cols-2">
                 <div>
                   <h3 className="font-display text-lg font-bold text-foreground">Что уже видно в профиле</h3>
                   {profileInsights.visibleFacts.length > 0 ? (
@@ -294,7 +294,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               {profileInsights.acceptanceChecks.length > 0 && (
                 <div className="mt-7 border-t border-border/70 pt-6">
                   <h3 className="font-display text-lg font-bold text-foreground">Контроль результата</h3>
-                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {profileInsights.acceptanceChecks.map((check) => (
                       <li key={check} className="flex items-start gap-2.5 text-sm leading-6 text-muted-foreground">
                         <Check className="mt-1 h-4 w-4 shrink-0 text-teal" aria-hidden />
@@ -323,7 +323,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   Сверьте свою ситуацию с проверенным протоколом: так проще назвать компании тип загрязнения,
                   материал поверхности и ограничения по химии до начала работ.
                 </p>
-                <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {relatedSolutions.map((solution) => (
                     <li key={solution.id}>
                       <Link

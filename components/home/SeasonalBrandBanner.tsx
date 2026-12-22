@@ -70,7 +70,7 @@ export function SeasonalBrandBanner({
             style={{ background: "radial-gradient(ellipse 45% 75% at 100% 0%, hsl(var(--lime) / 0.22), transparent 65%)" }}
           />
 
-          <div className="relative grid items-center gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.5fr)_minmax(0,0.9fr)]">
+          <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.5fr)_minmax(0,0.9fr)]">
             {/* Левая колонка — карточка флакона */}
             <div className="relative mx-auto w-full max-w-xs overflow-hidden rounded-panel border border-border bg-muted lg:mx-0">
               <div className="relative aspect-[4/3]">

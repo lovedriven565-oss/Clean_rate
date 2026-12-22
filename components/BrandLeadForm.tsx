@@ -140,7 +140,7 @@ export function BrandLeadForm({
         </div>
       )}
 
-      <div className="mt-7 grid gap-4 sm:grid-cols-2">
+      <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-2 text-xs font-semibold text-foreground">
           Бренд или компания
           <Input required value={brandName} onChange={(event) => setBrandName(event.target.value)} placeholder="Название" />

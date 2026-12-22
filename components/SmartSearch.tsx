@@ -294,9 +294,10 @@ export function SmartSearch({ bare = false, ask, setQuery: setQueryExternal }: {
         <button
           type="submit"
           aria-label={ask ? "Спросить ИИ-технолога" : "Найти"}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand px-3.5 text-sm font-semibold text-brand-foreground transition-transform active:scale-[0.98] sm:px-5"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-3 text-sm font-semibold text-brand-foreground transition-transform active:scale-[0.98] min-[380px]:px-3.5 sm:px-5"
         >
-          <span className="sm:hidden">{ask ? "Спросить" : "Найти"}</span>
+          <span className="min-[380px]:hidden">{ask ? "ИИ" : "Найти"}</span>
+          <span className="hidden min-[380px]:inline sm:hidden">{ask ? "Спросить" : "Найти"}</span>
           <span className="hidden sm:inline">{ask ? "Спросить ИИ" : "Найти"}</span>
           <ArrowRight className="hidden size-4 sm:block" aria-hidden />
         </button>

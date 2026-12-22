@@ -1,6 +1,6 @@
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { pageAlternates, pageSocialMeta, SITE_NAME } from "@/lib/site";
+import { pageAlternates, pageSocialMeta, SITE_CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 import type { Metadata } from "next";
 
 const title = "Политика конфиденциальности";
@@ -95,7 +95,8 @@ export default function PrivacyPage() {
               <p>
                 Данные не размещаются в открытом доступе и не используются для массовых
                 рассылок. Чтобы отозвать согласие или удалить переписку по заявке,
-                сообщите об этом менеджеру отдела партнёрств, который с вами связался.
+                сообщите об этом менеджеру отдела партнёрств, который с вами связался,
+                или напишите на {SITE_CONTACT_EMAIL}.
               </p>
 
               <h2 className="font-display text-xl font-semibold text-foreground">
@@ -125,6 +126,19 @@ export default function PrivacyPage() {
               <p>
                 Отправляя B2B-форму, вы подтверждаете согласие на обработку указанных
                 персональных данных в соответствии с настоящей политикой.
+              </p>
+
+              <h2 className="font-display text-xl font-semibold text-foreground">
+                8. Контакт по вопросам данных
+              </h2>
+              <p>
+                По вопросам этой политики, редакционных данных и удаления контактной
+                информации можно написать на{" "}
+                <a href={`mailto:${SITE_CONTACT_EMAIL}`} className="font-semibold text-teal underline-offset-4 hover:underline">
+                  {SITE_CONTACT_EMAIL}
+                </a>
+                . К запросу о правке или удалении приложите страницу и подтверждение,
+                чтобы редакция могла проверить обращение.
               </p>
             </div>
           </div>

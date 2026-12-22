@@ -26,7 +26,7 @@ export function SponsoredProductCard({ ad, surface }: { ad: EligibleAd; surface?
         style={{ backgroundColor: ad.brandAccent ?? "hsl(var(--primary))" }}
       />
 
-      <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
+      <div className="relative grid grid-cols-1 gap-8 p-6 sm:p-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
         <div className="flex flex-col">
           <div className="flex flex-wrap items-center gap-2">
             <AdBadge text={ad.badgeText} />

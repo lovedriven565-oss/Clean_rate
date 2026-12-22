@@ -99,7 +99,7 @@ export function SolutionVideo({
     if (!solution) return videoFigure;
 
     return (
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(180px,220px)_minmax(0,1fr)] xl:items-start">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(180px,220px)_minmax(0,1fr)] xl:items-start">
         {videoFigure}
         <VideoQuickGuide solution={solution} />
       </div>

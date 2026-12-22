@@ -1,3 +1,4 @@
+import { CLOTHING_STAINS_SOLUTION_SLUGS } from "./clothing-stains";
 import { NEW_YEAR_SOLUTION_SLUGS } from "./new-year";
 import { PRE_NEW_YEAR_SOLUTION_SLUGS } from "./pre-new-year";
 import { WINTER_SOLUTION_SLUGS } from "./winter";
@@ -20,6 +21,12 @@ const COLLECTIONS: (EditorialCollectionLink & { slugs: readonly string[] })[] = 
     label: "Подготовка дома к празднику",
     description: "Кухня, санузел, свет и запахи — то, что гости замечают первым.",
     slugs: PRE_NEW_YEAR_SOLUTION_SLUGS,
+  },
+  {
+    href: "/pyatna-na-odezhde",
+    label: "Пятна на одежде и текстиле",
+    description: "Тип загрязнения, ярлык ткани и безопасная последовательность до сушки.",
+    slugs: CLOTHING_STAINS_SOLUTION_SLUGS,
   },
   {
     href: "/zima",

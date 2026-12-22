@@ -5,7 +5,7 @@
 
 ## Стек
 - Next.js 16.5.3 (App Router, Turbopack, Node 22.24.0 по `.nvmrc`), React 19, Tailwind CSS 4 (`@theme inline` в `globals.css`)
-- OpenNext Cloudflare → воркер `cleaning-rating`, custom_domain `chistolab.pro` + `www` (301 www→apex в `proxy.ts`)
+- OpenNext Cloudflare → воркер `clean-rate`, custom_domain `chistolab.pro` + `www` (301 www→apex в `proxy.ts`)
 - D1 (SQLite) + Drizzle ORM + seed-fallback (`STRICT_DB=0`)
 - Рынки `lib/markets.ts`: BY (Минск), RU (Москва) открыты; KZ `enabled:false` (данные/сметы KZT в seed сохранены)
 - Биндинги: `DB` (D1), `MEDIA` (R2 `chisyolab`), `AI`, rate-limit'ы LEAD/EVENT/SEARCH/ASSISTANT/PHOTO
