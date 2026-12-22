@@ -856,7 +856,7 @@ function startsWithExcludedChemicalListItem(text: string): boolean {
 }
 
 function findExclusionScopeEnd(rest: string): number {
-  const stopRe = /[,.;!?():]|\s+(?:с|используя|применяя|используй[\p{L}]*|применяй[\p{L}]*|нужно|нужна|можно|use|apply|using|with)\s+/giu;
+  const stopRe = /[,.;!?():]|\s+(?:с|используя|применяя|используй[\p{L}]*|применяй[\p{L}]*|смешал[аои]?|добавил[аои]?|использовал[аои]?|нужно|нужна|можно|use|apply|using|with|mixed|added|used)\s+/giu;
   let stop: RegExpExecArray | null;
   while ((stop = stopRe.exec(rest))) {
     const token = stop[0].trim().toLowerCase();

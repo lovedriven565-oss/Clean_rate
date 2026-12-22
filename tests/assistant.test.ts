@@ -1652,6 +1652,14 @@ describe("assistant consultant", () => {
     });
     assert.equal(answer.safetyRefusal, true);
     assert.match(answer.text, /смешение уже произошло/i);
+
+    for (const query of [
+      "работая без перчаток смешал хлор и уксус",
+      "без перчаток добавила хлор в уксус",
+    ]) {
+      const exposure = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(exposure.safetyRefusal, true, query);
+    }
   });
 
   it("does not refuse safe cleaning that explicitly excludes or separates chlorine and acid", async () => {
