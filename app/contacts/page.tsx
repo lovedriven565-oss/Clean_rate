@@ -59,6 +59,13 @@ export default function ContactsPage() {
         url: absoluteUrl("/contacts"),
         about: { "@id": ORGANIZATION_ID },
       },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Главная", item: absoluteUrl("/") },
+          { "@type": "ListItem", position: 2, name: "Контакты", item: absoluteUrl("/contacts") },
+        ],
+      },
       buildOrganizationNode(),
     ],
   };

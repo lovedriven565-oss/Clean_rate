@@ -1,6 +1,6 @@
 import { getAllSolutions, getPriceEstimates } from "@/lib/db/queries";
 import { getCategorySlug } from "@/lib/categories";
-import { buildCategoryPriceRows, buildSolutionPriceRows } from "@/lib/prices";
+import { buildCategoryPriceRows, buildSolutionPriceRows, PRICE_DATASET_VERSION } from "@/lib/prices";
 import { absoluteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export async function GET() {
       point.unit ?? "",
       point.note ?? "",
       "editorial_orientation_not_offer",
-      "2026-12-22",
+      PRICE_DATASET_VERSION,
       absoluteUrl("/ceny"),
       "CC-BY-4.0",
     ])
@@ -51,7 +51,7 @@ export async function GET() {
       point.unit ?? "",
       point.note ?? "",
       "editorial_orientation_not_offer",
-      "2026-12-22",
+      PRICE_DATASET_VERSION,
       absoluteUrl("/ceny"),
       "CC-BY-4.0",
     ])
@@ -82,7 +82,7 @@ export async function GET() {
   return new Response(`${csv}\n`, {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": 'inline; filename="chistolab-price-orientations-2026-12-22.csv"',
+      "content-disposition": `inline; filename="chistolab-price-orientations-${PRICE_DATASET_VERSION}.csv"`,
       "cache-control": "public, max-age=3600, s-maxage=86400",
     },
   });

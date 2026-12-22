@@ -3,6 +3,9 @@ import { formatMarketCurrency } from "@/lib/format";
 import { ENABLED_MARKETS, openCities, type CountryCode, type CurrencyCode } from "@/lib/markets";
 import type { Category, CategoryId, PriceEstimate, Solution } from "@/lib/types";
 
+/** Дата редакционной версии открытого ценового среза; менять только при фактической проверке/обновлении данных. */
+export const PRICE_DATASET_VERSION = "2026-12-22";
+
 export interface MarketPricePoint {
   countryCode: CountryCode;
   cityName: string;

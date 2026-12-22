@@ -5,7 +5,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { getAllSolutions, getPriceEstimates } from "@/lib/db/queries";
 import { CATEGORIES, categoryLandingHref } from "@/lib/categories";
-import { formatPriceRange, buildCategoryPriceRows, buildSolutionPriceRows, priceIndexStats, priceRowsByCategory, type MarketPricePoint } from "@/lib/prices";
+import { formatPriceRange, buildCategoryPriceRows, PRICE_DATASET_VERSION, buildSolutionPriceRows, priceIndexStats, priceRowsByCategory, type MarketPricePoint } from "@/lib/prices";
 import { PROBLEM_TYPE_LABELS, SURFACE_LABELS } from "@/lib/solutions/meta";
 import { serializeJsonLd } from "@/lib/solutions/structured-data";
 import { absoluteUrl, buildOrganizationNode, ORGANIZATION_ID, pageAlternates, pageSocialMeta, SITE_CONTACT_EMAIL } from "@/lib/site";
@@ -66,6 +66,7 @@ export default async function PricesPage() {
   const solutionRows = buildSolutionPriceRows(estimates, solutions);
   const stats = priceIndexStats(categoryRows, solutionRows);
   const grouped = priceRowsByCategory(solutionRows);
+  const datasetDateLabel = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${PRICE_DATASET_VERSION}T00:00:00Z`));
   const visibleGroups = [
     ...CATEGORIES.map((category) => ({
       key: category.id,
@@ -96,21 +97,28 @@ export default async function PricesPage() {
         creator: { "@id": ORGANIZATION_ID },
         inLanguage: "ru",
         isAccessibleForFree: true,
-        datePublished: "2026-12-22",
-        dateModified: "2026-12-22",
+        datePublished: PRICE_DATASET_VERSION,
+        dateModified: PRICE_DATASET_VERSION,
         spatialCoverage: [
           { "@type": "City", name: "Минск", containedInPlace: { "@type": "Country", name: "Беларусь" } },
           { "@type": "City", name: "Москва", containedInPlace: { "@type": "Country", name: "Россия" } },
         ],
         variableMeasured: categoryRows.map((row) => row.category.name),
         measurementTechnique:
-          "Редакционные диапазоны по открытым сметам и карточкам компаний в базе ChistoLab; финальная цена определяется исполнителем после уточнения объёма и материала.",
+          "Редакционная нормализация ценовых ориентиров и карточек компаний в базе ChistoLab; это не аудированная рыночная выборка. Финальная цена определяется исполнителем после уточнения объёма и материала.",
         distribution: {
           "@type": "DataDownload",
           encodingFormat: "text/csv",
           contentUrl: absoluteUrl("/ceny/data.csv"),
         },
         license: "https://creativecommons.org/licenses/by/4.0/",
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Главная", item: absoluteUrl("/") },
+          { "@type": "ListItem", position: 2, name: "Цены", item: absoluteUrl("/ceny") },
+        ],
       },
       buildOrganizationNode(),
     ],
@@ -153,6 +161,9 @@ export default async function PricesPage() {
                     CSV для анализа
                   </Link>
                 </div>
+                <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Версия данных: <time dateTime={PRICE_DATASET_VERSION}>{datasetDateLabel}</time>
+                </p>
               </div>
 
               <div className="data-surface rounded-panel p-5 sm:p-6">
@@ -260,13 +271,28 @@ export default async function PricesPage() {
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
               Каждая строка ведёт в протокол: там есть домашний безопасный путь, запреты и признаки, когда профессионал обходится дешевле испорченной поверхности.
             </p>
+            <nav aria-label="Категории задач с ценами" className="mt-6">
+              <ul className="flex flex-wrap gap-2">
+                {visibleGroups.map((group) => (
+                  <li key={`nav-${group.key}`}>
+                    <a
+                      href={`#price-group-${group.key}`}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-teal/40 hover:text-teal sm:min-h-9"
+                    >
+                      {group.title}
+                      <span className="font-data text-[10px] text-muted-foreground">{group.rows.length}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </div>
 
           <div className="mt-8 space-y-10">
             {visibleGroups.map((group) => (
               <section key={group.key} aria-labelledby={`price-group-${group.key}`} className="[content-visibility:auto] [contain-intrinsic-size:auto_900px]">
                 <div className="flex items-center justify-between gap-4 border-b border-border pb-3">
-                  <h3 id={`price-group-${group.key}`} className="font-display text-2xl font-bold tracking-[-0.03em] text-foreground">
+                  <h3 id={`price-group-${group.key}`} className="scroll-mt-24 font-display text-2xl font-bold tracking-[-0.03em] text-foreground">
                     {group.title}
                   </h3>
                   <span className="font-data text-xs font-semibold text-muted-foreground">{group.rows.length}</span>
@@ -337,7 +363,7 @@ export default async function PricesPage() {
                 Почему это ориентир, а не обещание цены
               </h2>
               <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                ChistoLab не продаёт уборку и не является стороной договора. Диапазоны собраны из открытых смет и карточек компаний в базе платформы, приведены к понятной единице измерения и обновляются вместе с редакционными данными. Они помогают задать правильные вопросы, но не заменяют осмотр и персональное предложение исполнителя.
+                ChistoLab не продаёт уборку и не является стороной договора. Диапазоны редакционно нормализованы по ценовым ориентирам и карточкам компаний в базе платформы, приведены к понятной единице измерения и обновляются вместе с редакционными данными. Это не аудированная рыночная выборка: они помогают задать правильные вопросы, но не заменяют осмотр, персональное предложение исполнителя и отдельную проверку первичного прайса.
               </p>
               <p className="mt-3 flex gap-2 text-sm leading-6 text-muted-foreground">
                 <CircleAlert className="mt-0.5 size-4 shrink-0 text-star" aria-hidden />

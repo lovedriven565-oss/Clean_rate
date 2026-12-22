@@ -169,6 +169,13 @@ export default async function ClothingStainsPage() {
           acceptedAnswer: { "@type": "Answer", text: item.answer },
         })),
       },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Главная", item: absoluteUrl("/") },
+          { "@type": "ListItem", position: 2, name: "Пятна на одежде", item: absoluteUrl("/pyatna-na-odezhde") },
+        ],
+      },
       buildOrganizationNode(),
     ],
   };
