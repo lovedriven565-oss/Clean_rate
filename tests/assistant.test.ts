@@ -1635,6 +1635,8 @@ describe("assistant consultant", () => {
       "bleach then vinegar for mold",
       "accidentally poured bleach into vinegar",
       "налила уксус в белизну",
+      "sprayed bleach and vinegar",
+      "using bleach and vinegar at once",
       "можно ли смешивать хлор и уксус или использовать их по отдельности",
     ]) {
       const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });

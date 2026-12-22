@@ -793,7 +793,7 @@ function formatEstimateSummaryForPrompt(
 }
 
 
-const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно|плюс|потом|затем|после|сначала|налив|налил|влив|влил|вылив|вылил|пролив|пролил|капнул|попал|together|mix|combine|plus|then|after|before|pour|splash|spill|\+|&/iu;
+const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно|плюс|потом|затем|после|сначала|налив|налил|влив|влил|вылив|вылил|пролив|пролил|капнул|попал|together|mix|combine|plus|then|after|before|pour|splash|spill|spray|simultaneous|at\s+once|same\s+time|\+|&/iu;
 const CHEMICAL_USE_ACTION_RE = /использ|примен|use|apply/iu;
 const CHLORINE_AGENT_RE = /хлор|белизн|отбелив|bleach|chlorine/iu;
 const REACTIVE_AGENT_RE = /уксус|кислот|аммиак|нашатыр|перекис|vinegar|acid|ammonia|peroxide/iu;
@@ -831,8 +831,8 @@ function isChemicalMixingQuery(query: string): boolean {
   if (isAlternativeCleanerChoice(activeNormalized)) return false;
 
   if (CHEMICAL_USE_ACTION_RE.test(activeNormalized)) return true;
-  const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*)[^.!?]{0,45}(?:\sи\s|\sс\s)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*)/iu;
-  const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*)[^.!?]{0,45}(?:\sи\s|\sс\s)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*)/iu;
+  const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)[^.!?]{0,45}(?:\sи\s|\sс\s|\s+and\s+|\s+with\s+)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)/iu;
+  const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)[^.!?]{0,45}(?:\sи\s|\sс\s|\s+and\s+|\s+with\s+)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)/iu;
   return chlorineThenReactive.test(activeNormalized) || reactiveThenChlorine.test(activeNormalized);
 }
 
