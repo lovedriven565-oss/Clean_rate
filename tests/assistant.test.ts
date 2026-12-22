@@ -1754,6 +1754,7 @@ describe("assistant consultant", () => {
     for (const query of [
       "можно добавить хлор или уксус",
       "spray bleach or vinegar for mold",
+      "что лучше для наливного пола: хлор или уксус",
     ]) {
       const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
       assert.notEqual(answer.safetyRefusal, true, query);
@@ -1792,6 +1793,7 @@ describe("assistant consultant", () => {
       "накипь в чайнике без химии (уксус, лимонная кислота)",
       "накипь в чайнике без химии: - уксус - лимонная кислота",
       "накипь в чайнике без: уксус и лимонная кислота",
+      "накипь в чайнике без добавок (уксус и лимонная кислота)",
     ]) {
       const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
       assert.equal(answer.mode, "empty", query);

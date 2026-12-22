@@ -795,7 +795,7 @@ function formatEstimateSummaryForPrompt(
 
 const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|вместе|одновременно|плюс|together|mix|combine|plus|simultaneous|at\s+once|same\s+time|\+|&/iu;
 const CHEMICAL_SEQUENCE_CUE_RE = /потом|затем|после|сначала|then|after|before/iu;
-const CHEMICAL_USE_ACTION_RE = /использ|примен|добав|налив|налил|влив|влил|вылив|вылил|пролив|пролил|капнул|попал|use|apply|pour|splash|spill|spray/iu;
+const CHEMICAL_USE_ACTION_RE = /использ|примен|добав(?:ить|ил|ила|ило|или|ь|ьте|ляю|ляешь|ляет|ляем|ляете|ляют|лял|ляла|ляло|ляли)|налив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|налил(?:а|о|и)?|влив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|влил(?:а|о|и)?|вылив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|вылил(?:а|о|и)?|пролив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|пролил(?:а|о|и)?|капнул(?:а|о|и)?|попал(?:а|о|и)?|use|apply|pour|splash|spill|spray/iu;
 const CHLORINE_AGENT_RE = /хлор|белизн|отбелив|bleach|chlorine/iu;
 const REACTIVE_AGENT_RE = /уксус|кислот|аммиак|нашатыр|перекис|vinegar|acid|ammonia|peroxide/iu;
 
@@ -881,7 +881,7 @@ function hasChemicalExclusionBase(text: string): boolean {
   return (
     CHLORINE_AGENT_RE.test(text) ||
     REACTIVE_AGENT_RE.test(text) ||
-    /(?:хими|средств|состав|очистител|cleaner|product|detergent|chemical)/iu.test(text)
+    /(?:хими|средств|состав|очистител|добав|компонент|cleaner|product|detergent|chemical|additive|ingredient)/iu.test(text)
   );
 }
 
