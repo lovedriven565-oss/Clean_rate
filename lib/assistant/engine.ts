@@ -793,7 +793,7 @@ function formatEstimateSummaryForPrompt(
 }
 
 
-const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно|together|mix|combine/iu;
+const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно|плюс|together|mix|combine|plus|\+|&/iu;
 const CHEMICAL_USE_ACTION_RE = /использ|примен|use|apply/iu;
 const CHLORINE_AGENT_RE = /хлор|белизн|отбелив|bleach|chlorine/iu;
 const REACTIVE_AGENT_RE = /уксус|кислот|аммиак|нашатыр|перекис|vinegar|acid|ammonia|peroxide/iu;
