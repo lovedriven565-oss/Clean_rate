@@ -1770,6 +1770,8 @@ describe("assistant consultant", () => {
       "can I mix bleach or vinegar with water",
       "добавить хлор в воду или уксус",
       "что добавить в воду хлор или уксус",
+      "можно ли смешивать хлор или уксус с водой, вместе их использовать не буду",
+      "can I mix bleach or vinegar with water, I will not use them together",
       "плесень в ванной хлор или уксус после ремонта, у меня есть оба",
       "bleach or vinegar after renovation, I have both",
     ]) {

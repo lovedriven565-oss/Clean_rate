@@ -850,7 +850,12 @@ function hasCoUseAfterWaterDilutionChoice(normalized: string): boolean {
   const choice = /\s+(?:или|or)\s+/iu.exec(normalized);
   if (!choice) return false;
   const afterChoice = normalized.slice(choice.index + choice[0].length);
-  return /вместе|одновременно|одно\s+за\s+другим|друг\s+за\s+другом|together|at\s+once|same\s+time|one\s+after\s+another|in\s+sequence/iu.test(afterChoice);
+  if (!/вместе|одновременно|одно\s+за\s+другим|друг\s+за\s+другом|together|at\s+once|same\s+time|one\s+after\s+another|in\s+sequence/iu.test(afterChoice)) return false;
+  // «вместе их использовать не буду» — отказ от совместного применения, а не
+  // intent. Negation отменяет co-use evidence и возвращает разведение в воде
+  // в разряд безопасного выбора одной альтернативы.
+  if (/не\s+(?:буду|будем|будешь|будете|будет|собираюсь|собираемся|планирую|планируем|хочу)|won't|will\s+not|not\s+going\s+to|do\s+not\s+(?:plan|intend)|don't\s+(?:plan|intend)/iu.test(afterChoice)) return false;
+  return true;
 }
 
 function isAlternativeCleanerChoice(normalized: string): boolean {
