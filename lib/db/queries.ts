@@ -875,16 +875,20 @@ export async function getDemandSignals(windowDays: number, now = Date.now()): Pr
         .all<DemandEventCount>(),
       db
         .prepare(
-          `SELECT metadata FROM analytics_events
-           WHERE entity_type = 'page' AND entity_id = 'search' AND occurred_at >= ?
+          `SELECT entity_id AS entityId, metadata FROM analytics_events
+           WHERE entity_type = 'page' AND entity_id IN ('search', 'assistant') AND occurred_at >= ?
            ORDER BY occurred_at DESC LIMIT ?`
         )
         .bind(currentStart, MISSED_SEARCH_LIMIT)
-        .all<{ metadata: string | null }>(),
+        .all<{ entityId: string; metadata: string | null }>(),
     ]);
 
     const missed = missedRows.results.flatMap((row): MissedSearch[] => {
-      const meta = parseJsonGeneric<{ query?: unknown; intent?: unknown } | null>(row.metadata, null) ?? {};
+      const meta = parseJsonGeneric<{ query?: unknown; intent?: unknown; capture?: unknown } | null>(row.metadata, null) ?? {};
+      // До domain-topic-v2 assistant misses хранились как свободная формулировка.
+      // Исторические rows нельзя считать Zero-PII без owner-approved remediation,
+      // поэтому Radar их не показывает; новые записи содержат только словарную тему.
+      if (row.entityId === "assistant" && meta.capture !== "domain-topic-v2") return [];
       if (typeof meta.query !== "string" || !meta.query.trim()) return [];
       const intent = meta.intent === "b2c" || meta.intent === "b2b" || meta.intent === "pro" ? meta.intent : undefined;
       return [{ query: meta.query, intent }];

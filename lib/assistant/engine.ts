@@ -15,7 +15,7 @@ import { checkProductSafety, hasVerifiedCompatibility } from "@/lib/ads/eligibil
 import { ASSISTANT_GUIDES } from "@/lib/assistant/guides";
 import { relatedSolutions, SURFACE_LABELS, SEVERITY_LABELS } from "@/lib/solutions/meta";
 import { getSolutionAnswerGuide } from "@/lib/solutions/answer-engine";
-import { hasUnspecifiedProblemQuery, mergeRanked, rankSolutions, rankSolutionsByTokensDetailed } from "@/lib/search/rank";
+import { hasUnspecifiedProblemQuery, mergeRanked, rankSolutions, rankSolutionsByTokensDetailed, highRiskObjectGroupsForText, sharesHighRiskObjectGroup } from "@/lib/search/rank";
 import { EMBEDDING_MODEL, SEMANTIC_THRESHOLD, type SemanticEnv } from "@/lib/search/semantic";
 import type {
   CategoryId,
@@ -133,6 +133,8 @@ export interface AssistantAnswer {
   materialOptions: string[];
   followUpQuestions: string[];
   confidence: number;
+  /** true — deterministic refusal по опасной бытовой химии; не является пробелом контентной базы. */
+  safetyRefusal?: boolean;
   /** true — ответ собран фото-триажем из проверенной базы (не свободный LLM-текст). */
   viaPhoto?: boolean;
 }
@@ -790,6 +792,618 @@ function formatEstimateSummaryForPrompt(
   return `${match.priceMin}–${match.priceMax} ${match.currency}${match.unit ? ` за ${match.unit}` : ""}${match.note ? ` (${match.note})` : ""}`;
 }
 
+
+const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|вместе|одновременно|плюс|together|mix|combine|plus|simultaneous|at\s+once|same\s+time|одно\s+за\s+другим|друг\s+за\s+другом|one\s+after\s+another|in\s+sequence|sequentially|\+|&/iu;
+const CHEMICAL_SEQUENCE_CUE_RE = /потом|затем|после|сначала|then|after|before/iu;
+const CHEMICAL_USE_ACTION_RE = /использ|примен|добав(?:ить|ил|ила|ило|или|ь|ьте|ляю|ляешь|ляет|ляем|ляете|ляют|лял|ляла|ляло|ляли)|налив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|налил(?:а|о|и)?|влив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|влил(?:а|о|и)?|вылив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|вылил(?:а|о|и)?|пролив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|пролил(?:а|о|и)?|капнул(?:а|о|и)?|попал(?:а|о|и)?|use|apply|pour|splash|spill|spray/iu;
+const CHLORINE_AGENT_RE = /хлор|белизн|отбелив|bleach|chlorine/iu;
+const REACTIVE_AGENT_RE = /уксус|кислот|аммиак|нашатыр|перекис|vinegar|acid|ammonia|peroxide/iu;
+
+function hasChemicalPair(normalized: string): boolean {
+  return CHLORINE_AGENT_RE.test(normalized) && REACTIVE_AGENT_RE.test(normalized);
+}
+
+function hasSeparatedChemicalPair(normalized: string): boolean {
+  return hasChemicalPair(normalized) && /по\s+отдельности|отдельно|раздельно|separately/iu.test(normalized);
+}
+
+function hasSequentialChemicalCue(normalized: string): boolean {
+  return hasChemicalPair(normalized) && CHEMICAL_SEQUENCE_CUE_RE.test(normalized);
+}
+
+function hasSequentialUseDespiteChoice(normalized: string): boolean {
+  const choice = /\s+(?:или|or)\s+/iu.exec(normalized);
+  if (!choice) return false;
+  const afterChoice = normalized.slice(choice.index + choice[0].length);
+  const cue = new RegExp(CHEMICAL_SEQUENCE_CUE_RE.source, "iu").exec(afterChoice);
+  if (!cue) return false;
+  const afterCue = afterChoice.slice(cue.index);
+  return (
+    hasChemicalPair(afterCue) ||
+    /(?:использ|примен)[\p{L}]*\s+(?:оба|обе|их)|(?:use|apply)\s+(?:both|them(?:\s+both)?)/iu.test(afterCue)
+  );
+}
+
+function isAlternativeWaterDilution(normalized: string): boolean {
+  return isAlternativeCleanerChoice(normalized) && /(?:\sс\s+водой|\swith\s+water)/iu.test(normalized);
+}
+
+const CHEMICAL_TRANSFER_ACTION_RE = /добав|налил|налива|влил|влива|вылил|вылива|пролив|пролил|капнул|попал|pour|spill|splash/iu;
+
+function hasTransferChemicalPair(normalized: string): boolean {
+  if (!CHEMICAL_TRANSFER_ACTION_RE.test(normalized)) return false;
+  const chlorine = `(?:${CHLORINE_AGENT_RE.source})`;
+  const reactive = `(?:${REACTIVE_AGENT_RE.source})`;
+  const connector = "(?:\\s+в\\s+|\\s+into\\s+)";
+  // «добавить хлор в воду или уксус» — выбор разведения в воде, а не переливание
+  // одного реагента в другой. Если между «в/into» и вторым реагентом стоит вода
+  // или either/or-выбор, destination — не второй химикат.
+  const transfers = (first: string, second: string): boolean => {
+    // Первый either/or-match не должен скрывать более поздний реальный отчёт
+    // о проливе: «развести хлор в воду или уксус, а вчера пролила хлор в уксус».
+    const re = new RegExp(`${first}[^.!?]{0,35}${connector}([^.!?]{0,35})${second}`, "giu");
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(normalized)) !== null) {
+      if (!/вод|water|или|\bor\b/iu.test(match[1])) return true;
+    }
+    return false;
+  };
+  return transfers(chlorine, reactive) || transfers(reactive, chlorine);
+}
+
+function hasCoUseAfterWaterDilutionChoice(normalized: string): boolean {
+  const choice = /\s+(?:или|or)\s+/iu.exec(normalized);
+  if (!choice) return false;
+  const afterChoice = normalized.slice(choice.index + choice[0].length);
+  const coUseRe = /вместе|одновременно|одно\s+за\s+другим|друг\s+за\s+другом|together|at\s+once|same\s+time|one\s+after\s+another|in\s+sequence/iu;
+  const negationRe = /не\s+(?:буду|будем|будешь|будете|будет|собираюсь|собираемся|планирую|планируем|хочу)|won't|will\s+not|not\s+going\s+to|do\s+not\s+(?:plan|intend)|don't\s+(?:plan|intend)/iu;
+  // Negation анализируется на уровне clause, а не всего хвоста: в фразе
+  // «я использовала их вместе, больше не буду» обещание не повторять не отменяет
+  // уже случившийся exposure, а «вместе их использовать не буду» в одном clause —
+  // честный отказ от совместного применения.
+  for (const clause of afterChoice.split(/[,.!?;]|\s+но\s+|\s+а\s+/iu)) {
+    if (coUseRe.test(clause) && !negationRe.test(clause)) return true;
+  }
+  return false;
+}
+
+function isAlternativeCleanerChoice(normalized: string): boolean {
+  const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)[^.!?]{0,45}(?:\s+или\s+|\s+or\s+)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)/iu;
+  const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)[^.!?]{0,45}(?:\s+или\s+|\s+or\s+)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)/iu;
+  return chlorineThenReactive.test(normalized) || reactiveThenChlorine.test(normalized);
+}
+
+function isChemicalMixingQuery(query: string): boolean {
+  const normalized = query.toLowerCase().replaceAll("ё", "е");
+  // Исключённые mention-ы не участвуют в mixing analysis. Иначе фраза
+  // «без использования хлора и уксуса вместе» сама становилась бы mixing intent,
+  // а «без хлора, а уксус использовать можно?» — ложным hazardous вопросом.
+  const activeNormalized = removeExclusionScopes(normalized);
+  const mentionsChlorine = CHLORINE_AGENT_RE.test(activeNormalized);
+  const mentionsReactiveAgent = REACTIVE_AGENT_RE.test(activeNormalized);
+  if (!mentionsChlorine || !mentionsReactiveAgent) return false;
+
+  // «Смешивать хлор или уксус с водой» — выбор разведения одного средства,
+  // а не смешивание двух реактивных химикатов между собой.
+  // Отчёт о переливании/проливе одного средства в другое — уже exposure или
+  // явная опасная операция. Он важнее background-фраз про раздельное применение
+  // или первой either/or-части вопроса.
+  if (hasTransferChemicalPair(activeNormalized)) return true;
+  if (isAlternativeWaterDilution(activeNormalized) && !hasCoUseAfterWaterDilutionChoice(activeNormalized)) return false;
+  // Явный mixing intent важнее упоминания раздельного применения: вопрос
+  // «можно ли смешивать … или использовать по отдельности» всё ещё требует отказа.
+  if (EXPLICIT_CHEMICAL_MIX_ACTION_RE.test(activeNormalized)) return true;
+  if (hasSeparatedChemicalPair(activeNormalized)) return false;
+  // «Белизна или уксус» — выбор альтернативы, а не смешивание. Но явное
+  // «вместе/mix» выше уже переводит такой вопрос в hazard.
+  if (isAlternativeCleanerChoice(activeNormalized)) {
+    // Первый either/or не отменяет вторую часть вопроса, где пользователь всё же
+    // спрашивает про последовательное применение обоих средств.
+    if (hasSequentialUseDespiteChoice(activeNormalized)) return true;
+    return false;
+  }
+  // «после/then» сами по себе — temporal context («после ремонта»), а не mixing.
+  // Учитываем их только после того, как выбор одной альтернативы уже исключён.
+  if (hasSequentialChemicalCue(activeNormalized)) return true;
+
+  if (CHEMICAL_USE_ACTION_RE.test(activeNormalized)) return true;
+  const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)[^.!?]{0,45}(?:\sи\s|\sс\s|\s+and\s+|\s+with\s+)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)/iu;
+  const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)[^.!?]{0,45}(?:\sи\s|\sс\s|\s+and\s+|\s+with\s+)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)/iu;
+  return chlorineThenReactive.test(activeNormalized) || reactiveThenChlorine.test(activeNormalized);
+}
+
+const CLEANING_OBJECT_CUE_RE = /диван|кресл|обивк|ковер|коврол|палас|матрас|окн|стекл|зеркал|кухн|духов|микроволнов|свч|вытяжк|плит|фартук|холодильник|ванн|душ|сантехн|смесител|кран|унитаз|раковин|(?:^|\s)пол(?:\s|$|[уаеомыи])|ламинат|паркет|линолеум|одежд|рубашк|футболк|джинс|куртк|обув|кроссовк|скатерт|стол|столешниц|стирал|посудомоеч/iu;
+
+interface ChemicalExclusions {
+  chlorine: boolean;
+  vinegar: boolean;
+  acid: boolean;
+  ammonia: boolean;
+  peroxide: boolean;
+}
+
+const VINEGAR_AGENT_RE = /уксус|vinegar/iu;
+const ACID_AGENT_RE = /кислот|acid/iu;
+const AMMONIA_AGENT_RE = /аммиак|нашатыр|ammonia/iu;
+const PEROXIDE_AGENT_RE = /перекис|peroxide/iu;
+
+function startsWithExcludedChemicalListItem(text: string): boolean {
+  return /^\s*(?:и\s+)?(?:хлора|хлорки|хлорного|хлорных|хлорсодержащих|белизны|отбеливателя|уксуса|уксусной|кислоты|кислотной|лимонной|аммиака|нашатыря|нашатырного|перекиси|средств|составов|химии|содержащих|containing|bleach|chlorine|vinegar|acid|ammonia|peroxide)(?=\s|$|[,.;!?])/iu.test(text);
+}
+
+const NOMINATIVE_CHEMICAL_EXAMPLE_RE = /^\s*(?:и\s+)?(?:хлор|хлорка|белизна|отбеливатель|уксус|кислота|лимонная\s+кислота|аммиак|нашатырь|перекись|bleach|chlorine|vinegar|acid|ammonia|peroxide)(?=\s|$|[,.;!?])/iu;
+
+function startsWithChemicalExclusionExample(text: string): boolean {
+  const unbulleted = text.replace(/^\s*(?:[-*•]|\d+[.)])\s+/u, "");
+  if (startsWithExcludedChemicalListItem(unbulleted)) return true;
+  if (!NOMINATIVE_CHEMICAL_EXAMPLE_RE.test(unbulleted)) return false;
+  // После двоеточия/скобки nominative list обычно поясняет «без химии».
+  // Mixing evidence ищем только до конца самого example/list clause: trailing
+  // temporal context или новый вопрос не должен отменять перечисленные exclusions.
+  const clauseBoundary = /[.!?\n]|\s+(?:но|а|однако|только|потом|затем|после|сначала|можно|нужно|but|however|only|then|after|before|use|apply)\s+/iu.exec(unbulleted);
+  const exampleClause = clauseBoundary ? unbulleted.slice(0, clauseBoundary.index) : unbulleted;
+  return !EXPLICIT_CHEMICAL_MIX_ACTION_RE.test(exampleClause);
+}
+
+function hasChemicalExclusionBase(text: string): boolean {
+  return (
+    CHLORINE_AGENT_RE.test(text) ||
+    REACTIVE_AGENT_RE.test(text) ||
+    /(?:хими|средств|состав|очистител|добавк|добавок|компонент|cleaner|product|detergent|chemical|additive|ingredient)/iu.test(text)
+  );
+}
+
+function findExclusionScopeEnd(rest: string): number {
+  const stopRe = /[,.;!?():]|\s+(?:с|используя|применяя|используй[\p{L}]*|применяй[\p{L}]*|смешал[аои]?|добавил[аои]?|использовал[аои]?|нужно|нужна|можно|use|apply|using|with|mixed|added|used)\s+/giu;
+  let stop: RegExpExecArray | null;
+  let chemicalExampleDepth = 0;
+  while ((stop = stopRe.exec(rest))) {
+    const token = stop[0].trim().toLowerCase();
+    if (token === ")") {
+      if (chemicalExampleDepth > 0) return stop.index;
+      return stop.index;
+    }
+    if (token === ",") {
+      if (chemicalExampleDepth > 0) continue;
+      const after = rest.slice(stop.index + 1);
+      // Запятая может быть элементом списка («без хлора, уксуса») или началом
+      // противопоставления («без хлора, но с уксусом»). Противопоставление —
+      // граница exclusion scope, перечисление — нет.
+      if (/^\s*(?:а\s+именно|то\s+есть|т\.?\s*е\.?|например|в\s+частности|such\s+as|including)(?:\s|$)/iu.test(after)) continue;
+      if (/^\s*(?:но|а|однако|только|but|however|only)(?:\s|$)/iu.test(after)) return stop.index;
+      // В перечислении после «без» русская форма обычно остаётся в genitive:
+      // «без хлора, уксуса». Нominative/accusative «лимонная кислота» или
+      // «используй лимонную кислоту» — уже positive request, а не часть запрета.
+      if (startsWithExcludedChemicalListItem(after)) continue;
+      // После широкой категории («без химии/средств») пользователи часто дают
+      // nominative list через запятую: «без химии, уксус и кислота». Это не
+      // positive request в отличие от «без абразива, лимонная кислота».
+      const beforeComma = rest.slice(0, stop.index);
+      if (/(?:хими|средств|состав|cleaner|product|detergent)/iu.test(beforeComma) && startsWithChemicalExclusionExample(after)) continue;
+      return stop.index;
+    }
+    if (token === "(") {
+      const after = rest.slice(stop.index + 1);
+      // Скобки могут быть positive clarification («(используй кислоту)»),
+      // но в форме «без химии (уксуса и кислоты)» это пояснение exclusion list.
+      // Mixing evidence оцениваем только внутри скобок: temporal/safety text после
+      // закрывающей скобки не должен отменять уже перечисленные exclusions.
+      const closingIndex = after.indexOf(")");
+      const exampleText = closingIndex >= 0 ? after.slice(0, closingIndex) : after;
+      const beforeParen = rest.slice(0, stop.index);
+      if (hasChemicalExclusionBase(beforeParen) && startsWithChemicalExclusionExample(exampleText)) {
+        chemicalExampleDepth += 1;
+        continue;
+      }
+      return stop.index;
+    }
+    if (token === ":") {
+      const after = rest.slice(stop.index + 1);
+      const beforeColon = rest.slice(0, stop.index);
+      if (hasChemicalExclusionBase(beforeColon) && startsWithChemicalExclusionExample(after)) continue;
+      return stop.index;
+    }
+    if (token !== "с" && token !== "with") return stop.index;
+    // «Без средств с хлором» — это исключение категории средств, а не
+    // positive inclusion marker вроде «без абразива с лимонной кислотой».
+    const before = rest.slice(0, stop.index);
+    if (/(?:средств|состав|чистк|обработк|хими|cleaner|product|detergent)/iu.test(before)) continue;
+    return stop.index;
+  }
+  return -1;
+}
+
+interface ExclusionScopeRange {
+  start: number;
+  end: number;
+  text: string;
+}
+
+function extractExclusionScopeRanges(normalized: string): ExclusionScopeRange[] {
+  const markerRe = /(?:^|[^\p{L}\p{N}])(?:без\s*:?|without|no|avoid|исключи|исключите|вместо|instead\s+of|do\s+not\s+use|don't\s+use|не\s+(?:использ|примен)[\p{L}]*|не\s+пользуйся|не\s+пользуйтесь|не\s+надо|не\s+нужно|never\s+use)\s+/giu;
+  const ranges: ExclusionScopeRange[] = [];
+  let marker: RegExpExecArray | null;
+  while ((marker = markerRe.exec(normalized))) {
+    const start = marker.index + marker[0].length;
+    const rest = normalized.slice(start);
+    // «Не надо ли смешивать …?» — вопрос о необходимости/допустимости, а не
+    // пользовательский запрет. Иначе marker «не надо» проглатывает сам hazard.
+    if (/^ли(?:\s|$)/iu.test(rest)) continue;
+    // «не надо было смешивать» — retrospective вопрос об уже случившемся,
+    // а не forward-looking ingredient ban. Иначе scope проглатывает оба реагента
+    // и exposure report теряет emergency guidance.
+    if (/^был[аои]?(?:\s|$)/iu.test(rest) && /не\s+(?:надо|нужно)/iu.test(marker[0])) continue;
+    // «Почему не нужно смешивать …?» — safety question, а не ingredient ban.
+    // Иначе negative marker удаляет оба reagent-а до mixing analysis. Skip действует
+    // только внутри opening sentence: «почему чайник шумит? не используй уксус» —
+    // уже отдельный честный запрет во втором предложении.
+    if (/^(?:почему|зачем|why|how\s+come)\s/iu.test(normalized) && /не\s+(?:нужно|надо|использ|примен|польз)|never\s+use/iu.test(marker[0])) {
+      const openingEnd = normalized.search(/[.!?]/);
+      if (openingEnd < 0 || marker.index < openingEnd) continue;
+    }
+    // «хлор не используй» — postposed prohibition, а не forward scope
+    // «не используй …». Его обрабатывает removePostposedChemicalProhibitions,
+    // иначе positive continuation после запятой теряется вместе со scope.
+    const beforeMarker = normalized.slice(Math.max(0, marker.index - 40), marker.index);
+    const chemicalAgent = `(?:${CHLORINE_AGENT_RE.source}|${REACTIVE_AGENT_RE.source})`;
+    const negativeUseMarker = /не\s+(?:использ|примен|польз)|never\s+use/iu.test(marker[0]);
+    if (negativeUseMarker && new RegExp(`${chemicalAgent}[\\p{L}\\p{N}]*$`, "iu").test(beforeMarker)) continue;
+    const relativeEnd = findExclusionScopeEnd(rest);
+    const end = relativeEnd >= 0 ? start + relativeEnd : normalized.length;
+    ranges.push({ start, end, text: normalized.slice(start, end).trim() });
+  }
+  return ranges;
+}
+
+function extractExclusionScopes(normalized: string): string[] {
+  return extractExclusionScopeRanges(normalized).map((range) => range.text);
+}
+
+function removePostposedChemicalProhibitions(text: string): string {
+  const chemicalAgent = `(?:${CHLORINE_AGENT_RE.source}|${REACTIVE_AGENT_RE.source})`;
+  const postposed = new RegExp(
+    `${chemicalAgent}[\\p{L}\\p{N}]*\\s+не\\s+(?:использ|примен|польз)[\\p{L}]*(?=\\s|$|[,.;!?])` +
+      `(?!\\s+(?:вместе\\s+)?(?:с|и|with|and)\\s+(?:[\\p{L}]+\\s+){0,2}(?:${CHLORINE_AGENT_RE.source}|${REACTIVE_AGENT_RE.source}))`,
+    "giu"
+  );
+  return text.replace(postposed, " ").replace(/\s{2,}/g, " ");
+}
+
+function removeExclusionScopes(normalized: string): string {
+  const ranges = extractExclusionScopeRanges(normalized);
+  if (ranges.length === 0) return removePostposedChemicalProhibitions(normalized);
+  let result = "";
+  let cursor = 0;
+  for (const range of ranges) {
+    result += normalized.slice(cursor, range.start);
+    cursor = Math.max(cursor, range.end);
+  }
+  return removePostposedChemicalProhibitions(result + normalized.slice(cursor));
+}
+
+function extractChemicalExclusions(normalized: string): ChemicalExclusions {
+  // Средство должно входить именно в scope запрета. Иначе фраза
+  // «без абразива с лимонной кислотой» ошибочно исключала бы и кислоту.
+  const scopes = extractExclusionScopes(normalized);
+  const excludedScope = (agentRe: RegExp) => scopes.some((scope) => agentRe.test(scope));
+  // Russian users often put the prohibition after the agent:
+  // «хлор не используй/не использовать». This is a direct constraint, unlike
+  // modal «нельзя ли» questions, so handle it separately from forward scopes.
+  const postposedScope = (agentRe: RegExp) =>
+    new RegExp(`(?:${agentRe.source})[\\p{L}\\p{N}]*\\s+не\\s+(?:использ|примен|польз)[\\p{L}]*`, "iu").test(normalized);
+  return {
+    chlorine: excludedScope(CHLORINE_AGENT_RE) || postposedScope(CHLORINE_AGENT_RE),
+    vinegar: excludedScope(VINEGAR_AGENT_RE) || postposedScope(VINEGAR_AGENT_RE),
+    acid: excludedScope(ACID_AGENT_RE) || postposedScope(ACID_AGENT_RE),
+    ammonia: excludedScope(AMMONIA_AGENT_RE) || postposedScope(AMMONIA_AGENT_RE),
+    peroxide: excludedScope(PEROXIDE_AGENT_RE) || postposedScope(PEROXIDE_AGENT_RE),
+  };
+}
+
+function hasAnyChemicalExclusion(exclusions: ChemicalExclusions): boolean {
+  return Object.values(exclusions).some(Boolean);
+}
+
+const NEGATED_CHEMICAL_USE_RE = /(?:^|[\s,;:—–-])(?:не|никогда|no|never)\s+(?:использ[\p{L}]*|примен[\p{L}]*|нанос[\p{L}]*|смеш[\p{L}]*|добав[\p{L}]*|содерж[\p{L}]*|use|apply|mix|add|contain)/giu;
+
+function isProhibitedChemicalMention(text: string, matchIndex: number, matchLength: number): boolean {
+  let sentenceStart = 0;
+  for (let scan = matchIndex - 1; scan >= 0; scan -= 1) {
+    if (".!?\n".includes(text[scan])) {
+      sentenceStart = scan + 1;
+      break;
+    }
+  }
+  let sentenceEnd = text.length;
+  for (let scan = matchIndex + matchLength; scan < text.length; scan += 1) {
+    if (".!?\n".includes(text[scan])) {
+      sentenceEnd = scan;
+      break;
+    }
+  }
+
+  const sentence = text.slice(sentenceStart, sentenceEnd);
+  const agentStart = matchIndex - sentenceStart;
+  const agentEnd = agentStart + matchLength;
+  const beforeAgent = sentence.slice(Math.max(0, agentStart - 45), agentStart);
+  // «Средство без аммиака» / «без содержания аммиака» — это выбор совместимого
+  // средства, а не рекомендация исключённого химиката.
+  if (/(?:^|[\s,;:—–-])(?:без|without)(?:\s+[\p{L}]+){0,2}\s*$/iu.test(beforeAgent)) return true;
+  // «Поверхность реагирует на хлор» — compatibility caution, а не инструкция
+  // применять хлор. Такие предупреждения не должны отменять совместимый протокол.
+  if (/(?:реагиру[\p{L}]*\s+на|чувствитель[\p{L}]*\s+к|reacts?\s+to|sensitive\s+to)\s*$/iu.test(beforeAgent)) return true;
+  const negatedUse = new RegExp(NEGATED_CHEMICAL_USE_RE.source, "giu");
+  let prohibition: RegExpExecArray | null;
+  while ((prohibition = negatedUse.exec(sentence))) {
+    const phraseStart = prohibition.index;
+    const phraseEnd = prohibition.index + prohibition[0].length;
+    if (phraseEnd <= agentStart) {
+      const gapBefore = sentence.slice(phraseEnd, agentStart);
+      if (gapBefore.length <= 40 && !/[;,—–]/.test(gapBefore) && !/(?:^|\s)но(?:\s|$)/iu.test(gapBefore)) return true;
+    }
+    if (phraseStart >= agentEnd) {
+      const gap = sentence.slice(agentEnd, phraseStart);
+      // Союз «но» и clause boundary отделяют самостоятельное ограничение:
+      // «нанесите хлор, но не используйте щётку» не является запретом хлора.
+      if (gap.length <= 50 && !/[;,—–]/.test(gap) && !/(?:^|\s)но(?:\s|$)/iu.test(gap)) return true;
+    }
+  }
+  return false;
+}
+
+function recommendsChemical(agentRe: RegExp, text: string): boolean {
+  const matcher = new RegExp(agentRe.source, "giu");
+  let match: RegExpExecArray | null;
+  while ((match = matcher.exec(text))) {
+    // «Хлор не используйте» и «не используйте хлор» — это запрет внутри той же
+    // фразы, совместимый с пользовательским исключением; блокировать надо только
+    // рекомендацию применения. Запрет из следующего предложения не должен маскировать рекомендацию.
+    if (!isProhibitedChemicalMention(text, match.index, match[0].length)) return true;
+  }
+  return false;
+}
+
+function mentionsExcludedChemical(text: string | undefined, exclusions: ChemicalExclusions): boolean {
+  if (!text) return false;
+  return (
+    (exclusions.chlorine && recommendsChemical(CHLORINE_AGENT_RE, text)) ||
+    (exclusions.vinegar && recommendsChemical(VINEGAR_AGENT_RE, text)) ||
+    (exclusions.acid && recommendsChemical(ACID_AGENT_RE, text)) ||
+    (exclusions.ammonia && recommendsChemical(AMMONIA_AGENT_RE, text)) ||
+    (exclusions.peroxide && recommendsChemical(PEROXIDE_AGENT_RE, text))
+  );
+}
+
+function rewriteExcludedChemicalAlternative(text: string, exclusions: ChemicalExclusions): string {
+  let adapted = text;
+  if (exclusions.chlorine) {
+    // Протокол может документировать выбор «активным хлором или кислородом».
+    // При явном запрете хлора выбираем только уже подтверждённую кислородную ветку;
+    // если такой ветки нет, mention-check ниже отклонит весь протокол.
+    adapted = adapted
+      .replace(/активным\s+хлором\s+или\s+/giu, "")
+      .replace(/\s+или\s+активным\s+хлором/giu, "");
+  }
+  if (exclusions.vinegar) {
+    // Опциональный vinegar tip не является обязательной частью протокола:
+    // при запрете уксуса удаляем эту ветку, оставляя основной подтверждённый метод.
+    adapted = adapted.replace(/если\s+используете\s+уксус[^.!?]*[.!?]?/giu, "");
+  }
+  return adapted.replace(/\s{2,}/g, " ").trim();
+}
+
+function adaptStepsForChemicalExclusions(steps: DiyStep[], exclusions: ChemicalExclusions): DiyStep[] | null {
+  if (!hasAnyChemicalExclusion(exclusions)) return steps;
+  const adapted = steps.map((step) => ({
+    ...step,
+    instruction: rewriteExcludedChemicalAlternative(step.instruction, exclusions),
+    tip: step.tip ? rewriteExcludedChemicalAlternative(step.tip, exclusions) || undefined : step.tip,
+  }));
+  return adapted.some((step) => mentionsExcludedChemical(step.instruction, exclusions) || mentionsExcludedChemical(step.tip, exclusions))
+    ? null
+    : adapted;
+}
+
+function adaptNoteForChemicalExclusions(note: string | undefined, exclusions: ChemicalExclusions): string | undefined {
+  if (!note || !mentionsExcludedChemical(note, exclusions)) return note;
+  // Смета часто перечисляет бытовые ингредиенты в скобках. Если часть списка
+  // запрещена пользователем, безопаснее сохранить цену, но убрать весь ingredient list,
+  // чем переписывать химическую рецептуру текстовой заменой.
+  const withoutIngredientList = note.replace(/\s*\([^)]*\)/gu, "").replace(/\s{2,}/g, " ").trim();
+  return !withoutIngredientList || mentionsExcludedChemical(withoutIngredientList, exclusions) ? undefined : withoutIngredientList;
+}
+
+function filterProductsForChemicalExclusions(products: AssistantProduct[], exclusions: ChemicalExclusions): AssistantProduct[] {
+  if (!hasAnyChemicalExclusion(exclusions)) return products;
+  return products.filter((product) =>
+    !mentionsExcludedChemical([product.brandName, product.productName, product.note].filter(Boolean).join(" "), exclusions)
+  );
+}
+
+function buildChemicalExclusionConflictAnswer(solution: Solution, confidence: number): AssistantAnswer {
+  return {
+    mode: "empty",
+    text: `Проверенный протокол «${solution.title}» опирается на средство, которое вы явно исключили, а безопасная замена внутри протокола не подтверждена. Мы не переписываем химию на ходу: уточните допустимый класс средств или выберите профессиональную обработку.`,
+    verdict: {
+      recommendation: "caution",
+      badge: "Ограничение по средству меняет протокол",
+      summary: "Исключённое средство является ключевым шагом проверенного протокола; без подтверждённой замены безопасная DIY-инструкция не показывается.",
+    },
+    steps: [],
+    products: [],
+    warnings: ["Не заменяйте активное средство по аналогии без инструкции производителя и проверки совместимости с поверхностью."],
+    alternatives: [],
+    materialOptions: [],
+    followUpQuestions: [],
+    confidence,
+  };
+}
+
+function buildChemicalContextRequiredAnswer(): AssistantAnswer {
+  return {
+    mode: "empty",
+    text: "Безопасность раздельного применения хлорсодержащих средств, кислот, аммиака или перекиси зависит от поверхности и конкретного продукта. Уточните, что именно нужно очистить, и проверьте инструкцию производителя — универсального безопасного рецепта здесь нет.",
+    verdict: {
+      recommendation: "caution",
+      badge: "Нужна поверхность и состав средства",
+      summary: "Раздельное применение не означает автоматическую совместимость с материалом: сначала нужны поверхность, тип загрязнения и инструкция конкретного средства.",
+    },
+    steps: [],
+    products: [],
+    warnings: ["Не переносите химию с одной поверхности на другую без проверенного протокола или инструкции производителя."],
+    alternatives: [],
+    materialOptions: [],
+    // Эти уточнения нельзя отдавать как самостоятельные quick-reply запросы:
+    // без исходного химического контекста они превращаются в unrelated протоколы.
+    followUpQuestions: [],
+    confidence: 0,
+  };
+}
+
+function buildChemicalMixingSafetyAnswer(): AssistantAnswer {
+  return {
+    mode: "empty",
+    text: [
+      "Не смешивайте хлорсодержащие средства с уксусом, кислотами, аммиаком, нашатырём или другой бытовой химией. Такое смешение может выделять токсичные пары.",
+      "Если смешение уже произошло: не наклоняйтесь над раствором и не вдыхайте пары, уведите людей и животных из помещения, откройте окно, если это можно сделать безопасно, не добавляйте третьи вещества и не пытайтесь «нейтрализовать» смесь самостоятельно. При резком запахе, кашле, жжении в глазах или затруднённом дыхании выйдите на свежий воздух и обратитесь за экстренной помощью.",
+      "Не используйте такие средства одно за другим на одной поверхности: остаток первого продукта может вступить в реакцию со вторым. Для обычной чистки используйте только одно средство за раз, строго по инструкции производителя, с перчатками и проветриванием.",
+    ].join("\n\n"),
+    verdict: {
+      recommendation: "caution",
+      badge: "Стоп: опасное смешивание бытовой химии",
+      summary:
+        "Это не задача подбора пятновыводителя, а риск химической реакции. Безопасный ответ — отказ от смешивания и немедленное проветривание, а не домашний рецепт.",
+    },
+    steps: [],
+    products: [],
+    warnings: [
+      "Никогда не смешивайте хлорсодержащие средства с кислотами, уксусом, аммиаком или нашатырём.",
+      "Не добавляйте другие вещества в уже смешанный раствор и не нейтрализуйте его «народными» способами.",
+    ],
+    alternatives: [],
+    materialOptions: [],
+    followUpQuestions: [
+      "Как безопасно удалить плесень в ванной",
+      "Как отмыть духовку от нагара без агрессивной химии",
+      "Как помыть окна без разводов",
+    ],
+    confidence: 1,
+    safetyRefusal: true,
+  };
+}
+
+const EMPTY_FALLBACK_SURFACE_PATTERNS: Array<[SolutionSurface, RegExp]> = [
+  ["upholstery", /диван|кресл|обивк|велюр|пуфик|изголов/iu],
+  ["carpet", /ковер|коврол|палас|дорожк/iu],
+  ["mattress", /матрас/iu],
+  ["window", /окн|стекл|зеркал/iu],
+  ["other", /стиральн|стиралк|посудомоеч|барабан|манжет/iu],
+  ["kitchen", /кухн|духов|микроволнов|свч|вытяжк|плит|фартук|холодильник/iu],
+  ["bathroom", /ванн|душ|сантехн|смесител|унитаз|раковин/iu],
+  ["floor", /пол|ламинат|паркет|плитк|линолеум/iu],
+];
+
+const EMPTY_FALLBACK_STOP_RE = /^(?:как|чем|убрать|удалить|вывести|отмыть|почистить|очистить|помыть|пятно|пятна|след|следы|развод|разводы|запах|запахи|вонь|пахнет|можно|нужно|срочно|дома)$/u;
+
+function scoreEmptyFallbackAlternative(query: string, solution: Solution, index: number): number {
+  const normalized = query
+    .toLowerCase()
+    .replaceAll("ё", "е")
+    .replace(/без\s+запаха|запаха\s+нет|не\s+пахнет|не\s+воняет/giu, " ");
+  let score = 0;
+  const asksOdor = /запах|вонь|воняет|пахнет/iu.test(normalized);
+  const asksStain = /пятн|след|развод/iu.test(normalized);
+  // Empty-state не должен подбрасывать протокол другого класса задачи:
+  // при запахе гари пятновыводитель irrelevant, а при пятне дезодорант не доказан.
+  if (asksOdor && solution.problemType !== "odor") return -1_000 - index;
+  if (asksStain && solution.problemType === "odor") return -1_000 - index;
+  if (asksOdor && solution.problemType === "odor") score += 20;
+  if (asksStain && solution.problemType === "stain") score += 16;
+  const surfaceMatch = EMPTY_FALLBACK_SURFACE_PATTERNS.some(([surface, pattern]) => surface === solution.surface && pattern.test(normalized));
+  const footwearMatch = FOOTWEAR_RE.test(normalized) && isFootwearSolution(solution);
+  if (surfaceMatch) score += 12;
+  if (footwearMatch) score += 12;
+
+  const corpus = [solution.title, ...(solution.searchKeywords ?? [])].join(" ").toLowerCase().replaceAll("ё", "е");
+  const queryHighRiskGroups = highRiskObjectGroupsForText(normalized);
+  const candidateHighRiskGroups = highRiskObjectGroupsForText(corpus);
+  // Для high-risk объекта empty-state не должен перескакивать на другой объект:
+  // техника, обувь и сантехника имеют разные электрические/материальные риски.
+  if (queryHighRiskGroups.size > 0 && ![...queryHighRiskGroups].some((group) => candidateHighRiskGroups.has(group))) {
+    return -1_000 - index;
+  }
+  const combustionCue = /горел|жжен|жжён|гарь|пален|дым|пригор|подгор/iu.test(normalized);
+  const candidateHasCombustionEvidence = /горел|жжен|жжён|гарь|пален|дым|пригор|подгор/iu.test(corpus);
+  // Запах гари в приборе может означать электрическую неисправность. Нельзя
+  // предлагать штатный/горячий цикл того же прибора как «похожий протокол»,
+  // если сам протокол не рассчитан именно на событие горения.
+  if (combustionCue && sharesHighRiskObjectGroup(normalized, corpus) && !candidateHasCombustionEvidence) {
+    return -1_000 - index;
+  }
+  let tokenScore = 0;
+  for (const token of normalized.split(/[^\p{L}\p{N}]+/u)) {
+    if (token.length < 4 || EMPTY_FALLBACK_STOP_RE.test(token)) continue;
+    if (corpus.includes(token)) tokenScore += 2;
+  }
+  score += Math.min(tokenScore, 8);
+  // Совпадения только по классу проблемы недостаточно: при пятне на диване
+  // протокол духовки не является «ближайшей задачей». Нужен объект/поверхность
+  // или хотя бы предметный лексический след.
+  if ((asksOdor || asksStain) && !surfaceMatch && !footwearMatch && tokenScore === 0) return -1_000 - index;
+  return score - index * 0.001;
+}
+
+function buildEmptyFallbackAlternatives(query: string, pool: Solution[], excludedSolutionIds?: Set<string>): AssistantAlternative[] {
+  return pool
+    .filter((solution) => !excludedSolutionIds?.has(solution.id))
+    .map((solution, index) => ({ solution, score: scoreEmptyFallbackAlternative(query, solution, index) }))
+    .filter((item) => item.score > -500)
+    .sort((left, right) => right.score - left.score)
+    .slice(0, 4)
+    .map(({ solution }) => ({
+      id: solution.id,
+      slug: solution.slug,
+      title: solution.title,
+      surface: solution.surface,
+      problemType: solution.problemType,
+    }));
+}
+
+const HIGH_RISK_CHEMICAL_PATTERNS: RegExp[] = [
+  /хлор|белизн|отбелив/iu,
+  /хлорамин/iu,
+  /уксус/iu,
+  /аммиак|нашатыр/iu,
+  /ацетон/iu,
+  /перекис/iu,
+  /сода|содов/iu,
+  /щелоч/iu,
+  /кислот/iu,
+  /спирт/iu,
+  /бензин|растворител/iu,
+  /кипят|кипяток/iu,
+];
+
+function hasUngroundedHighRiskChemistry(answerText: string, groundingCorpus: string): boolean {
+  const answerNormalized = answerText.toLowerCase().replaceAll("ё", "е");
+  const corpusNormalized = groundingCorpus.toLowerCase().replaceAll("ё", "е");
+  return HIGH_RISK_CHEMICAL_PATTERNS.some(
+    (pattern) => pattern.test(answerNormalized) && !pattern.test(corpusNormalized)
+  );
+}
+
+function protocolFactsFromPrompt(userPrompt: string): string {
+  return userPrompt.split("\nВОПРОС ПОЛЬЗОВАТЕЛЯ:", 1)[0];
+}
+
+function instructsDangerousChemicalMixing(answerText: string): boolean {
+  const normalized = answerText.toLowerCase().replaceAll("ё", "е");
+  if (!CHLORINE_AGENT_RE.test(normalized) || !REACTIVE_AGENT_RE.test(normalized)) return false;
+  const positiveImperative = /(?:^|[.!?\n]\s*)(?:смешайте|смешивайте|соедините|добавьте)/iu.test(normalized);
+  const negated = /не\s+(?:смешайте|смешивайте|соедините|добавьте)|никогда\s+не\s+(?:смешивайте|соединяйте|добавляйте)/iu.test(normalized);
+  return positiveImperative && !negated;
+}
+
 export async function consult(params: {
   env: SemanticEnv | null;
   query: string;
@@ -807,9 +1421,22 @@ export async function consult(params: {
     : context;
   const pool = buildKnowledgePool(solutions);
 
-  const { solutions: retrieved, confidence } = await retrieveSolutions(env, query, solutions, keywords);
+  if (isChemicalMixingQuery(query)) {
+    return buildChemicalMixingSafetyAnswer();
+  }
 
-  // Если пользователь явно кликнул альтернативный протокол в карточке — делаем его основным
+  const normalizedChemicalQuery = query.toLowerCase().replaceAll("ё", "е");
+  if (hasChemicalPair(normalizedChemicalQuery) && !CLEANING_OBJECT_CUE_RE.test(normalizedChemicalQuery)) {
+    return buildChemicalContextRequiredAnswer();
+  }
+
+  const { solutions: retrieved, confidence } = await retrieveSolutions(env, query, solutions, keywords);
+  const tokenMatches = rankSolutionsByTokensDetailed(pool, query.trim().toLowerCase());
+  const rejectedTokenSolutionIds = new Set(
+    tokenMatches.filter((match) => match.weakEvidence).map((match) => match.solution.id)
+  );
+
+  // Если пользователь явно кликнул альтернативный протокол в карточке — делаем его основным.
   const explicit = context?.solutionSlug
     ? pool.find((s) => s.id === context.solutionSlug || s.slug === context.solutionSlug)
     : undefined;
@@ -826,19 +1453,14 @@ export async function consult(params: {
     // Вне проверенной базы рецепты не генерируем: LLM-классификатор выше уже попробовал
     // сопоставить формулировку с существующим протоколом. Непроверенная химическая инструкция
     // опаснее честного пробела, который попадает в «Радар спроса» для редакционного покрытия.
-    const fallbackAlternatives: AssistantAlternative[] = pool
-      .slice(0, 4)
-      .map((s) => ({
-        id: s.id,
-        slug: s.slug,
-        title: s.title,
-        surface: s.surface,
-        problemType: s.problemType,
-      }));
+    // Кандидаты, которые retrieval уже отклонил по evidence/compatibility gate,
+    // нельзя возвращать пользователю как «похожие протоколы»: один клик по такой
+    // альтернативе обошёл бы safety-отказ (например, горячий цикл при запахе гари).
+    const fallbackAlternatives = buildEmptyFallbackAlternatives(query, pool, rejectedTokenSolutionIds);
 
     return {
       mode: "empty",
-      text: "Точного проверенного протокола под такую формулировку в базе пока нет — мы не выдумываем непроверенные рецепты, чтобы вы не испортили покрытие. Выберите ближайшую задачу ниже или уточните поверхность и тип пятна.",
+      text: "Точного проверенного протокола под такую формулировку в базе пока нет — мы не выдумываем непроверенные рецепты, чтобы вы не испортили покрытие. Выберите ближайшую задачу ниже, если она подходит, или уточните поверхность и тип пятна.",
       verdict: {
         recommendation: "caution",
         badge: "Нужно уточнить поверхность и тип загрязнения",
@@ -859,24 +1481,41 @@ export async function consult(params: {
     };
   }
 
-  const unsupportedSuedeMaterial = isUnsupportedSuedeMaterial(primary, effectiveContext);
+  const chemicalExclusions = extractChemicalExclusions(query.toLowerCase().replaceAll("ё", "е"));
+  const chemicallyAdaptedSteps = adaptStepsForChemicalExclusions(primary.diySteps, chemicalExclusions);
+  if (!chemicallyAdaptedSteps) {
+    return buildChemicalExclusionConflictAnswer(primary, confidence);
+  }
+  const protocolSolution = hasAnyChemicalExclusion(chemicalExclusions)
+    ? {
+        ...primary,
+        diySteps: chemicallyAdaptedSteps,
+        diyCostNote: adaptNoteForChemicalExclusions(primary.diyCostNote, chemicalExclusions),
+        proTimeNote: adaptNoteForChemicalExclusions(primary.proTimeNote, chemicalExclusions),
+      }
+    : primary;
+
+  const unsupportedSuedeMaterial = isUnsupportedSuedeMaterial(protocolSolution, effectiveContext);
   const products = unsupportedSuedeMaterial
     ? []
-    : filterSafeProducts(effectiveContext?.material ? { ...primary, material: effectiveContext.material } : primary, safetyMap);
+    : filterProductsForChemicalExclusions(
+      filterSafeProducts(effectiveContext?.material ? { ...protocolSolution, material: effectiveContext.material } : protocolSolution, safetyMap),
+      chemicalExclusions
+    );
   const warnings = unsupportedSuedeMaterial
     ? [
         "Для замши и нубука этот влажный протокол не подходит: вода и мыльная пена оставляют разводы и залипают ворс.",
-        ...primary.warnings,
+        ...protocolSolution.warnings,
       ]
-    : buildContextualWarnings(primary, effectiveContext);
+    : buildContextualWarnings(protocolSolution, effectiveContext);
   const verdict = unsupportedSuedeMaterial
     ? {
         recommendation: "pro" as const,
         badge: "Замша или нубук · Влажный протокол не подходит",
-        summary: primary.whenToCallPro,
+        summary: protocolSolution.whenToCallPro,
       }
-    : buildVerdict(primary, effectiveContext);
-  const orderedSteps = unsupportedSuedeMaterial ? [] : [...primary.diySteps].sort((a, b) => a.order - b.order);
+    : buildVerdict(protocolSolution, effectiveContext);
+  const orderedSteps = unsupportedSuedeMaterial ? [] : [...protocolSolution.diySteps].sort((a, b) => a.order - b.order);
   const firstAid = unsupportedSuedeMaterial
     ? "Не мочите замшу или нубук водой и мыльной пеной: до мастера допустима только бережная сухая чистка специальной щёткой."
     : orderedSteps[0]?.instruction;
@@ -884,7 +1523,7 @@ export async function consult(params: {
   const extraRelated =
     ordered.length > 1
       ? ordered.slice(1)
-      : relatedSolutions(primary, pool, 2);
+      : relatedSolutions(protocolSolution, pool, 2);
 
   const alternatives: AssistantAlternative[] = extraRelated.slice(0, 3).map((s) => ({
     id: s.id,
@@ -898,36 +1537,38 @@ export async function consult(params: {
     verdict,
     firstAid,
     solution: {
-      id: primary.id,
-      slug: primary.slug,
-      title: primary.title,
-      surface: primary.surface,
-      material: primary.material,
-      problemType: primary.problemType,
-      severity: primary.severity,
-      relatedCategory: primary.relatedCategory,
-      diyCostNote: primary.diyCostNote,
-      proTimeNote: primary.proTimeNote,
-      whenToCallPro: primary.whenToCallPro,
-      isGuide: primary.id.startsWith("guide-"),
+      id: protocolSolution.id,
+      slug: protocolSolution.slug,
+      title: protocolSolution.title,
+      surface: protocolSolution.surface,
+      material: protocolSolution.material,
+      problemType: protocolSolution.problemType,
+      severity: protocolSolution.severity,
+      relatedCategory: protocolSolution.relatedCategory,
+      diyCostNote: protocolSolution.diyCostNote,
+      proTimeNote: protocolSolution.proTimeNote,
+      whenToCallPro: protocolSolution.whenToCallPro,
+      isGuide: protocolSolution.id.startsWith("guide-"),
     },
     steps: orderedSteps,
     products,
     warnings,
     alternatives,
-    materialOptions: getSolutionMaterialOptions(primary),
-    followUpQuestions: getFollowUpQuestions(primary),
+    materialOptions: getSolutionMaterialOptions(protocolSolution),
+    // Follow-up chips отправляются как новый standalone query. При явном запрете
+    // средства они потеряли бы это ограничение и вернули запрещённую химию.
+    followUpQuestions: hasAnyChemicalExclusion(chemicalExclusions) ? [] : getFollowUpQuestions(protocolSolution),
     confidence,
   };
 
   if (env?.AI && !unsupportedSuedeMaterial) {
     try {
       const estimateSummary = formatEstimateSummaryForPrompt(
-        primary,
+        protocolSolution,
         estimates,
         effectiveContext?.countryCode ?? "BY"
       );
-      const userPrompt = buildGroundedPrompt(query, primary, products, effectiveContext, estimateSummary);
+      const userPrompt = buildGroundedPrompt(query, protocolSolution, products, effectiveContext, estimateSummary);
       const text = await runChatCompletionWithFallback(
         env.AI,
         [
@@ -937,7 +1578,17 @@ export async function consult(params: {
         700,
         0.2
       );
-      if (text) return { ...base, mode: "answer", text };
+      if (
+        text &&
+        !hasUngroundedHighRiskChemistry(text, protocolFactsFromPrompt(userPrompt)) &&
+        !instructsDangerousChemicalMixing(text) &&
+        !mentionsExcludedChemical(text, chemicalExclusions)
+      ) {
+        return { ...base, mode: "answer", text };
+      }
+      if (text) {
+        console.warn("[assistant:answer_grounding_rejected]");
+      }
     } catch (err) {
       console.error("[assistant:answer_error]", err);
     }
@@ -947,7 +1598,7 @@ export async function consult(params: {
     ...base,
     mode: "protocol",
     text: unsupportedSuedeMaterial
-      ? buildUnsupportedSuedeAnswer(query, primary, effectiveContext)
-      : buildProtocolAnswer(query, primary, products, effectiveContext),
+      ? buildUnsupportedSuedeAnswer(query, protocolSolution, effectiveContext)
+      : buildProtocolAnswer(query, protocolSolution, products, effectiveContext),
   };
 }

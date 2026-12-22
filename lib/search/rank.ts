@@ -95,7 +95,7 @@ export const SOLUTION_CHEMICAL_ALIASES: Record<string, string[]> = {
     "матрас", "пот", "желтые", "чехол", "клещи",
   ],
   "guide-chistka-vanny-i-unitaza": [
-    "ванна", "акриловая", "чугунная", "эмаль", "унитаз", "раковина", "умывальник", "санфаянс", "желтизна", "ржавчина", "мочевой", "ободок",
+    "ванна", "акриловая", "чугунная", "эмаль", "унитаз", "раковина", "умывальник", "сантехника", "санфаянс", "желтизна", "ржавчина", "мочевой", "ободок",
   ],
   "guide-chistka-stiralnoi-mashiny": [
     "стиральная", "стиралка", "барабан", "манжета", "резинка", "лоток", "накипь", "болото",
@@ -157,9 +157,10 @@ const ODOR_OBJECT_CONTEXT_STEMS = new Set(
     "коридор", "прихожая", "спальня", "гостиная", "детская", "кладовая", "офис",
     "балкон", "лоджия", "подвал", "гараж", "машина", "автомобиль", "авто", "салон",
     "холодильник", "морозилка", "шкаф", "гардероб", "кухонный", "кухонная", "кухонных", "обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли", "ковер",
-    "душ", "душевая", "кабина",
-    "ковролин", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита", "чайник", "вытяжка", "камин",
-    "стиральная", "посудомоечная", "кондиционер", "увлажнитель",
+    "душ", "душевая", "кабина", "кран", "смеситель",
+    "ковролин", "палас", "дорожка", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита", "чайник", "вытяжка", "камин",
+    "стиральная", "стиралка", "посудомоечная", "кондиционер", "увлажнитель",
+    "футболка", "майка", "рубашка", "джинсы", "брюки", "шорты", "платье", "юбка", "кофта", "свитер", "толстовка", "блуза", "куртка", "пальто", "костюм", "пиджак",
   ].flatMap((w) => tokenizeRussianStems(w))
 );
 
@@ -192,6 +193,16 @@ const MATERIAL_CONTEXT_STEMS = new Set(
   ].flatMap((w) => tokenizeRussianStems(w))
 );
 
+/** Визуальные атрибуты («чёрный кран», «белая рубашка») уточняют объект,
+ * но не являются химическим источником загрязнения. Иначе слово «чёрный»
+ * ошибочно доказывает протокол пота/дезодоранта для любой чёрной вещи. */
+const ATTRIBUTE_CONTEXT_STEMS = new Set(
+  [
+    "белый", "белая", "белое", "белые", "белесый", "белёсый", "белесая", "белёсая", "беловатый", "беловатая", "черный", "чёрный", "черная", "чёрная", "черное", "чёрное", "черные", "чёрные",
+    "цвет", "цветной", "цветная", "светлый", "светлая", "темный", "тёмный", "темная", "тёмная", "матовый", "матовая", "глянцевый", "глянцевая",
+  ].flatMap((w) => tokenizeRussianStems(w))
+);
+
 /** Процесс/предмет стирки — полезный контекст домена, но не химический источник пятна или запаха. */
 const PROCESS_CONTEXT_STEMS = new Set(
   ["стирка", "белье", "белья"].flatMap((w) => tokenizeRussianStems(w))
@@ -216,7 +227,7 @@ const QUESTION_FUNCTION_WORDS = new Set([
   "и", "или", "ли", "же", "это", "там", "здесь", "есть", "была", "был", "было", "как", "что", "мне", "нам", "вам",
 ]);
 
-const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS, ...PROCESS_CONTEXT_STEMS, ...EVENT_CONTEXT_STEMS, ...GRAMMAR_CONTEXT_STEMS]);
+const NON_SOURCE_CONTEXT_STEMS = new Set([...SURFACE_OBJECT_CONTEXT_STEMS, ...MATERIAL_CONTEXT_STEMS, ...ATTRIBUTE_CONTEXT_STEMS, ...PROCESS_CONTEXT_STEMS, ...EVENT_CONTEXT_STEMS, ...GRAMMAR_CONTEXT_STEMS]);
 
 /** Служебные слова заголовков не являются химическим источником. Если после их исключения
  * в title остаётся вещество, которого пользователь не называл, протокол нельзя выбирать
@@ -261,26 +272,53 @@ const APPLIANCE_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["appliance:oven", stemsOf(["духовка", "духовой", "плита"])],
   ["appliance:kettle", stemsOf(["чайник"])],
   ["appliance:hood", stemsOf(["вытяжка"])],
-  ["appliance:washing", stemsOf(["стиральная"])],
+  ["appliance:washing", stemsOf(["стиральная", "стиралка"])],
   ["appliance:dishwasher", stemsOf(["посудомоечная"])],
   ["appliance:conditioner", stemsOf(["кондиционер", "увлажнитель"])],
   ["appliance:iron", stemsOf(["утюг"])],
 ];
 
-const SPECIALIZED_FIXTURE_STEMS = stemsOf(["камин", "душ", "душевая", "кабина", "унитаз", "раковина", "умывальник"]);
+const SPECIALIZED_FIXTURE_STEMS = stemsOf(["камин", "душ", "душевая", "кабина", "унитаз", "раковина", "умывальник", "сантехника", "санфаянс", "кран", "смеситель"]);
 // Налёт/отложения здесь технологически ожидаемы даже без точного названия вещества.
 // Духовка сюда не входит: неустановленный «налёт» не доказывает жир и не разрешает нагрев.
-const INHERENT_RESIDUE_OBJECT_STEMS = stemsOf(["камин", "душ", "душевая", "кабина", "чайник", "утюг"]);
+const INHERENT_RESIDUE_OBJECT_STEMS = stemsOf(["камин", "душ", "душевая", "кабина", "чайник", "утюг", "кран", "смеситель", "раковина", "унитаз", "сантехника", "санфаянс"]);
 const ANIMAL_OWNER_STEMS = stemsOf(["кошка", "кошки", "кот", "кота", "кошачья", "собака", "собаки", "пес", "пса", "собачья", "питомец", "животное", "хомяк", "кролик", "лоток"]);
 const ANIMAL_HAIR_NOUN_STEMS = stemsOf(["шерсть", "шерсти", "шерстью"]);
 const ANIMAL_URINE_EVIDENCE_STEMS = stemsOf(["моча", "писал", "описался", "метка", "пометил", "напрудил", "написал"]);
 
-const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело", "дым"]);
+/** true — чёрный/матовый/PVD финиш относится именно к сантехнике, а не к соседней столешнице/мебели. */
+function hasFixtureAttachedFinishCue(normalizedRaw: string): boolean {
+  const words = normalizedRaw.split(/[^a-zа-я0-9]+/u).filter(Boolean);
+  const stemAt = (index: number) => tokenizeRussianStems(words[index] ?? "")[0];
+  const objectStemAt = (index: number) => {
+    const stem = stemAt(index);
+    return stem && SURFACE_OBJECT_CONTEXT_STEMS.has(stem) ? stem : undefined;
+  };
+  const attributiveLocationStems = new Set(tokenizeRussianStems("кухонный"));
+  return words.some((word, index) => {
+    if (!/^(?:черн|матов|pvd)/iu.test(word)) return false;
+    // Притягательная позиция перед существительным: «чёрной матовой сантехнике».
+    // «Кухонном» здесь adjectival modifier («чёрном кухонном кране»), а не сам объект финиша.
+    for (let scan = index + 1; scan <= Math.min(words.length - 1, index + 3); scan += 1) {
+      const owner = objectStemAt(scan);
+      if (owner && attributiveLocationStems.has(owner)) continue;
+      if (owner) return SPECIALIZED_FIXTURE_STEMS.has(owner);
+    }
+    // Постпозитивная позиция: «смеситель чёрного цвета», «кран чёрный матовый».
+    for (let scan = index - 1; scan >= Math.max(0, index - 2); scan -= 1) {
+      const owner = objectStemAt(scan);
+      if (owner) return SPECIALIZED_FIXTURE_STEMS.has(owner);
+    }
+    return false;
+  });
+}
+
+const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "горелым", "горелой", "жженый", "жжёный", "жженого", "жженым", "жженой", "гарь", "паленый", "паленым", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело", "дым"]);
 const INDEPENDENT_SMOKE_STEMS = stemsOf(["дым", "гарь"]);
 const MELTING_HAZARD_STEMS = stemsOf(["плавится", "оплавилась", "оплавленный", "искрит"]);
-const BURN_EVENT_STEMS = stemsOf(["горелый", "горелого", "паленый", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело"]);
+const BURN_EVENT_STEMS = stemsOf(["горелый", "горелого", "горелым", "горелой", "жженый", "жжёный", "жженого", "жженым", "жженой", "паленый", "паленым", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело"]);
 const COMBUSTION_EVIDENCE_STEMS = stemsOf([
-  "горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым", "пригорело", "подгорело", "плавится", "электрика", "сигарета", "сигаретный", "табак",
+  "горелый", "горелого", "горелым", "горелой", "жженый", "жжёный", "жженого", "жженым", "жженой", "гарь", "паленый", "паленым", "пригоревший", "подгоревший", "дым", "пригорело", "подгорело", "плавится", "электрика", "сигарета", "сигаретный", "табак",
 ]);
 
 const LOCATION_OBJECT_STEMS = stemsOf([
@@ -295,11 +333,23 @@ function highRiskObjectGroups(stems: Set<string>): Set<string> {
   for (const [group, groupStems] of APPLIANCE_OBJECT_GROUPS) {
     if ([...groupStems].some((stem) => stems.has(stem))) groups.add(group);
   }
-  const machineAppliance = stemsOf(["стиральная", "посудомоечная"]);
+  const machineAppliance = stemsOf(["стиральная", "стиралка", "посудомоечная"]);
   if ([...VEHICLE_OBJECT_STEMS].some((stem) => stems.has(stem)) && ![...machineAppliance].some((stem) => stems.has(stem))) {
     groups.add("vehicle");
   }
   return groups;
+}
+
+export function highRiskObjectGroupsForText(text: string): Set<string> {
+  return highRiskObjectGroups(new Set(tokenizeRussianStems(text)));
+}
+
+/** true — две фразы относятся к одному high-risk объекту (прибор, обувь и т.п.). */
+export function sharesHighRiskObjectGroup(queryText: string, candidateText: string): boolean {
+  const queryGroups = highRiskObjectGroupsForText(queryText);
+  if (queryGroups.size === 0) return false;
+  const candidateGroups = highRiskObjectGroupsForText(candidateText);
+  return [...queryGroups].some((group) => candidateGroups.has(group));
 }
 
 const BROAD_OBJECT_GROUPS: Array<[string, Set<string>]> = [
@@ -307,7 +357,7 @@ const BROAD_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["carpet", stemsOf(["ковер", "ковролин", "дорожка", "палас"])],
   ["mattress", stemsOf(["матрас"])],
   ["table-linen", stemsOf(["скатерть"])],
-  ["bathroom", stemsOf(["ванная", "ванна", "туалет", "санузел", "душ", "душевая", "кабина", "унитаз", "раковина", "умывальник", "сантехника", "санфаянс"])],
+  ["bathroom", stemsOf(["ванная", "ванна", "туалет", "санузел", "душ", "душевая", "кабина", "унитаз", "раковина", "умывальник", "сантехника", "санфаянс", "кран", "смеситель"])],
   ["storage", stemsOf(["шкаф", "гардероб"])],
   ["balcony", stemsOf(["балкон", "лоджия"])],
   ["circulation", stemsOf(["коридор", "прихожая"])],
@@ -323,7 +373,7 @@ const BROAD_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["material:wood", stemsOf(["дерево", "деревянный"])],
   ["material:ceramic", stemsOf(["керамика", "керамический"])],
   ["glazing", stemsOf(["окно", "стекло", "стеклопакет", "рама", "подоконник", "зеркало"])],
-  ["clothing", stemsOf(["одежда", "пуховик"])],
+  ["clothing", stemsOf(["одежда", "пуховик", "футболка", "майка", "рубашка", "джинсы", "брюки", "шорты", "платье", "юбка", "кофта", "свитер", "толстовка", "блуза", "куртка", "пальто", "костюм", "пиджак"])],
 ];
 
 function objectGroups(stems: Set<string>): Set<string> {
@@ -996,6 +1046,12 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
         (queryHardMaterial && !candidateSupportsQueryMaterial && !woodFloorCareCompatible && !exactApplianceObjectHit) ||
         (queryDelicateLeather && !candidateDelicateLeather && !s.id.startsWith("guide-")) ||
         unsupportedDelicateTextile;
+      // Чёрное матовое/PVD-покрытие — отдельный высокорисковый финиш. Если пользователь
+      // просто сказал «смеситель/кран», нельзя молча подменять объект протоколом,
+      // чьи запреты и допуски написаны именно для чёрного матового покрытия.
+      const candidateDarkMatteFinish = /ч[её]рн|матов|pvd/iu.test(s.material ?? "");
+      const queryDarkMatteFinishCue = hasFixtureAttachedFinishCue(normalizedRaw);
+      const darkMatteFinishMismatch = candidateDarkMatteFinish && queryBathroomFixtureObject && !queryDarkMatteFinishCue;
       const genericProblemEvidenceHit = genericQueryProblemStems.some(
         (stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)
       );
@@ -1048,7 +1104,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       hits += objectPrimaryHits * 2 + objectTitleHits * 2;
       const broadGeneralGuide = s.id === "guide-generalnaya-uborka-kvartiry";
       const sourceMissing = problemSourceStems.size > 0 && odorSourceHits === 0;
-      const weakEvidence = applianceMismatch || objectMismatch || materialMismatch || genericProblemMismatch || routineSourceMismatch || eventMismatch || animalHairUrineMismatch || urineEvidenceMissing || combustionMismatch || sourceMissing || (isOdorQuery
+      const weakEvidence = applianceMismatch || objectMismatch || materialMismatch || darkMatteFinishMismatch || genericProblemMismatch || routineSourceMismatch || eventMismatch || animalHairUrineMismatch || urineEvidenceMissing || combustionMismatch || sourceMissing || (isOdorQuery
         ? !odorRelevant || specificNonEventPrimaryHits === 0
         : specificPrimaryHits === 0 && !broadGeneralGuide);
 

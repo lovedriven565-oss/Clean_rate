@@ -11,7 +11,7 @@ import { getFallbackCompanies } from "../lib/db/fallback.js";
 import { SITE_DOMAIN, SITE_MONOGRAM, SITE_NAME, SITE_TLD, SITE_URL, absoluteUrl, pageAlternates } from "../lib/site.js";
 import { isValidPhone } from "../lib/telegram.js";
 import { isObviousAutomationRequest, verifyTurnstile } from "../lib/security/guard.js";
-import { sanitizeDemandSearchQuery } from "../lib/search/demand.js";
+import { extractDemandTopicQuery, sanitizeDemandSearchQuery } from "../lib/search/demand.js";
 
 const realFetch = globalThis.fetch;
 const envBackup = { ...process.env };
@@ -300,6 +300,15 @@ describe("input hardening", () => {
     assert.equal(sanitizeDemandSearchQuery("encodeURIComponent(e)"), null);
     assert.equal(sanitizeDemandSearchQuery("http://169.254.169.254/latest/meta-data"), null);
     assert.ok((sanitizeDemandSearchQuery("слово ".repeat(50)) ?? "").length <= 80);
+
+    const topicCorpus = ["пятно кофе на диване", "запах пластика в квартире", "следы на ковролине в офисе"];
+    assert.equal(
+      extractDemandTopicQuery("у Ольги на улице Ленина 15 пятно кофе на диване", topicCorpus),
+      "пятно кофе на диване"
+    );
+    assert.equal(extractDemandTopicQuery("запах горелого пластика в квартире", topicCorpus), "запах пластика в квартире");
+    assert.equal(extractDemandTopicQuery("у Ольги на улице Ленина 15", topicCorpus), null);
+  assert.equal(extractDemandTopicQuery("Петрова-пятно на диване", topicCorpus), "пятно на диване");
   });
 
   it("rejects an oversized assistant payload before parsing it", async () => {
@@ -312,5 +321,40 @@ describe("input hardening", () => {
       })
     );
     assert.equal(res.status, 413);
+  });
+
+  it("requires a JSON content type so cross-site simple-form posts cannot spend AI budget", async () => {
+    const { POST } = await import("../app/api/assistant/route.js");
+    const res = await POST(
+      new Request("http://localhost/api/assistant", {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: JSON.stringify({ message: "вино на диване" }),
+      })
+    );
+    assert.equal(res.status, 415);
+  });
+
+  it("enforces the assistant body cap on the actual stream, not only content-length", async () => {
+    const { POST } = await import("../app/api/assistant/route.js");
+    const res = await POST(
+      new Request("http://localhost/api/assistant", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: `а${"б".repeat(20_000)}` }),
+      })
+    );
+    assert.equal(res.status, 413);
+  });
+
+  it("keeps assistant demand capture Zero-PII and includes it in demand radar", () => {
+    const route = readFileSync("app/api/assistant/route.ts", "utf8");
+    assert.match(route, /extractDemandTopicQuery/);
+    assert.match(route, /capture: "domain-topic-v2"/);
+    assert.match(route, /!answer\.safetyRefusal/);
+    assert.doesNotMatch(route, /query:\s*parsed\.data\.message\.slice/);
+    const queries = readFileSync("lib/db/queries.ts", "utf8");
+    assert.match(queries, /entity_id IN \('search', 'assistant'\)/);
+    assert.match(queries, /meta\.capture !== "domain-topic-v2"/);
   });
 });

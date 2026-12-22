@@ -54,24 +54,33 @@ export function tooManyRequests() {
 }
 
 /**
- * Строгий лимит для дорогих операций (фото-ИИ): в отличие от checkRateLimit,
+ * Строгий лимит для дорогих операций (платный ИИ): в отличие от checkRateLimit,
  * отсутствие биндинга или сбой в production — это "unavailable", а не пропуск.
  * В dev/тестах без Workers-контекста возвращаем "ok", чтобы локально работало.
  */
 export type StrictLimitResult = "ok" | "limited" | "unavailable";
 
-export async function checkPhotoRateLimit(request: Request): Promise<StrictLimitResult> {
+/** Строгий лимит для платных AI-операций: сбой защиты в production закрывает endpoint. */
+export async function checkStrictRateLimit(
+  request: Request,
+  limiter: LimiterName | "PHOTO_LIMITER",
+  scope: string
+): Promise<StrictLimitResult> {
   try {
     const ctx = await getCloudflareContext({ async: true });
-    const binding = (ctx.env as Partial<Record<"PHOTO_LIMITER", RateLimit>>).PHOTO_LIMITER;
+    const binding = (ctx.env as Partial<Record<LimiterName | "PHOTO_LIMITER", RateLimit>>)[limiter];
     if (!binding) {
       return process.env.NODE_ENV === "production" ? "unavailable" : "ok";
     }
-    const { success } = await binding.limit({ key: `photo:${clientIp(request)}` });
+    const { success } = await binding.limit({ key: `${scope}:${clientIp(request)}` });
     return success ? "ok" : "limited";
   } catch {
     return process.env.NODE_ENV === "production" ? "unavailable" : "ok";
   }
+}
+
+export async function checkPhotoRateLimit(request: Request): Promise<StrictLimitResult> {
+  return checkStrictRateLimit(request, "PHOTO_LIMITER", "photo");
 }
 
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
