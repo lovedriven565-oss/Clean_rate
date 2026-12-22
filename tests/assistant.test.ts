@@ -1763,15 +1763,14 @@ describe("assistant consultant", () => {
   });
 
   it("honors nominative parenthesized exclusions before trailing context", async () => {
-    const answer = await consult({
-      env: null,
-      query: "накипь в чайнике без химии (уксус и лимонная кислота) потом можно ли смешивать другие средства",
-      solutions,
-      keywords,
-      safetyMap: emptySafety,
-    });
-    assert.equal(answer.mode, "empty");
-    assert.equal(answer.solution, undefined);
+    for (const query of [
+      "накипь в чайнике без химии (уксус и лимонная кислота) потом можно ли смешивать другие средства",
+      "накипь в чайнике без химии: уксус и лимонная кислота потом можно ли смешивать другие средства",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.equal(answer.solution, undefined, query);
+    }
   });
 
   it("honors explanatory chemical lists after a broad chemistry ban", async () => {

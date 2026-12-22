@@ -870,9 +870,19 @@ function startsWithChemicalExclusionExample(text: string): boolean {
   if (startsWithExcludedChemicalListItem(unbulleted)) return true;
   if (!NOMINATIVE_CHEMICAL_EXAMPLE_RE.test(unbulleted)) return false;
   // После двоеточия/скобки nominative list обычно поясняет «без химии».
-  // Но если дальше описано случайное смешивание, это exposure report и его
-  // нельзя проглатывать exclusion scope.
-  return !EXPLICIT_CHEMICAL_MIX_ACTION_RE.test(text);
+  // Mixing evidence ищем только до конца самого example/list clause: trailing
+  // temporal context или новый вопрос не должен отменять перечисленные exclusions.
+  const clauseBoundary = /[.!?\n]|\s+(?:но|а|однако|только|потом|затем|после|сначала|можно|нужно|but|however|only|then|after|before|use|apply)\s+/iu.exec(unbulleted);
+  const exampleClause = clauseBoundary ? unbulleted.slice(0, clauseBoundary.index) : unbulleted;
+  return !EXPLICIT_CHEMICAL_MIX_ACTION_RE.test(exampleClause);
+}
+
+function hasChemicalExclusionBase(text: string): boolean {
+  return (
+    CHLORINE_AGENT_RE.test(text) ||
+    REACTIVE_AGENT_RE.test(text) ||
+    /(?:хими|средств|состав|очистител|cleaner|product|detergent|chemical)/iu.test(text)
+  );
 }
 
 function findExclusionScopeEnd(rest: string): number {
@@ -912,7 +922,8 @@ function findExclusionScopeEnd(rest: string): number {
       // закрывающей скобки не должен отменять уже перечисленные exclusions.
       const closingIndex = after.indexOf(")");
       const exampleText = closingIndex >= 0 ? after.slice(0, closingIndex) : after;
-      if (startsWithChemicalExclusionExample(exampleText)) {
+      const beforeParen = rest.slice(0, stop.index);
+      if (hasChemicalExclusionBase(beforeParen) && startsWithChemicalExclusionExample(exampleText)) {
         chemicalExampleDepth += 1;
         continue;
       }
@@ -920,7 +931,8 @@ function findExclusionScopeEnd(rest: string): number {
     }
     if (token === ":") {
       const after = rest.slice(stop.index + 1);
-      if (startsWithChemicalExclusionExample(after)) continue;
+      const beforeColon = rest.slice(0, stop.index);
+      if (hasChemicalExclusionBase(beforeColon) && startsWithChemicalExclusionExample(after)) continue;
       return stop.index;
     }
     if (token !== "с" && token !== "with") return stop.index;
