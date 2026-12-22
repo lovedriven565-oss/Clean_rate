@@ -1663,6 +1663,19 @@ describe("assistant consultant", () => {
     }
   });
 
+  it("does not reject a chlorine-free protocol merely because its steps forbid chlorine", async () => {
+    const answer = await consult({
+      env: null,
+      query: "пот на диване без хлора",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "protocol");
+    assert.ok(answer.solution, "expected a matching sweat protocol");
+    assert.ok(answer.steps.some((step) => /энзимный очиститель/i.test(step.instruction)));
+  });
+
   it("honors explicit chlorine and vinegar exclusions in mold instructions and products", async () => {
     const answer = await consult({
       env: null,

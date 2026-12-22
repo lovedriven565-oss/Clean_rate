@@ -883,14 +883,31 @@ function hasAnyChemicalExclusion(exclusions: ChemicalExclusions): boolean {
   return Object.values(exclusions).some(Boolean);
 }
 
+const PROHIBITED_USE_IN_WINDOW_RE = /(?:^|[\s,;.!?(])(?:не|никогда|no|never)\s+(?:использ[\p{L}]*|примен[\p{L}]*|нанос[\p{L}]*|смеш[\p{L}]*|добав[\p{L}]*|use|apply|mix|add)/iu;
+
+function recommendsChemical(agentRe: RegExp, text: string): boolean {
+  const matcher = new RegExp(agentRe.source, "giu");
+  let match: RegExpExecArray | null;
+  while ((match = matcher.exec(text))) {
+    const window = text.slice(
+      Math.max(0, match.index - 60),
+      Math.min(text.length, match.index + match[0].length + 80)
+    );
+    // «Хлор не используйте» и «не используйте хлор» — это запрет, совместимый
+    // с пользовательским исключением; блокировать надо только рекомендацию применения.
+    if (!PROHIBITED_USE_IN_WINDOW_RE.test(window)) return true;
+  }
+  return false;
+}
+
 function mentionsExcludedChemical(text: string | undefined, exclusions: ChemicalExclusions): boolean {
   if (!text) return false;
   return (
-    (exclusions.chlorine && CHLORINE_AGENT_RE.test(text)) ||
-    (exclusions.vinegar && VINEGAR_AGENT_RE.test(text)) ||
-    (exclusions.acid && ACID_AGENT_RE.test(text)) ||
-    (exclusions.ammonia && AMMONIA_AGENT_RE.test(text)) ||
-    (exclusions.peroxide && PEROXIDE_AGENT_RE.test(text))
+    (exclusions.chlorine && recommendsChemical(CHLORINE_AGENT_RE, text)) ||
+    (exclusions.vinegar && recommendsChemical(VINEGAR_AGENT_RE, text)) ||
+    (exclusions.acid && recommendsChemical(ACID_AGENT_RE, text)) ||
+    (exclusions.ammonia && recommendsChemical(AMMONIA_AGENT_RE, text)) ||
+    (exclusions.peroxide && recommendsChemical(PEROXIDE_AGENT_RE, text))
   );
 }
 
