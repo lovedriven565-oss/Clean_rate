@@ -84,22 +84,23 @@ export function EditorialArticlePage({
                 <KindIcon kind={article.kind} className="size-4" />
                 {article.eyebrow}
               </div>
-              <h1 className="mt-5 max-w-4xl font-display text-3xl font-bold leading-[1.06] tracking-[-0.04em] text-foreground sm:text-5xl">
-                {article.title}
-              </h1>
-              <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">{article.teaser}</p>
 
-              <div className="data-surface mt-7 rounded-panel border border-teal/18 p-5 shadow-card sm:p-6">
+              <div className="data-surface mt-5 rounded-panel border border-teal/18 p-4 shadow-card sm:p-5">
                 <div className="flex items-start gap-3">
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-control bg-teal text-white">
+                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-control bg-teal text-white sm:size-10">
                     <Sparkles aria-hidden className="size-5" />
                   </span>
                   <div>
                     <p className="font-data text-[11px] font-bold uppercase tracking-[0.16em] text-teal">Прямой ответ</p>
-                    <p className="mt-2 text-base font-semibold leading-7 text-foreground sm:text-lg sm:leading-8">{article.directAnswer}</p>
+                    <p className="mt-1.5 text-sm font-semibold leading-6 text-foreground sm:text-base sm:leading-7">{article.directAnswer}</p>
                   </div>
                 </div>
               </div>
+
+              <h1 className="mt-5 max-w-4xl font-display text-3xl font-bold leading-[1.06] tracking-[-0.04em] text-foreground sm:text-5xl">
+                {article.title}
+              </h1>
+              <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">{article.teaser}</p>
             </div>
 
             <aside className="data-surface rounded-panel border border-border p-5 shadow-card lg:sticky lg:top-24">
@@ -148,12 +149,12 @@ export function EditorialArticlePage({
                 <p className="font-data text-[11px] font-bold uppercase tracking-[0.16em] text-brand">Таблица выбора</p>
                 <h2 className="mt-1 font-display text-xl font-bold tracking-tight">{article.comparison.caption}</h2>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[620px] border-collapse text-left text-sm">
+              <div>
+                <table className="w-full table-fixed border-collapse text-left text-xs sm:text-sm">
                   <thead>
                     <tr className="border-b border-border bg-secondary/60">
                       {article.comparison.columns.map((column) => (
-                        <th key={column} scope="col" className="px-4 py-3 font-bold text-foreground">{column}</th>
+                        <th key={column} scope="col" className="break-words px-2 py-2.5 font-bold text-foreground sm:px-4 sm:py-3">{column}</th>
                       ))}
                     </tr>
                   </thead>
@@ -161,7 +162,7 @@ export function EditorialArticlePage({
                     {article.comparison.rows.map((row) => (
                       <tr key={row.join("|")} className="border-b border-border/70 last:border-0">
                         {row.map((cell, index) => (
-                          <td key={`${row[0]}-${index}`} className={cn("px-4 py-3.5 align-top leading-6", index === 0 ? "font-semibold text-foreground" : "text-foreground/78")}>
+                          <td key={`${row[0]}-${index}`} className={cn("break-words px-2 py-3 align-top leading-5 sm:px-4 sm:py-3.5 sm:leading-6", index === 0 ? "font-semibold text-foreground" : "text-foreground/78")}>
                             {cell}
                           </td>
                         ))}
