@@ -1685,6 +1685,19 @@ describe("assistant consultant", () => {
     assert.ok(answer.steps.some((step) => /лимонную кислоту/i.test(step.instruction)));
   });
 
+  it("keeps the citric-acid kettle method when only optional vinegar is excluded", async () => {
+    const answer = await consult({
+      env: null,
+      query: "накипь в чайнике без уксуса",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "nakip-v-chaynike");
+    assert.ok(answer.steps.some((step) => /лимонную кислоту/i.test(step.instruction)));
+    assert.ok(answer.steps.every((step) => !/уксус/i.test(`${step.instruction} ${step.tip ?? ""}`)));
+  });
+
   it("does not reject a chlorine-free protocol merely because its steps forbid chlorine", async () => {
     const answer = await consult({
       env: null,

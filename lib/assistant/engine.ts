@@ -865,7 +865,7 @@ function findExclusionScopeEnd(rest: string): number {
       // Запятая может быть элементом списка («без хлора, уксуса») или началом
       // противопоставления («без хлора, но с уксусом»). Противопоставление —
       // граница exclusion scope, перечисление — нет.
-      if (!/^\s*(?:но|а|однако|but|however)(?:\s|$)/iu.test(after)) continue;
+      if (!/^\s*(?:но|а|однако|только|but|however|only)(?:\s|$)/iu.test(after)) continue;
       return stop.index;
     }
     if (token !== "с" && token !== "with") return stop.index;
@@ -979,6 +979,11 @@ function rewriteExcludedChemicalAlternative(text: string, exclusions: ChemicalEx
       .replace(/активным\s+хлором\s+или\s+/giu, "")
       .replace(/\s+или\s+активным\s+хлором/giu, "");
   }
+  if (exclusions.vinegar) {
+    // Опциональный vinegar tip не является обязательной частью протокола:
+    // при запрете уксуса удаляем эту ветку, оставляя основной подтверждённый метод.
+    adapted = adapted.replace(/если\s+используете\s+уксус[^.!?]*[.!?]?/giu, "");
+  }
   return adapted.replace(/\s{2,}/g, " ").trim();
 }
 
@@ -987,7 +992,7 @@ function adaptStepsForChemicalExclusions(steps: DiyStep[], exclusions: ChemicalE
   const adapted = steps.map((step) => ({
     ...step,
     instruction: rewriteExcludedChemicalAlternative(step.instruction, exclusions),
-    tip: step.tip ? rewriteExcludedChemicalAlternative(step.tip, exclusions) : step.tip,
+    tip: step.tip ? rewriteExcludedChemicalAlternative(step.tip, exclusions) || undefined : step.tip,
   }));
   return adapted.some((step) => mentionsExcludedChemical(step.instruction, exclusions) || mentionsExcludedChemical(step.tip, exclusions))
     ? null
