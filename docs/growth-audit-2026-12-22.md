@@ -190,7 +190,7 @@ node scripts/search-console-report.mjs \
 | `/pyatna-na-odezhde` Lighthouse mobile | performance 93, accessibility 100, best practices 100, SEO 100; LCP 2.70с, CLS 0, TBT 204мс |
 | axe-core mobile | 0 violations на `/`, `/ceny`, `/contacts`, `/pyatna-na-odezhde` |
 | Горизонтальный overflow | 320/360/390px: document width равен viewport на ключевых страницах |
-| Новые URL локально | `/ceny`, `/contacts`, `/pyatna-na-odezhde`, `/ceny/data.csv` — 200 |
+| Новые URL локально | `/ceny`, `/contacts`, `/pyatna-na-odezhde`, `/ceny/data.csv` — 200; 91 внутренняя ссылка этих страниц — без битых |
 | Локальный sitemap | 124 URL, включая `/ceny`, `/contacts`, `/pyatna-na-odezhde` |
 | CSV-датасет | 128 строк: 12 категорийных и 116 задачных ценовых точек, только BY/RU, без пустого города |
 | OG/canonical/schema | у `/ceny` и `/pyatna-na-odezhde` генерируются предметные `opengraph-image`; canonical корректен, один H1, JSON-LD парсится |
