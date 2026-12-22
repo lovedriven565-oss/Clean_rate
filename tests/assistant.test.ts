@@ -1780,6 +1780,19 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.diyCostNote, "2 – 8 BYN / ≈50 – 250 ₽");
   });
 
+  it("keeps compatible ammonia-free alternatives when ammonia is excluded", async () => {
+    const answer = await consult({
+      env: null,
+      query: "сажа на стекле камина без аммиака",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "protocol");
+    assert.equal(answer.solution?.slug, "sazha-na-stekle-kamina");
+    assert.ok(answer.steps.some((step) => step.instruction.includes("золы")));
+  });
+
   it("does not reject a chlorine-free protocol merely because its steps forbid chlorine", async () => {
     const answer = await consult({
       env: null,

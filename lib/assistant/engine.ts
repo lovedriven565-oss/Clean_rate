@@ -959,7 +959,7 @@ function hasAnyChemicalExclusion(exclusions: ChemicalExclusions): boolean {
   return Object.values(exclusions).some(Boolean);
 }
 
-const NEGATED_CHEMICAL_USE_RE = /(?:^|[\s,;:—–-])(?:не|никогда|no|never)\s+(?:использ[\p{L}]*|примен[\p{L}]*|нанос[\p{L}]*|смеш[\p{L}]*|добав[\p{L}]*|use|apply|mix|add)/giu;
+const NEGATED_CHEMICAL_USE_RE = /(?:^|[\s,;:—–-])(?:не|никогда|no|never)\s+(?:использ[\p{L}]*|примен[\p{L}]*|нанос[\p{L}]*|смеш[\p{L}]*|добав[\p{L}]*|содерж[\p{L}]*|use|apply|mix|add|contain)/giu;
 
 function isProhibitedChemicalMention(text: string, matchIndex: number, matchLength: number): boolean {
   let sentenceStart = 0;
@@ -980,6 +980,10 @@ function isProhibitedChemicalMention(text: string, matchIndex: number, matchLeng
   const sentence = text.slice(sentenceStart, sentenceEnd);
   const agentStart = matchIndex - sentenceStart;
   const agentEnd = agentStart + matchLength;
+  const beforeAgent = sentence.slice(Math.max(0, agentStart - 45), agentStart);
+  // «Средство без аммиака» / «без содержания аммиака» — это выбор совместимого
+  // средства, а не рекомендация исключённого химиката.
+  if (/(?:^|[\s,;:—–-])(?:без|without)(?:\s+[\p{L}]+){0,2}\s*$/iu.test(beforeAgent)) return true;
   const negatedUse = new RegExp(NEGATED_CHEMICAL_USE_RE.source, "giu");
   let prohibition: RegExpExecArray | null;
   while ((prohibition = negatedUse.exec(sentence))) {
