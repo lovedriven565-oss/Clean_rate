@@ -1742,6 +1742,30 @@ describe("assistant consultant", () => {
     assert.equal(answer.steps.length, 0);
   });
 
+  it("honors colon-introduced chemical lists after a broad chemistry ban", async () => {
+    for (const query of [
+      "накипь в чайнике без химии: уксуса и лимонной кислоты",
+      "накипь в чайнике без химии: уксус и лимонная кислота",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.equal(answer.solution, undefined, query);
+      assert.equal(answer.steps.length, 0, query);
+    }
+  });
+
+  it("does not swallow an exposure report that starts with chemicals after a colon", async () => {
+    const answer = await consult({
+      env: null,
+      query: "я без перчаток: хлор и уксус смешались, что делать",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.safetyRefusal, true);
+  });
+
   it("keeps the citric-acid kettle method when only optional vinegar is excluded", async () => {
     const answer = await consult({
       env: null,

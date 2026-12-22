@@ -855,6 +855,17 @@ function startsWithExcludedChemicalListItem(text: string): boolean {
   return /^\s*(?:и\s+)?(?:хлора|хлорки|хлорного|хлорных|хлорсодержащих|белизны|отбеливателя|уксуса|уксусной|кислоты|кислотной|лимонной|аммиака|нашатыря|нашатырного|перекиси|средств|составов|химии|содержащих|containing|bleach|chlorine|vinegar|acid|ammonia|peroxide)(?=\s|$|[,.;!?])/iu.test(text);
 }
 
+const NOMINATIVE_CHEMICAL_EXAMPLE_RE = /^\s*(?:и\s+)?(?:хлор|хлорка|белизна|отбеливатель|уксус|кислота|лимонная\s+кислота|аммиак|нашатырь|перекись|bleach|chlorine|vinegar|acid|ammonia|peroxide)(?=\s|$|[,.;!?])/iu;
+
+function startsWithChemicalExclusionExample(text: string): boolean {
+  if (startsWithExcludedChemicalListItem(text)) return true;
+  if (!NOMINATIVE_CHEMICAL_EXAMPLE_RE.test(text)) return false;
+  // После двоеточия/скобки nominative list обычно поясняет «без химии».
+  // Но если дальше описано случайное смешивание, это exposure report и его
+  // нельзя проглатывать exclusion scope.
+  return !EXPLICIT_CHEMICAL_MIX_ACTION_RE.test(text);
+}
+
 function findExclusionScopeEnd(rest: string): number {
   const stopRe = /[,.;!?():]|\s+(?:с|используя|применяя|используй[\p{L}]*|применяй[\p{L}]*|смешал[аои]?|добавил[аои]?|использовал[аои]?|нужно|нужна|можно|use|apply|using|with|mixed|added|used)\s+/giu;
   let stop: RegExpExecArray | null;
@@ -876,7 +887,12 @@ function findExclusionScopeEnd(rest: string): number {
       const after = rest.slice(stop.index + 1);
       // Скобки могут быть positive clarification («(используй кислоту)»),
       // но в форме «без химии (уксуса и кислоты)» это пояснение exclusion list.
-      if (startsWithExcludedChemicalListItem(after)) continue;
+      if (startsWithChemicalExclusionExample(after)) continue;
+      return stop.index;
+    }
+    if (token === ":") {
+      const after = rest.slice(stop.index + 1);
+      if (startsWithChemicalExclusionExample(after)) continue;
       return stop.index;
     }
     if (token !== "с" && token !== "with") return stop.index;
