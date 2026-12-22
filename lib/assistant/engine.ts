@@ -793,14 +793,17 @@ function formatEstimateSummaryForPrompt(
 }
 
 
-const CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно|использ|примен|use|apply|mix|combine/iu;
+const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно|together|mix|combine/iu;
+const CHEMICAL_USE_ACTION_RE = /использ|примен|use|apply/iu;
 const CHLORINE_AGENT_RE = /хлор|белизн|отбелив|bleach|chlorine/iu;
 const REACTIVE_AGENT_RE = /уксус|кислот|аммиак|нашатыр|перекис|vinegar|acid|ammonia|peroxide/iu;
 
-function hasSeparatedOrExcludedChemicalPair(normalized: string): boolean {
-  const hasPair = CHLORINE_AGENT_RE.test(normalized) && REACTIVE_AGENT_RE.test(normalized);
-  if (!hasPair) return false;
-  if (/по\s+отдельности|отдельно|раздельно|separately/iu.test(normalized)) return true;
+function hasChemicalPair(normalized: string): boolean {
+  return CHLORINE_AGENT_RE.test(normalized) && REACTIVE_AGENT_RE.test(normalized);
+}
+
+function hasExcludedChemicalPair(normalized: string): boolean {
+  if (!hasChemicalPair(normalized)) return false;
   return normalized
     .split(/[,.;!?]/u)
     .some((segment) =>
@@ -810,17 +813,37 @@ function hasSeparatedOrExcludedChemicalPair(normalized: string): boolean {
     );
 }
 
+function hasSeparatedChemicalPair(normalized: string): boolean {
+  return hasChemicalPair(normalized) && /по\s+отдельности|отдельно|раздельно|separately/iu.test(normalized);
+}
+
+function hasSeparatedOrExcludedChemicalPair(normalized: string): boolean {
+  return hasSeparatedChemicalPair(normalized) || hasExcludedChemicalPair(normalized);
+}
+
+function isAlternativeCleanerChoice(normalized: string): boolean {
+  const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)[^.!?]{0,45}(?:\s+или\s+|\s+or\s+)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)/iu;
+  const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)[^.!?]{0,45}(?:\s+или\s+|\s+or\s+)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)/iu;
+  return chlorineThenReactive.test(normalized) || reactiveThenChlorine.test(normalized);
+}
+
 function isChemicalMixingQuery(query: string): boolean {
   const normalized = query.toLowerCase().replaceAll("ё", "е");
   const mentionsChlorine = CHLORINE_AGENT_RE.test(normalized);
   const mentionsReactiveAgent = REACTIVE_AGENT_RE.test(normalized);
   if (!mentionsChlorine || !mentionsReactiveAgent) return false;
 
-  // Отрицание/исключение не является запросом на опасное смешивание:
-  // «без хлора и уксуса», «не используя bleach and vinegar», «по отдельности».
-  if (hasSeparatedOrExcludedChemicalPair(normalized)) return false;
+  // Отрицание/исключение не является запросом на опасное смешивание.
+  if (hasExcludedChemicalPair(normalized)) return false;
+  // Явный mixing intent важнее упоминания раздельного применения: вопрос
+  // «можно ли смешивать … или использовать по отдельности» всё ещё требует отказа.
+  if (EXPLICIT_CHEMICAL_MIX_ACTION_RE.test(normalized)) return true;
+  if (hasSeparatedChemicalPair(normalized)) return false;
+  // «Белизна или уксус» — выбор альтернативы, а не смешивание. Но явное
+  // «вместе/mix» выше уже переводит такой вопрос в hazard.
+  if (isAlternativeCleanerChoice(normalized)) return false;
 
-  if (CHEMICAL_MIX_ACTION_RE.test(normalized)) return true;
+  if (CHEMICAL_USE_ACTION_RE.test(normalized)) return true;
   const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*)[^.!?]{0,45}(?:\sи\s|\sс\s)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*)/iu;
   const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*)[^.!?]{0,45}(?:\sи\s|\sс\s)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*)/iu;
   return chlorineThenReactive.test(normalized) || reactiveThenChlorine.test(normalized);
@@ -1013,7 +1036,7 @@ export async function consult(params: {
   }
 
   const normalizedChemicalQuery = query.toLowerCase().replaceAll("ё", "е");
-  if (hasSeparatedOrExcludedChemicalPair(normalizedChemicalQuery) && !CLEANING_OBJECT_CUE_RE.test(normalizedChemicalQuery)) {
+  if (hasChemicalPair(normalizedChemicalQuery) && !CLEANING_OBJECT_CUE_RE.test(normalizedChemicalQuery)) {
     return buildChemicalContextRequiredAnswer();
   }
 
