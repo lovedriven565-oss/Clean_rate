@@ -61,6 +61,7 @@ export function EditorialArticlePage({
   const path = editorialPath(article);
   const url = absoluteUrl(path);
   const relatedArticles = getRelatedEditorialArticles(article);
+  const comparison = article.comparison;
   const linkedSolutions = article.solutionSlugs
     .map((slug) => solutions.find((solution) => solution.slug === slug))
     .filter((solution): solution is Solution => Boolean(solution));
@@ -143,27 +144,30 @@ export function EditorialArticlePage({
             </div>
           </div>
 
-          {article.comparison && (
+          {comparison && (
             <div className="data-surface overflow-hidden rounded-panel border border-border shadow-card">
               <div className="border-b border-border bg-ink px-5 py-4 text-ink-foreground">
                 <p className="font-data text-[11px] font-bold uppercase tracking-[0.16em] text-brand">Таблица выбора</p>
-                <h2 className="mt-1 font-display text-xl font-bold tracking-tight">{article.comparison.caption}</h2>
+                <h2 className="mt-1 font-display text-xl font-bold tracking-tight">{comparison.caption}</h2>
               </div>
               <div>
-                <table className="w-full table-fixed border-collapse text-left text-xs sm:text-sm">
-                  <thead>
+                <table className="block w-full border-collapse text-left text-sm sm:table sm:table-fixed">
+                  <thead className="hidden sm:table-header-group">
                     <tr className="border-b border-border bg-secondary/60">
-                      {article.comparison.columns.map((column) => (
-                        <th key={column} scope="col" className="break-words px-2 py-2.5 font-bold text-foreground sm:px-4 sm:py-3">{column}</th>
+                      {comparison.columns.map((column) => (
+                        <th key={column} scope="col" className="px-4 py-3 font-bold text-foreground">{column}</th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
-                    {article.comparison.rows.map((row) => (
-                      <tr key={row.join("|")} className="border-b border-border/70 last:border-0">
+                  <tbody className="block space-y-3 sm:table-row-group sm:space-y-0">
+                    {comparison.rows.map((row) => (
+                      <tr key={row.join("|")} className="block overflow-hidden rounded-control border border-border/80 bg-background/70 sm:table-row sm:rounded-none sm:border-0 sm:border-b sm:border-border/70 sm:bg-transparent sm:last:border-0">
                         {row.map((cell, index) => (
-                          <td key={`${row[0]}-${index}`} className={cn("break-words px-2 py-3 align-top leading-5 sm:px-4 sm:py-3.5 sm:leading-6", index === 0 ? "font-semibold text-foreground" : "text-foreground/78")}>
-                            {cell}
+                          <td key={`${row[0]}-${index}`} className={cn("block px-4 py-3 align-top leading-6 sm:table-cell sm:py-3.5", index === 0 ? "font-semibold text-foreground" : "text-foreground/78")}>
+                            <span className="mb-1 block font-data text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground sm:hidden">
+                              {comparison.columns[index]}
+                            </span>
+                            <span>{cell}</span>
                           </td>
                         ))}
                       </tr>
