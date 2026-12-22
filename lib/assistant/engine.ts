@@ -876,6 +876,7 @@ function findExclusionScopeEnd(rest: string): number {
       // Запятая может быть элементом списка («без хлора, уксуса») или началом
       // противопоставления («без хлора, но с уксусом»). Противопоставление —
       // граница exclusion scope, перечисление — нет.
+      if (/^\s*(?:а\s+именно|то\s+есть|т\.?\s*е\.?|например|в\s+частности|such\s+as|including)(?:\s|$)/iu.test(after)) continue;
       if (/^\s*(?:но|а|однако|только|but|however|only)(?:\s|$)/iu.test(after)) return stop.index;
       // В перечислении после «без» русская форма обычно остаётся в genitive:
       // «без хлора, уксуса». Нominative/accusative «лимонная кислота» или

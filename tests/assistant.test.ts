@@ -1742,6 +1742,18 @@ describe("assistant consultant", () => {
     assert.equal(answer.steps.length, 0);
   });
 
+  it("honors explanatory chemical lists after a broad chemistry ban", async () => {
+    for (const query of [
+      "накипь в чайнике без химии, а именно уксуса и лимонной кислоты",
+      "накипь в чайнике без химии, то есть уксуса и лимонной кислоты",
+      "накипь в чайнике без химии, например уксуса и лимонной кислоты",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.mode, "empty", query);
+      assert.equal(answer.solution, undefined, query);
+    }
+  });
+
   it("honors colon-introduced chemical lists after a broad chemistry ban", async () => {
     for (const query of [
       "накипь в чайнике без химии: уксуса и лимонной кислоты",
