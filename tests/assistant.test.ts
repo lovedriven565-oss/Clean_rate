@@ -1663,6 +1663,18 @@ describe("assistant consultant", () => {
     }
   });
 
+  it("does not treat vinegar use as mixing when chlorine is explicitly ruled out", async () => {
+    for (const query of [
+      "плесень в ванной без хлора, а уксус использовать можно",
+      "плесень в ванной без хлора, но можно ли использовать уксус",
+      "как убрать плесень в ванной без хлора с помощью уксуса",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.safetyRefusal, undefined, query);
+      assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya", query);
+    }
+  });
+
   it("recognizes chemical exclusions after compact punctuation and inside product-category phrasing", async () => {
     for (const query of ["плесень в ванной,без хлора", "плесень в ванной без средств с хлором", "плесень в ванной без хлора, уксуса", "плесень в ванной без средств, содержащих хлор", "плесень в ванной (без хлора)", "плесень в ванной, не используй хлор", "плесень в ванной без чистки с хлором"]) {
       const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });

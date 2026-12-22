@@ -802,12 +802,6 @@ function hasChemicalPair(normalized: string): boolean {
   return CHLORINE_AGENT_RE.test(normalized) && REACTIVE_AGENT_RE.test(normalized);
 }
 
-function hasExcludedChemicalPair(normalized: string): boolean {
-  if (!hasChemicalPair(normalized)) return false;
-  const exclusions = extractChemicalExclusions(normalized);
-  return exclusions.chlorine && (exclusions.vinegar || exclusions.acid || exclusions.ammonia || exclusions.peroxide);
-}
-
 function hasSeparatedChemicalPair(normalized: string): boolean {
   return hasChemicalPair(normalized) && /по\s+отдельности|отдельно|раздельно|separately/iu.test(normalized);
 }
@@ -820,24 +814,26 @@ function isAlternativeCleanerChoice(normalized: string): boolean {
 
 function isChemicalMixingQuery(query: string): boolean {
   const normalized = query.toLowerCase().replaceAll("ё", "е");
-  const mentionsChlorine = CHLORINE_AGENT_RE.test(normalized);
-  const mentionsReactiveAgent = REACTIVE_AGENT_RE.test(normalized);
+  // Исключённые mention-ы не участвуют в mixing analysis. Иначе фраза
+  // «без использования хлора и уксуса вместе» сама становилась бы mixing intent,
+  // а «без хлора, а уксус использовать можно?» — ложным hazardous вопросом.
+  const activeNormalized = removeExclusionScopes(normalized);
+  const mentionsChlorine = CHLORINE_AGENT_RE.test(activeNormalized);
+  const mentionsReactiveAgent = REACTIVE_AGENT_RE.test(activeNormalized);
   if (!mentionsChlorine || !mentionsReactiveAgent) return false;
 
-  // Отрицание/исключение не является запросом на опасное смешивание.
-  if (hasExcludedChemicalPair(normalized)) return false;
   // Явный mixing intent важнее упоминания раздельного применения: вопрос
   // «можно ли смешивать … или использовать по отдельности» всё ещё требует отказа.
-  if (EXPLICIT_CHEMICAL_MIX_ACTION_RE.test(normalized)) return true;
-  if (hasSeparatedChemicalPair(normalized)) return false;
+  if (EXPLICIT_CHEMICAL_MIX_ACTION_RE.test(activeNormalized)) return true;
+  if (hasSeparatedChemicalPair(activeNormalized)) return false;
   // «Белизна или уксус» — выбор альтернативы, а не смешивание. Но явное
   // «вместе/mix» выше уже переводит такой вопрос в hazard.
-  if (isAlternativeCleanerChoice(normalized)) return false;
+  if (isAlternativeCleanerChoice(activeNormalized)) return false;
 
-  if (CHEMICAL_USE_ACTION_RE.test(normalized)) return true;
+  if (CHEMICAL_USE_ACTION_RE.test(activeNormalized)) return true;
   const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*)[^.!?]{0,45}(?:\sи\s|\sс\s)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*)/iu;
   const reactiveThenChlorine = /(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*)[^.!?]{0,45}(?:\sи\s|\sс\s)[^.!?]{0,45}(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*)/iu;
-  return chlorineThenReactive.test(normalized) || reactiveThenChlorine.test(normalized);
+  return chlorineThenReactive.test(activeNormalized) || reactiveThenChlorine.test(activeNormalized);
 }
 
 const CLEANING_OBJECT_CUE_RE = /диван|кресл|обивк|ковер|коврол|палас|матрас|окн|стекл|зеркал|кухн|духов|микроволнов|свч|вытяжк|плит|фартук|холодильник|ванн|душ|сантехн|смесител|кран|унитаз|раковин|(?:^|\s)пол(?:\s|$|[уаеомыи])|ламинат|паркет|линолеум|одежд|рубашк|футболк|джинс|куртк|обув|кроссовк|скатерт|стол|столешниц|стирал|посудомоеч/iu;
@@ -878,17 +874,40 @@ function findExclusionScopeEnd(rest: string): number {
   return -1;
 }
 
-function extractExclusionScopes(normalized: string): string[] {
+interface ExclusionScopeRange {
+  start: number;
+  end: number;
+  text: string;
+}
+
+function extractExclusionScopeRanges(normalized: string): ExclusionScopeRange[] {
   const markerRe = /(?:^|[^\p{L}\p{N}])(?:без|without|no|avoid|do\s+not\s+use|don't\s+use|не\s+(?:использ|примен)[\p{L}]*)\s+/giu;
-  const scopes: string[] = [];
+  const ranges: ExclusionScopeRange[] = [];
   let marker: RegExpExecArray | null;
   while ((marker = markerRe.exec(normalized))) {
     const start = marker.index + marker[0].length;
     const rest = normalized.slice(start);
-    const end = findExclusionScopeEnd(rest);
-    scopes.push((end >= 0 ? rest.slice(0, end) : rest).trim());
+    const relativeEnd = findExclusionScopeEnd(rest);
+    const end = relativeEnd >= 0 ? start + relativeEnd : normalized.length;
+    ranges.push({ start, end, text: normalized.slice(start, end).trim() });
   }
-  return scopes;
+  return ranges;
+}
+
+function extractExclusionScopes(normalized: string): string[] {
+  return extractExclusionScopeRanges(normalized).map((range) => range.text);
+}
+
+function removeExclusionScopes(normalized: string): string {
+  const ranges = extractExclusionScopeRanges(normalized);
+  if (ranges.length === 0) return normalized;
+  let result = "";
+  let cursor = 0;
+  for (const range of ranges) {
+    result += normalized.slice(cursor, range.start);
+    cursor = Math.max(cursor, range.end);
+  }
+  return result + normalized.slice(cursor);
 }
 
 function extractChemicalExclusions(normalized: string): ChemicalExclusions {
