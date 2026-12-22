@@ -818,7 +818,10 @@ function hasSequentialUseDespiteChoice(normalized: string): boolean {
   const cue = new RegExp(CHEMICAL_SEQUENCE_CUE_RE.source, "iu").exec(afterChoice);
   if (!cue) return false;
   const afterCue = afterChoice.slice(cue.index);
-  return hasChemicalPair(afterCue) || /(?:^|\s)(?:оба|обе|их|both|them)(?:\s|$)/iu.test(afterCue);
+  return (
+    hasChemicalPair(afterCue) ||
+    /(?:использ|примен)[\p{L}]*\s+(?:оба|обе|их)|(?:use|apply)\s+(?:both|them(?:\s+both)?)/iu.test(afterCue)
+  );
 }
 
 function isAlternativeWaterDilution(normalized: string): boolean {

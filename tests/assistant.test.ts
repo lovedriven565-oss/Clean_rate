@@ -1761,6 +1761,8 @@ describe("assistant consultant", () => {
       "что лучше для наливного пола: хлор или уксус",
       "можно ли смешивать хлор или уксус с водой",
       "can I mix bleach or vinegar with water",
+      "плесень в ванной хлор или уксус после ремонта, у меня есть оба",
+      "bleach or vinegar after renovation, I have both",
     ]) {
       const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
       assert.notEqual(answer.safetyRefusal, true, query);
