@@ -1697,6 +1697,18 @@ describe("assistant consultant", () => {
     assert.ok(answer.steps.some((step) => /лимонную кислоту/i.test(step.instruction)));
   });
 
+  it("does not read a positive citric-acid request as part of an abrasive ban", async () => {
+    for (const query of [
+      "накипь в чайнике без абразива, используй лимонную кислоту",
+      "накипь в чайнике без абразива, лимонная кислота",
+      "накипь в чайнике без абразива (используй лимонную кислоту)",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.solution?.slug, "nakip-v-chaynike", query);
+      assert.ok(answer.steps.some((step) => /лимонную кислоту/i.test(step.instruction)), query);
+    }
+  });
+
   it("keeps the citric-acid kettle method when only optional vinegar is excluded", async () => {
     const answer = await consult({
       env: null,

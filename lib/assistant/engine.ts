@@ -851,8 +851,12 @@ const ACID_AGENT_RE = /кислот|acid/iu;
 const AMMONIA_AGENT_RE = /аммиак|нашатыр|ammonia/iu;
 const PEROXIDE_AGENT_RE = /перекис|peroxide/iu;
 
+function startsWithExcludedChemicalListItem(text: string): boolean {
+  return /^\s*(?:и\s+)?(?:хлора|хлорного|хлорных|хлорсодержащих|белизны|отбеливателя|уксуса|уксусной|кислоты|кислотной|лимонной|аммиака|нашатыря|перекиси|средств|составов|химии|содержащих|containing|bleach|chlorine|vinegar|acid|ammonia|peroxide)(?=\s|$|[,.;!?])/iu.test(text);
+}
+
 function findExclusionScopeEnd(rest: string): number {
-  const stopRe = /[,.;!?]|\s+(?:с|используя|применяя)\s+|\s+(?:using|with)\s+/giu;
+  const stopRe = /[,.;!?()]|\s+(?:с|используя|применяя|используй[\p{L}]*|применяй[\p{L}]*|нужно|нужна|можно|use|apply|using|with)\s+/giu;
   let stop: RegExpExecArray | null;
   while ((stop = stopRe.exec(rest))) {
     const token = stop[0].trim().toLowerCase();
@@ -861,7 +865,13 @@ function findExclusionScopeEnd(rest: string): number {
       // Запятая может быть элементом списка («без хлора, уксуса») или началом
       // противопоставления («без хлора, но с уксусом»). Противопоставление —
       // граница exclusion scope, перечисление — нет.
-      if (!/^\s*(?:но|а|однако|только|but|however|only)(?:\s|$)/iu.test(after)) continue;
+      if (/^\s*(?:но|а|однако|только|but|however|only)(?:\s|$)/iu.test(after)) return stop.index;
+      const before = rest.slice(0, stop.index);
+      if (/(?:средств|состав|чистк|обработк|хими|cleaner|product|detergent)/iu.test(before)) continue;
+      // В перечислении после «без» русская форма обычно остаётся в genitive:
+      // «без хлора, уксуса». Нominative/accusative «лимонная кислота» или
+      // «используй лимонную кислоту» — уже positive request, а не часть запрета.
+      if (startsWithExcludedChemicalListItem(after)) continue;
       return stop.index;
     }
     if (token !== "с" && token !== "with") return stop.index;
