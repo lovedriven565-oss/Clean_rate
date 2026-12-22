@@ -1663,6 +1663,16 @@ describe("assistant consultant", () => {
     }
   });
 
+  it("recognizes chemical exclusions after compact punctuation and inside product-category phrasing", async () => {
+    for (const query of ["плесень в ванной,без хлора", "плесень в ванной без средств с хлором"]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya", query);
+      assert.ok(answer.steps.some((step) => /кислородом/i.test(step.instruction)), query);
+      assert.ok(answer.steps.every((step) => !/активным хлором/i.test(step.instruction)), query);
+      assert.ok(answer.products.every((product) => !/хлор/i.test(`${product.brandName} ${product.productName ?? ""} ${product.note ?? ""}`)), query);
+    }
+  });
+
   it("does not treat a requested descaler as excluded when only abrasives are forbidden", async () => {
     const answer = await consult({
       env: null,

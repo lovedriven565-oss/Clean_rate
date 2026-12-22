@@ -864,16 +864,30 @@ const ACID_AGENT_RE = /кислот|acid/iu;
 const AMMONIA_AGENT_RE = /аммиак|нашатыр|ammonia/iu;
 const PEROXIDE_AGENT_RE = /перекис|peroxide/iu;
 
+function findExclusionScopeEnd(rest: string): number {
+  const stopRe = /[,.;!?]|\s+(?:с|используя|применяя)\s+|\s+(?:using|with)\s+/giu;
+  let stop: RegExpExecArray | null;
+  while ((stop = stopRe.exec(rest))) {
+    const token = stop[0].trim().toLowerCase();
+    if (token !== "с" && token !== "with") return stop.index;
+    // «Без средств с хлором» — это исключение категории средств, а не
+    // positive inclusion marker вроде «без абразива с лимонной кислотой».
+    const before = rest.slice(0, stop.index);
+    if (/(?:средств|состав|cleaner|product)/iu.test(before)) continue;
+    return stop.index;
+  }
+  return -1;
+}
+
 function extractExclusionScopes(normalized: string): string[] {
-  const markerRe = /(?:^|\s)(?:без|without|no|не\s+используя|не\s+применяя)\s+/giu;
-  const stopRe = /[,.;!?]|\s+(?:с|используя|применяя)\s+|\s+(?:using|with)\s+/iu;
+  const markerRe = /(?:^|[\s,.;!?])(?:без|without|no|не\s+используя|не\s+применяя)\s+/giu;
   const scopes: string[] = [];
   let marker: RegExpExecArray | null;
   while ((marker = markerRe.exec(normalized))) {
     const start = marker.index + marker[0].length;
     const rest = normalized.slice(start);
-    const stop = stopRe.exec(rest);
-    scopes.push((stop ? rest.slice(0, stop.index) : rest).trim());
+    const end = findExclusionScopeEnd(rest);
+    scopes.push((end >= 0 ? rest.slice(0, end) : rest).trim());
   }
   return scopes;
 }
