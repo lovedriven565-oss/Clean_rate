@@ -882,6 +882,11 @@ function findExclusionScopeEnd(rest: string): number {
       // «без хлора, уксуса». Нominative/accusative «лимонная кислота» или
       // «используй лимонную кислоту» — уже positive request, а не часть запрета.
       if (startsWithExcludedChemicalListItem(after)) continue;
+      // После широкой категории («без химии/средств») пользователи часто дают
+      // nominative list через запятую: «без химии, уксус и кислота». Это не
+      // positive request в отличие от «без абразива, лимонная кислота».
+      const beforeComma = rest.slice(0, stop.index);
+      if (/(?:хими|средств|состав|cleaner|product|detergent)/iu.test(beforeComma) && startsWithChemicalExclusionExample(after)) continue;
       return stop.index;
     }
     if (token === "(") {

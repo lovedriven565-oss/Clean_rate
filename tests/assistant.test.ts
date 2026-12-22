@@ -1747,6 +1747,7 @@ describe("assistant consultant", () => {
       "накипь в чайнике без химии, а именно уксуса и лимонной кислоты",
       "накипь в чайнике без химии, то есть уксуса и лимонной кислоты",
       "накипь в чайнике без химии, например уксуса и лимонной кислоты",
+      "накипь в чайнике без химии, уксус и лимонная кислота",
     ]) {
       const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
       assert.equal(answer.mode, "empty", query);
