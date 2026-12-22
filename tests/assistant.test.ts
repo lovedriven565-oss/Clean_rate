@@ -1750,6 +1750,30 @@ describe("assistant consultant", () => {
     assert.equal(answer.steps.length, 0);
   });
 
+  it("does not treat renovation timing as sequential chemical mixing", async () => {
+    const answer = await consult({
+      env: null,
+      query: "плесень в ванной после ремонта: хлор или уксус",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "chernaya-plesen-shvy-vannaya");
+    assert.notEqual(answer.safetyRefusal, true);
+  });
+
+  it("honors nominative parenthesized exclusions before temporal context", async () => {
+    const answer = await consult({
+      env: null,
+      query: "накипь в чайнике без химии (уксус и лимонная кислота) после ремонта",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "empty");
+    assert.equal(answer.solution, undefined);
+  });
+
   it("honors explanatory chemical lists after a broad chemistry ban", async () => {
     for (const query of [
       "накипь в чайнике без химии, а именно уксуса и лимонной кислоты",

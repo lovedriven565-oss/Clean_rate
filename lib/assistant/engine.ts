@@ -793,7 +793,8 @@ function formatEstimateSummaryForPrompt(
 }
 
 
-const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно|плюс|потом|затем|после|сначала|налив|налил|влив|влил|вылив|вылил|пролив|пролил|капнул|попал|together|mix|combine|plus|then|after|before|pour|splash|spill|spray|simultaneous|at\s+once|same\s+time|\+|&/iu;
+const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|добав|вместе|одновременно|плюс|налив|налил|влив|влил|вылив|вылил|пролив|пролил|капнул|попал|together|mix|combine|plus|pour|splash|spill|spray|simultaneous|at\s+once|same\s+time|\+|&/iu;
+const CHEMICAL_SEQUENCE_CUE_RE = /потом|затем|после|сначала|then|after|before/iu;
 const CHEMICAL_USE_ACTION_RE = /использ|примен|use|apply/iu;
 const CHLORINE_AGENT_RE = /хлор|белизн|отбелив|bleach|chlorine/iu;
 const REACTIVE_AGENT_RE = /уксус|кислот|аммиак|нашатыр|перекис|vinegar|acid|ammonia|peroxide/iu;
@@ -804,6 +805,10 @@ function hasChemicalPair(normalized: string): boolean {
 
 function hasSeparatedChemicalPair(normalized: string): boolean {
   return hasChemicalPair(normalized) && /по\s+отдельности|отдельно|раздельно|separately/iu.test(normalized);
+}
+
+function hasSequentialChemicalCue(normalized: string): boolean {
+  return hasChemicalPair(normalized) && CHEMICAL_SEQUENCE_CUE_RE.test(normalized);
 }
 
 function isAlternativeCleanerChoice(normalized: string): boolean {
@@ -829,6 +834,9 @@ function isChemicalMixingQuery(query: string): boolean {
   // «Белизна или уксус» — выбор альтернативы, а не смешивание. Но явное
   // «вместе/mix» выше уже переводит такой вопрос в hazard.
   if (isAlternativeCleanerChoice(activeNormalized)) return false;
+  // «после/then» сами по себе — temporal context («после ремонта»), а не mixing.
+  // Учитываем их только после того, как выбор одной альтернативы уже исключён.
+  if (hasSequentialChemicalCue(activeNormalized)) return true;
 
   if (CHEMICAL_USE_ACTION_RE.test(activeNormalized)) return true;
   const chlorineThenReactive = /(?:хлор[\p{L}\p{N}]*|белизн[\p{L}\p{N}]*|отбелив[\p{L}\p{N}]*|bleach|chlorine)[^.!?]{0,45}(?:\sи\s|\sс\s|\s+and\s+|\s+with\s+)[^.!?]{0,45}(?:уксус[\p{L}\p{N}]*|кислот[\p{L}\p{N}]*|аммиак[\p{L}\p{N}]*|нашатыр[\p{L}\p{N}]*|перекис[\p{L}\p{N}]*|vinegar|acid|ammonia|peroxide)/iu;
