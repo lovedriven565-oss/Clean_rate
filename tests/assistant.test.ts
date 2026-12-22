@@ -1873,6 +1873,18 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "kondensat-plesen-na-otkosah-okna");
   });
 
+  it("keeps a vinegar ban in a later sentence after an opening question", async () => {
+    const answer = await consult({
+      env: null,
+      query: "почему чайник шумит от накипи? не используй уксус",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.mode, "protocol");
+    assert.ok(answer.steps.every((step) => !/уксус/i.test(`${step.instruction} ${step.tip ?? ""}`)));
+  });
+
   it("keeps a vinegar ban when citric acid is requested before it", async () => {
     const answer = await consult({
       env: null,

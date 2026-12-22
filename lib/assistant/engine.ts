@@ -1034,8 +1034,13 @@ function extractExclusionScopeRanges(normalized: string): ExclusionScopeRange[] 
     // и exposure report теряет emergency guidance.
     if (/^был[аои]?(?:\s|$)/iu.test(rest) && /не\s+(?:надо|нужно)/iu.test(marker[0])) continue;
     // «Почему не нужно смешивать …?» — safety question, а не ingredient ban.
-    // Иначе negative marker удаляет оба reagent-а до mixing analysis.
-    if (/^(?:почему|зачем|why|how\s+come)\s/iu.test(normalized) && /не\s+(?:нужно|надо|использ|примен|польз)|never\s+use/iu.test(marker[0])) continue;
+    // Иначе negative marker удаляет оба reagent-а до mixing analysis. Skip действует
+    // только внутри opening sentence: «почему чайник шумит? не используй уксус» —
+    // уже отдельный честный запрет во втором предложении.
+    if (/^(?:почему|зачем|why|how\s+come)\s/iu.test(normalized) && /не\s+(?:нужно|надо|использ|примен|польз)|never\s+use/iu.test(marker[0])) {
+      const openingEnd = normalized.search(/[.!?]/);
+      if (openingEnd < 0 || marker.index < openingEnd) continue;
+    }
     // «хлор не используй» — postposed prohibition, а не forward scope
     // «не используй …». Его обрабатывает removePostposedChemicalProhibitions,
     // иначе positive continuation после запятой теряется вместе со scope.
