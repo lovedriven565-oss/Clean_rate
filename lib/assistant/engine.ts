@@ -793,7 +793,7 @@ function formatEstimateSummaryForPrompt(
 }
 
 
-const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|вместе|одновременно|плюс|together|mix|combine|plus|simultaneous|at\s+once|same\s+time|\+|&/iu;
+const EXPLICIT_CHEMICAL_MIX_ACTION_RE = /смеш|соедин|совмест|вместе|одновременно|плюс|together|mix|combine|plus|simultaneous|at\s+once|same\s+time|одно\s+за\s+другим|друг\s+за\s+другом|one\s+after\s+another|in\s+sequence|sequentially|\+|&/iu;
 const CHEMICAL_SEQUENCE_CUE_RE = /потом|затем|после|сначала|then|after|before/iu;
 const CHEMICAL_USE_ACTION_RE = /использ|примен|добав(?:ить|ил|ила|ило|или|ь|ьте|ляю|ляешь|ляет|ляем|ляете|ляют|лял|ляла|ляло|ляли)|налив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|налил(?:а|о|и)?|влив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|влил(?:а|о|и)?|вылив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|вылил(?:а|о|и)?|пролив(?:аю|аешь|ает|аем|аете|ают|ать|ал|ала|ало|али)|пролил(?:а|о|и)?|капнул(?:а|о|и)?|попал(?:а|о|и)?|use|apply|pour|splash|spill|spray/iu;
 const CHLORINE_AGENT_RE = /хлор|белизн|отбелив|bleach|chlorine/iu;
@@ -809,6 +809,16 @@ function hasSeparatedChemicalPair(normalized: string): boolean {
 
 function hasSequentialChemicalCue(normalized: string): boolean {
   return hasChemicalPair(normalized) && CHEMICAL_SEQUENCE_CUE_RE.test(normalized);
+}
+
+function hasSequentialUseDespiteChoice(normalized: string): boolean {
+  const choice = /\s+(?:или|or)\s+/iu.exec(normalized);
+  if (!choice) return false;
+  const afterChoice = normalized.slice(choice.index + choice[0].length);
+  const cue = new RegExp(CHEMICAL_SEQUENCE_CUE_RE.source, "iu").exec(afterChoice);
+  if (!cue) return false;
+  const afterCue = afterChoice.slice(cue.index);
+  return hasChemicalPair(afterCue) || /(?:^|\s)(?:оба|обе|их|both|them)(?:\s|$)/iu.test(afterCue);
 }
 
 function isAlternativeCleanerChoice(normalized: string): boolean {
@@ -833,7 +843,12 @@ function isChemicalMixingQuery(query: string): boolean {
   if (hasSeparatedChemicalPair(activeNormalized)) return false;
   // «Белизна или уксус» — выбор альтернативы, а не смешивание. Но явное
   // «вместе/mix» выше уже переводит такой вопрос в hazard.
-  if (isAlternativeCleanerChoice(activeNormalized)) return false;
+  if (isAlternativeCleanerChoice(activeNormalized)) {
+    // Первый either/or не отменяет вторую часть вопроса, где пользователь всё же
+    // спрашивает про последовательное применение обоих средств.
+    if (hasSequentialUseDespiteChoice(activeNormalized)) return true;
+    return false;
+  }
   // «после/then» сами по себе — temporal context («после ремонта»), а не mixing.
   // Учитываем их только после того, как выбор одной альтернативы уже исключён.
   if (hasSequentialChemicalCue(activeNormalized)) return true;

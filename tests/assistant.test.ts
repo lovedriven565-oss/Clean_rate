@@ -1632,6 +1632,8 @@ describe("assistant consultant", () => {
       "bleach plus vinegar for mold",
       "не надо ли смешивать хлор и уксус",
       "сначала хлорка потом уксус для плесени",
+      "хлор или уксус для плесени, а можно ли сначала использовать хлор потом уксус",
+      "выбрать хлор или уксус, но можно ли использовать их одно за другим",
       "bleach then vinegar for mold",
       "accidentally poured bleach into vinegar",
       "налила уксус в белизну",
