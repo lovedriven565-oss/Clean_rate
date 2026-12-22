@@ -155,7 +155,7 @@ export function EditorialArticlePage({
                   <thead className="hidden sm:table-header-group">
                     <tr className="border-b border-border bg-secondary/60">
                       {comparison.columns.map((column) => (
-                        <th key={column} scope="col" className="px-4 py-3 font-bold text-foreground">{column}</th>
+                        <th key={column} scope="col" className="px-4 py-3 font-bold text-foreground sm:px-3 xl:px-4">{column}</th>
                       ))}
                     </tr>
                   </thead>
@@ -163,7 +163,7 @@ export function EditorialArticlePage({
                     {comparison.rows.map((row) => (
                       <tr key={row.join("|")} className="block overflow-hidden rounded-control border border-border/80 bg-background/70 sm:table-row sm:rounded-none sm:border-0 sm:border-b sm:border-border/70 sm:bg-transparent sm:last:border-0">
                         {row.map((cell, index) => (
-                          <td key={`${row[0]}-${index}`} className={cn("block px-4 py-3 align-top leading-6 sm:table-cell sm:py-3.5", index === 0 ? "font-semibold text-foreground" : "text-foreground/78")}>
+                          <td key={`${row[0]}-${index}`} className={cn("block px-4 py-3 align-top leading-6 sm:table-cell sm:px-3 sm:py-3.5 xl:px-4", index === 0 ? "font-semibold text-foreground" : "text-foreground/78")}>
                             <span className="mb-1 block font-data text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground sm:hidden">
                               {comparison.columns[index]}
                             </span>
