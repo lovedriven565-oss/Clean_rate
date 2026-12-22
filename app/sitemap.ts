@@ -10,6 +10,7 @@ import { getCategoryBySlug } from "@/lib/categories";
 import { getIndexableCities, getIndexableLandingCitySlugs, getIndexableLandings } from "@/lib/landing";
 import { getCityBySlug, getMarketByCity } from "@/lib/markets";
 import { absoluteUrl, cityAlternates, pageAlternates } from "@/lib/site";
+import { editorialArticles, editorialPath } from "@/lib/editorial";
 
 /**
  * Sitemap генерируется на запрос (не при билде): lastmod берётся из реальных
@@ -49,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pricesDate = new Date("2026-12-22T00:00:00.000Z");
   const contactsDate = new Date("2026-12-22T00:00:00.000Z");
   const clothingStainsDate = new Date("2026-12-22T00:00:00.000Z");
+  const editorialWaveDate = new Date("2026-12-22T00:00:00.000Z");
 
   // Для агрегаторов lastmod — реальный максимум updatedAt их сущностей,
   // а не зашитая дата: иначе краулер видит вечно «старые» /rating и /solutions.
@@ -94,6 +96,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/rating"), lastModified: companiesUpdated, changeFrequency: "daily", priority: 0.9 },
     { url: absoluteUrl("/ceny"), lastModified: pricesDate, changeFrequency: "weekly", priority: 0.85 },
     { url: absoluteUrl("/pyatna-na-odezhde"), lastModified: clothingStainsDate, changeFrequency: "monthly", priority: 0.8 },
+    { url: absoluteUrl("/sredstva"), lastModified: editorialWaveDate, changeFrequency: "weekly", priority: 0.85 },
+    { url: absoluteUrl("/tekhnika"), lastModified: editorialWaveDate, changeFrequency: "weekly", priority: 0.8 },
     { url: absoluteUrl("/rating/methodology"), lastModified: ratingMethodologyDate, changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/brands"), lastModified: brandsUpdated, changeFrequency: "weekly", priority: 0.7 },
     { url: absoluteUrl("/for-partners"), lastModified: partnersDate, changeFrequency: "monthly", priority: 0.5 },
@@ -111,6 +115,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         languages: { ru: entry.url, "x-default": entry.url },
       },
     })),
+    ...editorialArticles.map((article) => {
+      const path = editorialPath(article);
+      return {
+        url: absoluteUrl(path),
+        lastModified: editorialWaveDate,
+        changeFrequency: "monthly" as const,
+        priority: article.kind === "product" ? 0.75 : 0.8,
+        alternates: { languages: pageAlternates(path).languages ?? {} },
+      };
+    }),
     // Городские хабы — только города с достаточным числом компаний.
     ...cityHubs.map(({ city }) => ({
       url: absoluteUrl(`/${city}`),

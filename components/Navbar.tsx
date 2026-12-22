@@ -52,6 +52,8 @@ function subscribeDesktopSearch(onChange: () => void) {
 
 const navLinks = [
   { href: "/solutions", label: "Как убрать", match: ["/solutions"] },
+  { href: "/sredstva", label: "Химия", match: ["/sredstva"] },
+  { href: "/tekhnika", label: "Техника", match: ["/tekhnika"] },
   { href: "/ceny", label: "Цены", match: ["/ceny"] },
   { href: "/pered-novym-godom", label: "Новый год", match: ["/pered-novym-godom", "/novyj-god", "/zima"] },
   { href: "/#videolab", label: "Видеоразборы", match: [] },
@@ -192,7 +194,7 @@ export function Navbar({ promoAds }: { promoAds?: Partial<Record<CountryCode, El
                 onFocus={() => setHovered(link.href)}
                 onBlur={() => setHovered(null)}
                 className={cn(
-                  "relative isolate rounded-control px-4 py-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground",
+                  "relative isolate shrink-0 whitespace-nowrap rounded-control px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground xl:px-4 xl:text-sm",
                   active && "bg-ink text-ink-foreground hover:text-ink-foreground"
                 )}
               >

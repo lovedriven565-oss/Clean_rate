@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-22 — Product/SEO content wave 1: химия, pro-средства и техника с verified compatibility
+
+- **Что сделано:** добавлена первая волна из 14 статических editorial-страниц по плану `docs`/attachment от 2026-12-22: 6 ingredient/substitution-хабов (кислородный vs хлорный отбеливатель, замены «Белизны», перкарбонат, уксус, аммиак, лимонная кислота), 5 pro-product страниц только для compatibilityVerified продуктов (2 Prochem + 3 Kiehl после проверки официальных product information) и 3 appliance-class гайда без brand-title doorway (кофемашина, посудомойка, робот-пылесос). Каждая страница открывается прямым ответом, содержит таблицу применимости, запреты, контролируемые шаги, ошибки, FAQ, источники и двусторонние ссылки на протоколы.
+- **SEO/UX architecture:** созданы хабы `/sredstva` и `/tekhnika`, server-rendered shared templates, Article/Breadcrumb/HowTo/FAQ/Product schema без выдуманных offers/reviews; хабы и статьи добавлены в sitemap, `llms.txt`, footer и основную навигацию. Site search теперь возвращает editorial guides отдельной группой, solution pages получают обратные карточки гайдов, а product names в DIY-блоке ведут на проверочные гайды совместимости вместо только общего профиля бренда.
+- **Данные:** `seed-data.ts` обновлён URL-источниками для 5 verified products; исправлена техкарта Prochem Neutral Pro-Spotter на B122, а для Kiehl дополнены manufacturer prohibitions. Добавлен идемпотентный `db/manual-seeds/seed-stage21.sql`; он не запускается автоматически и применяется только после deploy/разрешения владельца с последующей регистрацией в `d1_migrations`.
+- **Ключевые файлы:** `lib/editorial/*`, `components/editorial/*`, `app/sredstva/*`, `app/tekhnika/*`, `app/api/search/route.ts`, `components/SmartSearch.tsx`, `app/solutions/[slug]/page.tsx`, `components/solution/DiyPanel.tsx`, `app/sitemap.ts`, `app/llms.txt/route.ts`, `db/manual-seeds/seed-stage21.sql`, `tests/editorial-content.test.ts`.
+- **Проверки:** typecheck/lint чистые; tests 478/478; `next build` успешен; sitemap генерирует 140 URL без дублей и содержит все editorial URLs; JSON-LD representative pages валидно парсится; публичные URL источников проверены (CDC/Prochem/Kiehl/Bosch/DeLonghi/Roborock отвечают 200, Dreame/Solvay доступны через anti-bot/API или PDF endpoint). Grass сознательно исключён до отдельной проверки актуальных TDS/паспортов.
+- **Responsive editorial verification:** записанный browser regression выявил и закрыл две проблемы первого экрана: прямой ответ поднят над H1 и полностью виден на desktop/mobile, desktop-навигация не переносится на 1024px, а comparison tables на mobile стали карточками с подписями колонок вместо горизонтального скролла и разрыва слов. Финальные viewport-замеры: прямой ответ 280/280px на 1024×768 и 384/384px на 390×844 для Prochem; clipped cells 0/15, page-level overflow/console/network errors отсутствуют.
+- **Деплой:** на момент PR не выполнялся. После merge/deploy требуется owner-approved apply `seed-stage21.sql`, регистрация в `d1_migrations`, затем `npm run indexnow` и повторная отправка sitemap в GSC.
+
+---
+
 ## 2026-12-22 — Assistant quality hardening: химическая безопасность, retrieval evidence и Zero-PII demand capture
 
 - **Production release предыдущего пакета:** PR #15 merged; worker `clean-rate` задеплоен на `chistolab.pro` (version `44f97720-d432-4982-ae15-b08f0b5e3671`). `/ceny`, `/contacts`, `/pyatna-na-odezhde`, CSV, sitemap и OG проверены live; IndexNow отправлен, sitemap повторно передан в Google Search Console.

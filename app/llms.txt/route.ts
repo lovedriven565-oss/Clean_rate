@@ -3,6 +3,7 @@ import { absoluteUrl, SITE_CONTACT_EMAIL, SITE_NAME, SITE_TAGLINE } from "@/lib/
 import { getIndexableLandings } from "@/lib/landing";
 import { CATEGORIES, getCategorySlug } from "@/lib/categories";
 import { ENABLED_MARKETS, getCityBySlug, openCities } from "@/lib/markets";
+import { editorialArticles, editorialPath, editorialKindLabel } from "@/lib/editorial";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,8 @@ export async function GET() {
     `- [Цены на клининг](${absoluteUrl("/ceny")}): открытые ориентиры стоимости услуг и конкретных задач`,
     `- [CSV карты цен](${absoluteUrl("/ceny/data.csv")}): машиночитаемая редакционная выгрузка CC BY 4.0`,
     `- [Пятна на одежде](${absoluteUrl("/pyatna-na-odezhde")}): безопасная универсальная инструкция по типам загрязнений`,
+    `- [Средства и химия](${absoluteUrl("/sredstva")}): ingredient-хабы и проверенные pro-средства с запретами по поверхностям`,
+    `- [Обслуживание техники](${absoluteUrl("/tekhnika")}): кофемашины, посудомойки и роботы-пылесосы по классам техники`,
     `- [Рейтинг компаний](${absoluteUrl("/rating")}): каталог клининговых компаний с контактами`,
     `- [Методология рейтинга](${absoluteUrl("/rating/methodology")}): как считается оценка`,
     `- [Бренды и средства](${absoluteUrl("/brands")}): профессиональная химия и техника`,
@@ -67,6 +70,10 @@ export async function GET() {
       const cityName = getCityBySlug(city)?.city.nameIn ?? city;
       return `- [${cat?.name ?? category} в ${cityName}](${absoluteUrl(`/${city}/${category}`)})`;
     }),
+    ``,
+    `## Редакционные гайды по химии и технике`,
+    ``,
+    ...editorialArticles.map((article) => `- [${article.title}](${absoluteUrl(editorialPath(article))}): ${editorialKindLabel(article.kind)}`),
     ``,
     `## Протоколы решений`,
     ``,
