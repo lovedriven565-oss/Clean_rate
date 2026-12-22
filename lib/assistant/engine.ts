@@ -15,7 +15,7 @@ import { checkProductSafety, hasVerifiedCompatibility } from "@/lib/ads/eligibil
 import { ASSISTANT_GUIDES } from "@/lib/assistant/guides";
 import { relatedSolutions, SURFACE_LABELS, SEVERITY_LABELS } from "@/lib/solutions/meta";
 import { getSolutionAnswerGuide } from "@/lib/solutions/answer-engine";
-import { hasUnspecifiedProblemQuery, mergeRanked, rankSolutions, rankSolutionsByTokensDetailed } from "@/lib/search/rank";
+import { hasUnspecifiedProblemQuery, mergeRanked, rankSolutions, rankSolutionsByTokensDetailed, highRiskObjectGroupsForText, sharesHighRiskObjectGroup } from "@/lib/search/rank";
 import { EMBEDDING_MODEL, SEMANTIC_THRESHOLD, type SemanticEnv } from "@/lib/search/semantic";
 import type {
   CategoryId,
@@ -845,6 +845,7 @@ const EMPTY_FALLBACK_SURFACE_PATTERNS: Array<[SolutionSurface, RegExp]> = [
   ["carpet", /ковер|коврол|палас|дорожк/iu],
   ["mattress", /матрас/iu],
   ["window", /окн|стекл|зеркал/iu],
+  ["other", /стиральн|стиралк|посудомоеч|барабан|манжет/iu],
   ["kitchen", /кухн|духов|микроволнов|свч|вытяжк|плит|фартук|холодильник/iu],
   ["bathroom", /ванн|душ|сантехн|смесител|унитаз|раковин/iu],
   ["floor", /пол|ламинат|паркет|плитк|линолеум/iu],
@@ -860,24 +861,51 @@ function scoreEmptyFallbackAlternative(query: string, solution: Solution, index:
   let score = 0;
   const asksOdor = /запах|вонь|воняет|пахнет/iu.test(normalized);
   const asksStain = /пятн|след|развод/iu.test(normalized);
+  // Empty-state не должен подбрасывать протокол другого класса задачи:
+  // при запахе гари пятновыводитель irrelevant, а при пятне дезодорант не доказан.
+  if (asksOdor && solution.problemType !== "odor") return -1_000 - index;
+  if (asksStain && solution.problemType === "odor") return -1_000 - index;
   if (asksOdor && solution.problemType === "odor") score += 20;
   if (asksStain && solution.problemType === "stain") score += 16;
-  if (EMPTY_FALLBACK_SURFACE_PATTERNS.some(([surface, pattern]) => surface === solution.surface && pattern.test(normalized))) score += 12;
-  if (FOOTWEAR_RE.test(normalized) && isFootwearSolution(solution)) score += 12;
+  const surfaceMatch = EMPTY_FALLBACK_SURFACE_PATTERNS.some(([surface, pattern]) => surface === solution.surface && pattern.test(normalized));
+  const footwearMatch = FOOTWEAR_RE.test(normalized) && isFootwearSolution(solution);
+  if (surfaceMatch) score += 12;
+  if (footwearMatch) score += 12;
 
   const corpus = [solution.title, ...(solution.searchKeywords ?? [])].join(" ").toLowerCase().replaceAll("ё", "е");
+  const queryHighRiskGroups = highRiskObjectGroupsForText(normalized);
+  const candidateHighRiskGroups = highRiskObjectGroupsForText(corpus);
+  // Для high-risk объекта empty-state не должен перескакивать на другой объект:
+  // техника, обувь и сантехника имеют разные электрические/материальные риски.
+  if (queryHighRiskGroups.size > 0 && ![...queryHighRiskGroups].some((group) => candidateHighRiskGroups.has(group))) {
+    return -1_000 - index;
+  }
+  const combustionCue = /горел|жжен|жжён|гарь|пален|дым|пригор|подгор/iu.test(normalized);
+  const candidateHasCombustionEvidence = /горел|жжен|жжён|гарь|пален|дым|пригор|подгор/iu.test(corpus);
+  // Запах гари в приборе может означать электрическую неисправность. Нельзя
+  // предлагать штатный/горячий цикл того же прибора как «похожий протокол»,
+  // если сам протокол не рассчитан именно на событие горения.
+  if (combustionCue && sharesHighRiskObjectGroup(normalized, corpus) && !candidateHasCombustionEvidence) {
+    return -1_000 - index;
+  }
   let tokenScore = 0;
   for (const token of normalized.split(/[^\p{L}\p{N}]+/u)) {
     if (token.length < 4 || EMPTY_FALLBACK_STOP_RE.test(token)) continue;
     if (corpus.includes(token)) tokenScore += 2;
   }
   score += Math.min(tokenScore, 8);
+  // Совпадения только по классу проблемы недостаточно: при пятне на диване
+  // протокол духовки не является «ближайшей задачей». Нужен объект/поверхность
+  // или хотя бы предметный лексический след.
+  if ((asksOdor || asksStain) && !surfaceMatch && !footwearMatch && tokenScore === 0) return -1_000 - index;
   return score - index * 0.001;
 }
 
-function buildEmptyFallbackAlternatives(query: string, pool: Solution[]): AssistantAlternative[] {
+function buildEmptyFallbackAlternatives(query: string, pool: Solution[], excludedSolutionIds?: Set<string>): AssistantAlternative[] {
   return pool
+    .filter((solution) => !excludedSolutionIds?.has(solution.id))
     .map((solution, index) => ({ solution, score: scoreEmptyFallbackAlternative(query, solution, index) }))
+    .filter((item) => item.score > -500)
     .sort((left, right) => right.score - left.score)
     .slice(0, 4)
     .map(({ solution }) => ({
@@ -946,8 +974,12 @@ export async function consult(params: {
   }
 
   const { solutions: retrieved, confidence } = await retrieveSolutions(env, query, solutions, keywords);
+  const tokenMatches = rankSolutionsByTokensDetailed(pool, query.trim().toLowerCase());
+  const rejectedTokenSolutionIds = new Set(
+    tokenMatches.filter((match) => match.weakEvidence).map((match) => match.solution.id)
+  );
 
-  // Если пользователь явно кликнул альтернативный протокол в карточке — делаем его основным
+  // Если пользователь явно кликнул альтернативный протокол в карточке — делаем его основным.
   const explicit = context?.solutionSlug
     ? pool.find((s) => s.id === context.solutionSlug || s.slug === context.solutionSlug)
     : undefined;
@@ -964,11 +996,14 @@ export async function consult(params: {
     // Вне проверенной базы рецепты не генерируем: LLM-классификатор выше уже попробовал
     // сопоставить формулировку с существующим протоколом. Непроверенная химическая инструкция
     // опаснее честного пробела, который попадает в «Радар спроса» для редакционного покрытия.
-    const fallbackAlternatives = buildEmptyFallbackAlternatives(query, pool);
+    // Кандидаты, которые retrieval уже отклонил по evidence/compatibility gate,
+    // нельзя возвращать пользователю как «похожие протоколы»: один клик по такой
+    // альтернативе обошёл бы safety-отказ (например, горячий цикл при запахе гари).
+    const fallbackAlternatives = buildEmptyFallbackAlternatives(query, pool, rejectedTokenSolutionIds);
 
     return {
       mode: "empty",
-      text: "Точного проверенного протокола под такую формулировку в базе пока нет — мы не выдумываем непроверенные рецепты, чтобы вы не испортили покрытие. Выберите ближайшую задачу ниже или уточните поверхность и тип пятна.",
+      text: "Точного проверенного протокола под такую формулировку в базе пока нет — мы не выдумываем непроверенные рецепты, чтобы вы не испортили покрытие. Выберите ближайшую задачу ниже, если она подходит, или уточните поверхность и тип пятна.",
       verdict: {
         recommendation: "caution",
         badge: "Нужно уточнить поверхность и тип загрязнения",

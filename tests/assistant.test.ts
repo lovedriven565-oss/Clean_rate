@@ -313,16 +313,19 @@ describe("assistant consultant", () => {
   });
 
   it("does not give routine hot-cycle cleaning for a burning smell in a washing machine", async () => {
-    const answer = await consult({
-      env: null,
-      query: "горелый запах из стиральной машины",
-      solutions,
-      keywords,
-      safetyMap: emptySafety,
-    });
-    assert.equal(answer.mode, "empty");
-    assert.equal(answer.solution, undefined);
-    assert.equal(answer.steps.length, 0);
+    for (const query of ["горелый запах из стиральной машины", "стиралка воняет жженым"]) {
+      const answer = await consult({
+        env: null,
+        query,
+        solutions,
+        keywords,
+        safetyMap: emptySafety,
+      });
+      assert.equal(answer.mode, "empty", query);
+      assert.equal(answer.solution, undefined, query);
+      assert.equal(answer.steps.length, 0, query);
+      assert.ok(!answer.alternatives.some((alt) => alt.slug === "zapah-v-stiralnoy-mashine" || alt.slug === "guide-chistka-stiralnoi-mashiny"), query);
+    }
   });
 
   it("routes shower mold odor to mold remediation instead of acid descaling", async () => {
@@ -1649,7 +1652,7 @@ describe("assistant consultant", () => {
     assert.ok(answer.steps.length > 0);
   });
 
-  it("ranks empty-state alternatives by the type of task instead of arbitrary first protocols", async () => {
+  it("does not offer irrelevant or rejected protocols as empty-state alternatives", async () => {
     const odor = await consult({
       env: null,
       query: "запах горелого пластика в квартире",
@@ -1658,7 +1661,6 @@ describe("assistant consultant", () => {
       safetyMap: emptySafety,
     });
     assert.equal(odor.mode, "empty");
-    assert.ok(odor.alternatives.length > 0);
     assert.ok(odor.alternatives.every((alt) => alt.problemType === "odor"));
     assert.ok(!odor.alternatives.some((alt) => alt.slug === "vino-na-divane"));
 
@@ -1670,8 +1672,7 @@ describe("assistant consultant", () => {
       safetyMap: emptySafety,
     });
     assert.equal(upholsteryStain.mode, "empty");
-    assert.ok(upholsteryStain.alternatives.length > 0);
-    assert.ok(upholsteryStain.alternatives.some((alt) => alt.surface === "upholstery"));
+    assert.ok(upholsteryStain.alternatives.every((alt) => alt.surface === "upholstery"));
     assert.ok(!upholsteryStain.alternatives.some((alt) => alt.slug === "vodny-kamen-dushevaya"));
   });
 

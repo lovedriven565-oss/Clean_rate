@@ -159,7 +159,7 @@ const ODOR_OBJECT_CONTEXT_STEMS = new Set(
     "холодильник", "морозилка", "шкаф", "гардероб", "кухонный", "кухонная", "кухонных", "обувь", "кроссовки", "сапоги", "кеды", "ботинки", "туфли", "ковер",
     "душ", "душевая", "кабина", "кран", "смеситель",
     "ковролин", "палас", "дорожка", "диван", "кресло", "матрас", "микроволновка", "свч", "духовка", "плита", "чайник", "вытяжка", "камин",
-    "стиральная", "посудомоечная", "кондиционер", "увлажнитель",
+    "стиральная", "стиралка", "посудомоечная", "кондиционер", "увлажнитель",
     "футболка", "майка", "рубашка", "джинсы", "брюки", "шорты", "платье", "юбка", "кофта", "свитер", "толстовка", "блуза", "куртка", "пальто", "костюм", "пиджак",
   ].flatMap((w) => tokenizeRussianStems(w))
 );
@@ -272,7 +272,7 @@ const APPLIANCE_OBJECT_GROUPS: Array<[string, Set<string>]> = [
   ["appliance:oven", stemsOf(["духовка", "духовой", "плита"])],
   ["appliance:kettle", stemsOf(["чайник"])],
   ["appliance:hood", stemsOf(["вытяжка"])],
-  ["appliance:washing", stemsOf(["стиральная"])],
+  ["appliance:washing", stemsOf(["стиральная", "стиралка"])],
   ["appliance:dishwasher", stemsOf(["посудомоечная"])],
   ["appliance:conditioner", stemsOf(["кондиционер", "увлажнитель"])],
   ["appliance:iron", stemsOf(["утюг"])],
@@ -286,12 +286,12 @@ const ANIMAL_OWNER_STEMS = stemsOf(["кошка", "кошки", "кот", "ко�
 const ANIMAL_HAIR_NOUN_STEMS = stemsOf(["шерсть", "шерсти", "шерстью"]);
 const ANIMAL_URINE_EVIDENCE_STEMS = stemsOf(["моча", "писал", "описался", "метка", "пометил", "напрудил", "написал"]);
 
-const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело", "дым"]);
+const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "горелым", "горелой", "жженый", "жжёный", "жженого", "жженым", "жженой", "гарь", "паленый", "паленым", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело", "дым"]);
 const INDEPENDENT_SMOKE_STEMS = stemsOf(["дым", "гарь"]);
 const MELTING_HAZARD_STEMS = stemsOf(["плавится", "оплавилась", "оплавленный", "искрит"]);
-const BURN_EVENT_STEMS = stemsOf(["горелый", "горелого", "паленый", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело"]);
+const BURN_EVENT_STEMS = stemsOf(["горелый", "горелого", "горелым", "горелой", "жженый", "жжёный", "жженого", "жженым", "жженой", "паленый", "паленым", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело"]);
 const COMBUSTION_EVIDENCE_STEMS = stemsOf([
-  "горелый", "горелого", "гарь", "паленый", "пригоревший", "подгоревший", "дым", "пригорело", "подгорело", "плавится", "электрика", "сигарета", "сигаретный", "табак",
+  "горелый", "горелого", "горелым", "горелой", "жженый", "жжёный", "жженого", "жженым", "жженой", "гарь", "паленый", "паленым", "пригоревший", "подгоревший", "дым", "пригорело", "подгорело", "плавится", "электрика", "сигарета", "сигаретный", "табак",
 ]);
 
 const LOCATION_OBJECT_STEMS = stemsOf([
@@ -306,11 +306,23 @@ function highRiskObjectGroups(stems: Set<string>): Set<string> {
   for (const [group, groupStems] of APPLIANCE_OBJECT_GROUPS) {
     if ([...groupStems].some((stem) => stems.has(stem))) groups.add(group);
   }
-  const machineAppliance = stemsOf(["стиральная", "посудомоечная"]);
+  const machineAppliance = stemsOf(["стиральная", "стиралка", "посудомоечная"]);
   if ([...VEHICLE_OBJECT_STEMS].some((stem) => stems.has(stem)) && ![...machineAppliance].some((stem) => stems.has(stem))) {
     groups.add("vehicle");
   }
   return groups;
+}
+
+export function highRiskObjectGroupsForText(text: string): Set<string> {
+  return highRiskObjectGroups(new Set(tokenizeRussianStems(text)));
+}
+
+/** true — две фразы относятся к одному high-risk объекту (прибор, обувь и т.п.). */
+export function sharesHighRiskObjectGroup(queryText: string, candidateText: string): boolean {
+  const queryGroups = highRiskObjectGroupsForText(queryText);
+  if (queryGroups.size === 0) return false;
+  const candidateGroups = highRiskObjectGroupsForText(candidateText);
+  return [...queryGroups].some((group) => candidateGroups.has(group));
 }
 
 const BROAD_OBJECT_GROUPS: Array<[string, Set<string>]> = [
