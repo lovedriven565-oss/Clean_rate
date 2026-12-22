@@ -1873,6 +1873,16 @@ describe("assistant consultant", () => {
     assert.equal(answer.solution?.slug, "kondensat-plesen-na-otkosah-okna");
   });
 
+  it("treats substitution requests as exclusions of the replaced chemical", async () => {
+    for (const query of [
+      "вместо хлора используй уксус от плесени в ванной",
+      "can I use vinegar instead of bleach for mold",
+    ]) {
+      const answer = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.notEqual(answer.safetyRefusal, true, query);
+    }
+  });
+
   it("keeps a vinegar ban in a later sentence after an opening question", async () => {
     const answer = await consult({
       env: null,
