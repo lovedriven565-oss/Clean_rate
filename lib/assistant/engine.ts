@@ -1015,7 +1015,8 @@ function extractExclusionScopeRanges(normalized: string): ExclusionScopeRange[] 
     // иначе positive continuation после запятой теряется вместе со scope.
     const beforeMarker = normalized.slice(Math.max(0, marker.index - 40), marker.index);
     const chemicalAgent = `(?:${CHLORINE_AGENT_RE.source}|${REACTIVE_AGENT_RE.source})`;
-    if (new RegExp(`${chemicalAgent}[\\p{L}\\p{N}]*$`, "iu").test(beforeMarker)) continue;
+    const negativeUseMarker = /не\s+(?:использ|примен|польз)|never\s+use/iu.test(marker[0]);
+    if (negativeUseMarker && new RegExp(`${chemicalAgent}[\\p{L}\\p{N}]*$`, "iu").test(beforeMarker)) continue;
     const relativeEnd = findExclusionScopeEnd(rest);
     const end = relativeEnd >= 0 ? start + relativeEnd : normalized.length;
     ranges.push({ start, end, text: normalized.slice(start, end).trim() });
