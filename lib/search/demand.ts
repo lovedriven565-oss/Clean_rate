@@ -62,6 +62,9 @@ export function extractDemandTopicQuery(raw: string, domainCorpusTexts: Iterable
   const kept = safe
     .toLowerCase()
     .split(/\s+/)
+    // Дефис не должен склеивать имя/фамилию со словарным словом: каждая часть
+    // проверяется отдельно, иначе «Петрова-хлор» целиком попала бы в analytics.
+    .flatMap((token) => token.split("-"))
     .filter((token) => {
       if (!token) return false;
       if (DEMAND_TOPIC_FUNCTION_WORDS.has(token)) return true;

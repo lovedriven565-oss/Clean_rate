@@ -308,6 +308,7 @@ describe("input hardening", () => {
     );
     assert.equal(extractDemandTopicQuery("запах горелого пластика в квартире", topicCorpus), "запах пластика в квартире");
     assert.equal(extractDemandTopicQuery("у Ольги на улице Ленина 15", topicCorpus), null);
+  assert.equal(extractDemandTopicQuery("Петрова-пятно на диване", topicCorpus), "пятно на диване");
   });
 
   it("rejects an oversized assistant payload before parsing it", async () => {
