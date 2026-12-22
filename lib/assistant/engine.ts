@@ -869,6 +869,14 @@ function findExclusionScopeEnd(rest: string): number {
   let stop: RegExpExecArray | null;
   while ((stop = stopRe.exec(rest))) {
     const token = stop[0].trim().toLowerCase();
+    if (token === ",") {
+      const after = rest.slice(stop.index + 1);
+      // Запятая может быть элементом списка («без хлора, уксуса») или началом
+      // противопоставления («без хлора, но с уксусом»). Противопоставление —
+      // граница exclusion scope, перечисление — нет.
+      if (!/^\s*(?:но|а|однако|but|however)(?:\s|$)/iu.test(after)) continue;
+      return stop.index;
+    }
     if (token !== "с" && token !== "with") return stop.index;
     // «Без средств с хлором» — это исключение категории средств, а не
     // positive inclusion marker вроде «без абразива с лимонной кислотой».
