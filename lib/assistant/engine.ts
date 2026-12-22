@@ -908,7 +908,11 @@ function findExclusionScopeEnd(rest: string): number {
       const after = rest.slice(stop.index + 1);
       // Скобки могут быть positive clarification («(используй кислоту)»),
       // но в форме «без химии (уксуса и кислоты)» это пояснение exclusion list.
-      if (startsWithChemicalExclusionExample(after)) {
+      // Mixing evidence оцениваем только внутри скобок: temporal/safety text после
+      // закрывающей скобки не должен отменять уже перечисленные exclusions.
+      const closingIndex = after.indexOf(")");
+      const exampleText = closingIndex >= 0 ? after.slice(0, closingIndex) : after;
+      if (startsWithChemicalExclusionExample(exampleText)) {
         chemicalExampleDepth += 1;
         continue;
       }

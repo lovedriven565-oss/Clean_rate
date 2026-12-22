@@ -1762,10 +1762,10 @@ describe("assistant consultant", () => {
     assert.notEqual(answer.safetyRefusal, true);
   });
 
-  it("honors nominative parenthesized exclusions before temporal context", async () => {
+  it("honors nominative parenthesized exclusions before trailing context", async () => {
     const answer = await consult({
       env: null,
-      query: "накипь в чайнике без химии (уксус и лимонная кислота) после ремонта",
+      query: "накипь в чайнике без химии (уксус и лимонная кислота) потом можно ли смешивать другие средства",
       solutions,
       keywords,
       safetyMap: emptySafety,
