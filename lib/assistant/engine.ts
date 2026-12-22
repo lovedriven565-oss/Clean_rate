@@ -839,9 +839,14 @@ function hasTransferChemicalPair(normalized: string): boolean {
   // одного реагента в другой. Если между «в/into» и вторым реагентом стоит вода
   // или either/or-выбор, destination — не второй химикат.
   const transfers = (first: string, second: string): boolean => {
-    const match = new RegExp(`${first}[^.!?]{0,35}${connector}([^.!?]{0,35})${second}`, "iu").exec(normalized);
-    if (!match) return false;
-    return !/вод|water|или|\bor\b/iu.test(match[1]);
+    // Первый either/or-match не должен скрывать более поздний реальный отчёт
+    // о проливе: «развести хлор в воду или уксус, а вчера пролила хлор в уксус».
+    const re = new RegExp(`${first}[^.!?]{0,35}${connector}([^.!?]{0,35})${second}`, "giu");
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(normalized)) !== null) {
+      if (!/вод|water|или|\bor\b/iu.test(match[1])) return true;
+    }
+    return false;
   };
   return transfers(chlorine, reactive) || transfers(reactive, chlorine);
 }
