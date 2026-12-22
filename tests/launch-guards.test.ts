@@ -43,6 +43,13 @@ describe("search cache", () => {
     assert.doesNotMatch(cacheControl, /public|s-maxage/);
     assert.equal(res.headers.get("Vary"), "Cookie");
   });
+
+  it("surfaces editorial chemistry and appliance guides in site search", async () => {
+    const res = await searchGET(new Request("http://localhost/api/search?q=чем заменить белизну&country=BY", { headers: { "user-agent": "Mozilla/5.0" } }));
+    assert.equal(res.status, 200);
+    const body = await res.json() as { guides?: { href: string; title: string }[] };
+    assert.ok(body.guides?.some((guide) => guide.href === "/sredstva/chem-zamenit-beliznu"));
+  });
 });
 
 describe("lead forms", () => {

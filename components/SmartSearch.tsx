@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Briefcase, Home, Loader2, Search, Sparkles, Wrench } from "lucide-react";
+import { ArrowRight, BookOpen, Briefcase, Home, Loader2, Search, Sparkles, Wrench } from "lucide-react";
 import { Input } from "@/components/ui/primitives";
 import { useRegion } from "@/components/providers/RegionProvider";
 import { cn } from "@/lib/utils";
@@ -143,12 +143,14 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal, onNavigate }: 
   const showCompanies = effectiveIntent !== "pro" && (result?.companies.length ?? 0) > 0;
   const showBrands = (result?.brands.length ?? 0) > 0;
   const showSolutions = (result?.solutions.length ?? 0) > 0;
-  const hasResults = showCompanies || showBrands || showSolutions;
+  const showGuides = (result?.guides.length ?? 0) > 0;
+  const hasResults = showCompanies || showBrands || showSolutions || showGuides;
 
   const assistantHref = assistantHrefFor(query);
   const flatItems = [
     ...(showSolutions ? result!.solutions.map((s) => ({ href: `/solutions/${s.slug}` })) : []),
     ...(showCompanies ? result!.companies.map((c) => ({ href: `/companies/${c.slug}` })) : []),
+    ...(showGuides ? result!.guides.map((guide) => ({ href: guide.href })) : []),
     ...(showBrands ? result!.brands.map((b) => ({ href: `/brands/${b.slug}` })) : []),
     // Консультант — всегда последний пункт подсказок: доступен с клавиатуры и без выдачи
     ...(query.trim() ? [{ href: assistantHref }] : []),
@@ -219,6 +221,7 @@ export function useSmartSearch({ ask, setQuery: setQueryExternal, onNavigate }: 
     showCompanies,
     showBrands,
     showSolutions,
+    showGuides,
     hasResults,
     highlightedIndex,
     assistantIndex: flatItems.length - 1,
@@ -402,6 +405,7 @@ export function SearchSuggestions({ search, ask, className }: { search: ReturnTy
     showSolutions,
     showCompanies,
     showBrands,
+    showGuides,
     navigate,
     highlightedIndex,
     assistantIndex,
@@ -458,6 +462,24 @@ export function SearchSuggestions({ search, ask, className }: { search: ReturnTy
                 icon={Home}
                 highlighted={index === highlightedIndex}
                 onClick={() => navigate(`/companies/${c.slug}`)}
+              />
+            );
+          })}
+        </SuggestionGroup>
+      )}
+
+      {showGuides && (
+        <SuggestionGroup title="Гайды по химии и технике">
+          {result!.guides.map((guide) => {
+            const index = cursor++;
+            return (
+              <SuggestionItem
+                key={guide.href}
+                label={guide.title}
+                meta={guide.kindLabel}
+                icon={BookOpen}
+                highlighted={index === highlightedIndex}
+                onClick={() => navigate(guide.href)}
               />
             );
           })}

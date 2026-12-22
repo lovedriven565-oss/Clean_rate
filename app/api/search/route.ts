@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   KeywordProvider,
+  tokenizeRussianStems,
   type IntentClassification,
   type SearchProvider,
 } from "@/lib/search/intent-router";
@@ -16,6 +17,7 @@ import { matchesQuery, mergeRanked, rankSolutions, rankSolutionsByTokens } from 
 import { sanitizeDemandSearchQuery } from "@/lib/search/demand";
 import { getEligibleAd } from "@/lib/ads/queries";
 import { getMarket, isCountryCode } from "@/lib/markets";
+import { editorialArticles, editorialKindLabel, editorialPath } from "@/lib/editorial";
 import { checkRateLimit, isObviousAutomationRequest, tooManyRequests } from "@/lib/security/guard";
 import type { Brand, Company, EligibleAd, Solution } from "@/lib/types";
 
@@ -45,6 +47,13 @@ export interface SearchResultBrand {
   focus: Brand["focus"];
 }
 
+export interface SearchResultGuide {
+  href: string;
+  title: string;
+  kindLabel: string;
+  teaser: string;
+}
+
 export interface SearchResponse {
   query: string;
   intent: IntentClassification["intent"];
@@ -53,6 +62,7 @@ export interface SearchResponse {
   solutions: SearchResultSolution[];
   companies: SearchResultCompany[];
   brands: SearchResultBrand[];
+  guides: SearchResultGuide[];
   sponsoredAd?: EligibleAd | null;
 }
 
@@ -71,6 +81,26 @@ function countryFromRegionCookie(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
   const [countryCode] = raw.split(":");
   return countryCode && isCountryCode(countryCode) ? countryCode : undefined;
+}
+
+function rankEditorialGuides(normalizedQuery: string) {
+  const queryStems = new Set(tokenizeRussianStems(normalizedQuery));
+  return editorialArticles
+    .map((article) => {
+      const haystacks = [article.title, article.eyebrow, article.teaser, article.directAnswer, article.slug, ...(article.schemaProduct ? [article.schemaProduct.name, article.schemaProduct.brand] : [])];
+      const exact = matchesQuery(haystacks, normalizedQuery);
+      const articleStems = new Set(tokenizeRussianStems(haystacks.join(" ")));
+      const overlap = [...queryStems].filter((stem) => articleStems.has(stem)).length;
+      return { article, exact, overlap };
+    })
+    .filter(({ exact, overlap }) => exact || overlap > 0)
+    .sort((a, b) => Number(b.exact) - Number(a.exact) || b.overlap - a.overlap)
+    .map(({ article }) => ({
+      href: editorialPath(article),
+      title: article.title,
+      kindLabel: editorialKindLabel(article.kind),
+      teaser: article.teaser,
+    }));
 }
 
 function rankBrands(brands: Brand[], normalizedQuery: string, target: IntentClassification["target"]): Brand[] {
@@ -112,6 +142,7 @@ export async function GET(request: Request) {
       solutions: [],
       companies: [],
       brands: [],
+      guides: [],
     };
     return NextResponse.json(empty, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } });
   }
@@ -139,6 +170,7 @@ export async function GET(request: Request) {
     rankSolutionsByTokens(solutions, normalizedQuery)
   ).slice(0, RESULT_LIMIT);
   const brandResults = rankBrands(brands, normalizedQuery, classification.target).slice(0, RESULT_LIMIT);
+  const guideResults = rankEditorialGuides(normalizedQuery).slice(0, RESULT_LIMIT);
   const companyResults =
     classification.intent === "pro"
       ? []
@@ -179,6 +211,7 @@ export async function GET(request: Request) {
       tagline: b.tagline,
       focus: b.focus,
     })),
+    guides: guideResults,
     sponsoredAd,
   };
 

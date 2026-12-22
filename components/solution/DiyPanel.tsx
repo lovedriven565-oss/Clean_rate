@@ -7,6 +7,7 @@ import type { Brand, PriceEstimate, Solution } from "@/lib/types";
 import type { CompanyTrustContact } from "@/lib/companies/contact";
 import { SURFACE_LABELS } from "@/lib/solutions/meta";
 import { cn } from "@/lib/utils";
+import { editorialPath, getEditorialArticle } from "@/lib/editorial";
 import { DiyChecklist } from "./DiyChecklist";
 import { DeferredDiyEscalation, DeferredRescueCalculator, DeferredSolutionVideo } from "./DeferredActionIslands";
 import { WarningList } from "./WarningList";
@@ -163,6 +164,9 @@ export function DiyPanel({
                 ? rawCompatibilityNote.charAt(0).toUpperCase() + rawCompatibilityNote.slice(1)
                 : "";
               const label = product.productName ?? noteProduct?.trim() ?? seedProduct?.name ?? brand?.name ?? "Средство";
+              const productGuide = seedProduct ? getEditorialArticle("product", seedProduct.slug) : undefined;
+              const detailHref = productGuide ? editorialPath(productGuide) : brand ? `/brands/${brand.slug}` : null;
+              const detailLabel = productGuide ? "Проверенный гид по совместимости" : brand ? `Профиль бренда ${brand.name}` : "";
               const buyUrl = brand && brand.affiliateUrl !== "#" ? brand.affiliateUrl : null;
               const isPrimary = product.role === "recommended";
               const roleLabel = isPrimary ? "Основной состав" : "Альтернатива";
@@ -200,13 +204,13 @@ export function DiyPanel({
                       </span>
                     </div>
 
-                    {brand ? (
-                      <Link href={`/brands/${brand.slug}`} className="mt-2 block">
+                    {detailHref ? (
+                      <Link href={detailHref} className="mt-2 block">
                         <span className="block text-sm font-semibold text-foreground transition-colors group-hover:text-teal">
                           {label}
                         </span>
                         <span className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground group-hover:text-foreground">
-                          Профиль бренда {brand.name}
+                          {detailLabel}
                           <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                         </span>
                       </Link>

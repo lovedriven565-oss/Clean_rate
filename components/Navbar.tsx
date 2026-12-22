@@ -52,6 +52,8 @@ function subscribeDesktopSearch(onChange: () => void) {
 
 const navLinks = [
   { href: "/solutions", label: "Как убрать", match: ["/solutions"] },
+  { href: "/sredstva", label: "Химия", match: ["/sredstva"] },
+  { href: "/tekhnika", label: "Техника", match: ["/tekhnika"] },
   { href: "/ceny", label: "Цены", match: ["/ceny"] },
   { href: "/pered-novym-godom", label: "Новый год", match: ["/pered-novym-godom", "/novyj-god", "/zima"] },
   { href: "/#videolab", label: "Видеоразборы", match: [] },

@@ -14,6 +14,8 @@ const columns = [
       { href: "/pered-novym-godom", label: "Уборка перед Новым годом" },
       { href: "/novyj-god", label: "Уборка после Нового года" },
       { href: "/solutions/methodology", label: "Как проверяются инструкции" },
+      { href: "/sredstva", label: "Средства и химия" },
+      { href: "/tekhnika", label: "Обслуживание техники" },
       { href: "/rating", label: "Рейтинг компаний" },
       { href: "/ceny", label: "Цены на клининг" },
       { href: "/pyatna-na-odezhde", label: "Пятна на одежде" },

@@ -3295,7 +3295,7 @@ export const seedProducts: SeedProduct[] = [
     prohibitedSurfaces: ["silk", "leather"],
     compatibleMaterials: ["шенилл / рогожка", "рогожка / жаккард / велюр", "ковёр / ковролин / палас", "трикотажный хлопковый чехол"],
     compatibilityVerified: true,
-    compatibilitySource: "Prochem TDS B144 (pssb144.pdf): water/solvent alkaline spotter для ковров и тканей, incl. wool с pre-test",
+    compatibilitySource: "https://prochem.co.uk/pdf/pssb144.pdf — Prochem Product Specification Sheet B144: water/solvent alkaline spotter для ковров и тканей, incl. wool с pre-test",
     status: "published",
   },
   {
@@ -3310,7 +3310,7 @@ export const seedProducts: SeedProduct[] = [
     prohibitedSurfaces: ["silk"],
     compatibleMaterials: ["шенилл / рогожка", "рогожка / жаккард / велюр", "ковёр / ковролин / палас", "велюр / рогожка / шенилл / микрофибра", "ковёр / ковролин / подложка", "ковёр / ковролин / ковровое покрытие"],
     compatibilityVerified: true,
-    compatibilitySource: "Prochem TDS B109/E840: WoolSafe-approved neutral spotter для ковров и обивочных тканей",
+    compatibilitySource: "https://prochem.co.uk/pdf/pssb122.pdf — Prochem Product Specification Sheet B122: WoolSafe-approved neutral spotter для ковров и обивочных тканей",
     status: "published",
   },
   {
@@ -3450,7 +3450,9 @@ export const seedProducts: SeedProduct[] = [
     description: "Сильнокислотный гель (pH 0.5, фосфорная кислота) для унитазов и писсуаров — известковый налёт и мочевой камень",
     ph: 0.5,
     compatibleSurfaces: ["bathroom"],
-    prohibitedSurfaces: ["marble", "limestone", "enamel", "natural_wood"],
+    prohibitedSurfaces: ["marble", "limestone", "enamel", "natural_wood", "brass", "anodized_aluminum", "polyamide"],
+    compatibilityVerified: true,
+    compatibilitySource: "https://www.kiehl-group.com/ix_pim_assets/doc/doc_Produktinformation/j4006_pi_Powerfix-Gel_en.pdf — Kiehl Powerfix-Gel product information: toilet bowls/urinals, pH concentrate approx. 0.5, acid-sensitive surfaces can be damaged",
     status: "published",
   },
   {
@@ -3463,6 +3465,8 @@ export const seedProducts: SeedProduct[] = [
     ph: 9.0,
     compatibleSurfaces: ["bathroom"],
     prohibitedSurfaces: ["marble", "limestone"],
+    compatibilityVerified: true,
+    compatibilitySource: "https://www.kiehl-group.com/ix_pim_assets/doc/doc_Produktinformation/j4033_pi_Sanikal-eco_en.pdf — Kiehl Sanikal-eco product information: acid/chlorine-free sanitary cleaner, calciferous surfaces such as marble may take matt finish",
     status: "published",
   },
   {
@@ -3509,7 +3513,9 @@ export const seedProducts: SeedProduct[] = [
     description: "Щелочной обезжириватель (pH 11) растительных и животных жиров для кухонь и пищевых зон",
     ph: 11.0,
     compatibleSurfaces: ["kitchen"],
-    prohibitedSurfaces: ["upholstery", "natural_wood", "aluminum"],
+    prohibitedSurfaces: ["upholstery", "natural_wood", "aluminum", "linoleum", "water_based_paint"],
+    compatibilityVerified: true,
+    compatibilitySource: "https://www.kiehl-group.com/ix_pim_assets/doc/doc_Produktinformation/j5520_pi_Grasset-plus_en.pdf — Kiehl Grasset-plus product information: alkali grease remover; do not use on linoleum, aluminium and water-based paint; food-contact surfaces rinse with drinking water",
     status: "published",
   },
   {

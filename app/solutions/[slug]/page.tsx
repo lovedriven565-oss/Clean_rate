@@ -38,6 +38,7 @@ import { toCompanyTrustContact, type CompanyTrustContact } from "@/lib/companies
 import { SOLUTION_METHODOLOGY_URL, SOLUTION_SOURCE_LABELS } from "@/lib/solutions/editorial";
 import { solutionAnswerMetaDescription } from "@/lib/solutions/answer-engine";
 import { editorialCollectionsForSolution } from "@/lib/solutions/editorial-collections";
+import { editorialPath, getEditorialArticlesForSolution } from "@/lib/editorial";
 
 function toProCompany(c: Company): CompanyTrustContact {
   return toCompanyTrustContact(c);
@@ -110,6 +111,12 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 
   const related = relatedSolutions(solution, allSolutions);
   const editorialCollections = editorialCollectionsForSolution(solution.slug);
+  const editorialGuides = getEditorialArticlesForSolution(solution.slug).map((article) => ({
+    href: editorialPath(article),
+    label: article.title,
+    description: article.teaser,
+  }));
+  const editorialLinks = [...editorialCollections, ...editorialGuides];
   const faq = buildSolutionFaq(solution, estimates);
   const url = absoluteUrl(`/solutions/${solution.slug}`);
   const adContext = { solutionSlug: solution.slug, surface: solution.surface, categoryId: solution.relatedCategory ?? undefined };
@@ -303,9 +310,9 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
                 Все решения
               </Link>
             </div>
-            {editorialCollections.length > 0 && (
+            {editorialLinks.length > 0 && (
               <div className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {editorialCollections.map((collection) => (
+                {editorialLinks.map((collection) => (
                   <Link
                     key={collection.href}
                     href={collection.href}
