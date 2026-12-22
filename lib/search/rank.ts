@@ -199,7 +199,7 @@ const MATERIAL_CONTEXT_STEMS = new Set(
 const ATTRIBUTE_CONTEXT_STEMS = new Set(
   [
     "белый", "белая", "белое", "белые", "белесый", "белёсый", "белесая", "белёсая", "беловатый", "беловатая", "черный", "чёрный", "черная", "чёрная", "черное", "чёрное", "черные", "чёрные",
-    "цветной", "цветная", "светлый", "светлая", "темный", "тёмный", "темная", "тёмная", "матовый", "матовая", "глянцевый", "глянцевая",
+    "цвет", "цветной", "цветная", "светлый", "светлая", "темный", "тёмный", "темная", "тёмная", "матовый", "матовая", "глянцевый", "глянцевая",
   ].flatMap((w) => tokenizeRussianStems(w))
 );
 
@@ -285,6 +285,31 @@ const INHERENT_RESIDUE_OBJECT_STEMS = stemsOf(["камин", "душ", "душе
 const ANIMAL_OWNER_STEMS = stemsOf(["кошка", "кошки", "кот", "кота", "кошачья", "собака", "собаки", "пес", "пса", "собачья", "питомец", "животное", "хомяк", "кролик", "лоток"]);
 const ANIMAL_HAIR_NOUN_STEMS = stemsOf(["шерсть", "шерсти", "шерстью"]);
 const ANIMAL_URINE_EVIDENCE_STEMS = stemsOf(["моча", "писал", "описался", "метка", "пометил", "напрудил", "написал"]);
+
+/** true — чёрный/матовый/PVD финиш относится именно к сантехнике, а не к соседней столешнице/мебели. */
+function hasFixtureAttachedFinishCue(normalizedRaw: string): boolean {
+  const words = normalizedRaw.split(/[^a-zа-я0-9]+/u).filter(Boolean);
+  const stemAt = (index: number) => tokenizeRussianStems(words[index] ?? "")[0];
+  const objectStemAt = (index: number) => {
+    const stem = stemAt(index);
+    return stem && SURFACE_OBJECT_CONTEXT_STEMS.has(stem) ? stem : undefined;
+  };
+  return words.some((word, index) => {
+    if (!/^(?:черн|матов|pvd)/iu.test(word)) return false;
+    // Притягательная позиция перед существительным: «чёрной матовой сантехнике».
+    // Два слова достаточно для paired adjectives; «цвета возле окна» уже не создаёт ложную связь.
+    for (let scan = index + 1; scan <= Math.min(words.length - 1, index + 2); scan += 1) {
+      const owner = objectStemAt(scan);
+      if (owner) return SPECIALIZED_FIXTURE_STEMS.has(owner);
+    }
+    // Постпозитивная позиция: «смеситель чёрного цвета», «кран чёрный матовый».
+    for (let scan = index - 1; scan >= Math.max(0, index - 2); scan -= 1) {
+      const owner = objectStemAt(scan);
+      if (owner) return SPECIALIZED_FIXTURE_STEMS.has(owner);
+    }
+    return false;
+  });
+}
 
 const COMBUSTION_QUERY_STEMS = stemsOf(["горелый", "горелого", "горелым", "горелой", "жженый", "жжёный", "жженого", "жженым", "жженой", "гарь", "паленый", "паленым", "пригоревший", "подгоревший", "пригорело", "пригорела", "подгорело", "дым"]);
 const INDEPENDENT_SMOKE_STEMS = stemsOf(["дым", "гарь"]);
@@ -1023,7 +1048,7 @@ export function rankSolutionsByTokensDetailed(solutions: Solution[], normalizedQ
       // просто сказал «смеситель/кран», нельзя молча подменять объект протоколом,
       // чьи запреты и допуски написаны именно для чёрного матового покрытия.
       const candidateDarkMatteFinish = /ч[её]рн|матов|pvd/iu.test(s.material ?? "");
-      const queryDarkMatteFinishCue = /ч[её]рн|матов|pvd/iu.test(normalizedRaw);
+      const queryDarkMatteFinishCue = hasFixtureAttachedFinishCue(normalizedRaw);
       const darkMatteFinishMismatch = candidateDarkMatteFinish && queryBathroomFixtureObject && !queryDarkMatteFinishCue;
       const genericProblemEvidenceHit = genericQueryProblemStems.some(
         (stem) => primaryStems.has(stem) || rawContainsStem(rawPrimary, stem)

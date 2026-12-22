@@ -1789,6 +1789,23 @@ describe("assistant consultant", () => {
     });
     assert.notEqual(unspecifiedFaucet.solution?.slug, "nalet-chernaya-santehnika");
 
+    for (const query of [
+      "белый налет на смесителе возле черной матовой столешницы",
+      "белый налет на смесителе рядом с черной столешницей",
+    ]) {
+      const blackCountertopContext = await consult({ env: null, query, solutions, keywords, safetyMap: emptySafety });
+      assert.notEqual(blackCountertopContext.solution?.slug, "nalet-chernaya-santehnika", query);
+    }
+
+    const colorConstruction = await consult({
+      env: null,
+      query: "белый налет на кране черного цвета",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(colorConstruction.solution?.slug, "nalet-chernaya-santehnika");
+
     const mold = await consult({
       env: null,
       query: "плесень на силиконе в ванной",
