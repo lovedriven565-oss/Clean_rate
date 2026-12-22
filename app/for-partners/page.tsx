@@ -53,7 +53,7 @@ export default function ForPartnersPage() {
         />
 
         <section className="bg-fresh relative overflow-hidden border-b border-border">
-          <div className="container relative grid gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-24">
+          <div className="container relative grid grid-cols-1 gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-24">
             <div className="flex flex-col items-start">
               <Breadcrumbs
                 items={[
@@ -147,7 +147,7 @@ export default function ForPartnersPage() {
             </p>
           </div>
 
-          <ol className="grid gap-8 md:grid-cols-3">
+          <ol className="grid grid-cols-1 gap-8 md:grid-cols-3">
             {steps.map((step) => (
               <li key={step.order} className="relative border-t border-border pt-6">
                 <span className="font-data text-5xl font-medium leading-none text-muted-foreground/80 sm:text-6xl">

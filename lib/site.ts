@@ -13,6 +13,9 @@ export const SITE_TLD = ".pro";
 /** Короткий слоган для OG-картинок, манифеста и подписи логотипа. */
 export const SITE_TAGLINE = "Лаборатория решений чистоты и честный рейтинг компаний";
 
+/** Единый публичный email редакции и партнёрских запросов. */
+export const SITE_CONTACT_EMAIL = "info@chistolab.pro";
+
 /**
  * Монограмма знака (favicon, логотип, OG, бейдж): первые буквы слов или CamelCase-частей SITE_NAME.
  * Для "ChistoLab" даёт "CL", для двухсловного названия — первые буквы двух слов.
@@ -75,6 +78,20 @@ export function buildOrganizationNode(): Record<string, unknown> {
     },
     description:
       "Лаборатория решений чистоты: пошаговые протоколы, честный рейтинг клининговых компаний и бренды для профи.",
+    email: SITE_CONTACT_EMAIL,
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "editorial and partnership inquiries",
+      email: SITE_CONTACT_EMAIL,
+      availableLanguage: ["ru"],
+    },
+    knowsAbout: [
+      "выведение пятен",
+      "уборка квартир и офисов",
+      "химчистка мебели",
+      "профессиональная клининговая химия",
+      "цены на клининг",
+    ],
   };
 }
 

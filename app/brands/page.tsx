@@ -75,7 +75,7 @@ export default async function BrandsPage() {
         <ProductZoneShelf products={shelf} estimates={estimates} />
 
         <section className="container pb-16 sm:pb-24">
-          <div className="grid gap-6 rounded-panel bg-ink p-8 text-ink-foreground sm:p-12 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="grid grid-cols-1 gap-6 rounded-panel bg-ink p-8 text-ink-foreground sm:p-12 lg:grid-cols-[1fr_auto] lg:items-end">
             <div className="max-w-2xl">
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-teal">Брендам</span>
               <h2 className="mt-3 font-display text-2xl font-bold tracking-[-0.03em] sm:text-4xl">

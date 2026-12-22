@@ -243,7 +243,7 @@ export default async function CategoryCityPage({ params }: { params: Promise<Par
                 </div>
                 <Link href="/solutions" className="text-sm font-semibold text-primary">Все решения</Link>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {related.map((solution) => (
                   <SolutionCard key={solution.id} solution={solution} />
                 ))}
@@ -254,7 +254,7 @@ export default async function CategoryCityPage({ params }: { params: Promise<Par
 
         {(indexableSlugs.size > 1 || CATEGORIES.length > 1) && (
           <section className="container py-14 sm:py-18">
-            <div className="grid gap-8 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
               <div>
                 <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Другие услуги</span>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -300,7 +300,7 @@ export default async function CategoryCityPage({ params }: { params: Promise<Par
         {guide && (
           <section className="border-t border-border bg-muted/35 py-14 sm:py-18">
             <div className="container">
-              <div className="grid gap-10 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Гид по услуге</span>
                   <h2 className="mt-3 font-display text-2xl font-bold tracking-[-0.03em] text-foreground sm:text-3xl">
@@ -335,7 +335,7 @@ export default async function CategoryCityPage({ params }: { params: Promise<Par
         )}
 
         <section className="container py-14 sm:py-18">
-          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Частые вопросы</span>
               <h2 className="mt-3 font-display text-2xl font-bold tracking-[-0.03em] text-foreground sm:text-3xl">

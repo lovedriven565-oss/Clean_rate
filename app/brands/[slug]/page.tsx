@@ -101,7 +101,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
 
         {/* Индекс доверия профи */}
         <section className="container -mt-8 relative z-10">
-          <div className="data-surface grid gap-6 rounded-panel border border-border p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
+          <div className="data-surface grid grid-cols-1 gap-6 rounded-panel border border-border p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.18em] text-teal">Индекс доверия профи</span>
               <div className="mt-2 flex items-end gap-3">
@@ -154,7 +154,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
               </div>
             </div>
 
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {proProducts.map((item) => {
                 const safety = buildHumanSafetyBadge({ product: item });
                 return (
@@ -241,7 +241,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
                 Все решения
               </Link>
             </div>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {brandSolutions.map((solution) => {
                 const link = solution.recommendedProducts?.find((p) => p.brandId === brand.id);
                 return (

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { pageAlternates, pageSocialMeta, SITE_NAME } from "@/lib/site";
+import { pageAlternates, pageSocialMeta, SITE_CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 import type { Metadata } from "next";
 
 const title = "Пользовательское соглашение";
@@ -103,6 +103,17 @@ export default function TermsPage() {
                 Соглашение может обновляться; актуальная версия всегда доступна
                 на этой странице. Продолжая пользоваться платформой после
                 изменений, вы принимаете новую редакцию.
+              </p>
+
+              <h2 className="font-display text-xl font-semibold text-foreground">
+                8. Контакт редакции
+              </h2>
+              <p>
+                Вопросы об условиях, правках и работе платформы можно отправить на{" "}
+                <a href={`mailto:${SITE_CONTACT_EMAIL}`} className="font-semibold text-teal underline-offset-4 hover:underline">
+                  {SITE_CONTACT_EMAIL}
+                </a>
+                .
               </p>
             </div>
           </div>

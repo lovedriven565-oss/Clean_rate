@@ -146,7 +146,7 @@ export function CleanersByServiceSection({
           )}
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {sponsor && <CleanerCard key={sponsor.id} company={sponsor} service={service} serviceUnit={estimate?.unit ?? null} countryCode={market.countryCode} sponsor />}
           {organic.map((company) => (
             <CleanerCard key={company.id} company={company} service={service} serviceUnit={estimate?.unit ?? null} countryCode={market.countryCode} />

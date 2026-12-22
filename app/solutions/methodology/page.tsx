@@ -107,7 +107,7 @@ export default function SolutionsMethodologyPage() {
         </section>
 
         <section className="container py-14 sm:py-20">
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {principles.map((item) => (
               <article key={item.title} className="data-surface rounded-panel border border-border p-6">
                 <span className="flex h-11 w-11 items-center justify-center rounded-control bg-primary/10 text-primary">
@@ -119,7 +119,7 @@ export default function SolutionsMethodologyPage() {
             ))}
           </div>
 
-          <div className="mt-10 grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[0.9fr_1.1fr]">
             <section className="data-surface rounded-panel p-6 sm:p-8">
               <h2 className="font-display text-2xl font-bold text-foreground">Что происходит перед публикацией</h2>
               <ol className="mt-5 space-y-4 text-sm leading-6 text-muted-foreground">

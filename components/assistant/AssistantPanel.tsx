@@ -586,7 +586,7 @@ export function AssistantPanel({
 
           {/* ДВА ПУТИ: Путь 1 (Сделать самому + Химия) и Путь 2 (Вызвать мастера + Смета + Компании) */}
           {answer.solution && (
-            <div className="grid gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* ПУТЬ 1: Сделать самому */}
               <section
                 id="assistant-diy"

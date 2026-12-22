@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Mail } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { getAllCompanies } from "@/lib/db/queries";
 import { getFooterCityLinks, getFooterLandingLinksByCity } from "@/lib/landing";
-import { SITE_DOMAIN, SITE_NAME } from "@/lib/site";
+import { SITE_CONTACT_EMAIL, SITE_DOMAIN, SITE_NAME } from "@/lib/site";
 
 const columns = [
   {
@@ -15,6 +15,8 @@ const columns = [
       { href: "/novyj-god", label: "Уборка после Нового года" },
       { href: "/solutions/methodology", label: "Как проверяются инструкции" },
       { href: "/rating", label: "Рейтинг компаний" },
+      { href: "/ceny", label: "Цены на клининг" },
+      { href: "/pyatna-na-odezhde", label: "Пятна на одежде" },
       { href: "/assistant", label: "ИИ-консультант" },
       { href: "/brands", label: "Бренды и решения" },
     ],
@@ -33,6 +35,7 @@ const columns = [
       { href: "/rating", label: "Открытый рейтинг" },
       { href: "/rating/methodology", label: "Методология оценки" },
       { href: "/advertising", label: "Рекламная политика" },
+      { href: "/contacts", label: "Контакты редакции" },
       { href: "/privacy", label: "Конфиденциальность" },
       { href: "/terms", label: "Соглашение" },
     ],
@@ -59,6 +62,17 @@ export async function Footer() {
           <p className="max-w-sm text-sm leading-6 text-cta-foreground/70">
             Профессиональная платформа индустрии чистоты: компании, бренды и знания в единой структуре рынка.
           </p>
+          <div className="rounded-control border border-cta-foreground/12 bg-cta-foreground/[0.04] px-4 py-3">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cta-foreground/60">Связаться с редакцией</p>
+            <a
+              href={`mailto:${SITE_CONTACT_EMAIL}`}
+              className="mt-1.5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-cta-foreground sm:min-h-8 transition-colors hover:text-brand"
+            >
+              <Mail className="size-4" aria-hidden />
+              {SITE_CONTACT_EMAIL}
+            </a>
+            <p className="mt-1 text-xs leading-5 text-cta-foreground/55">Правки, источники, партнёрства и вопросы о данных.</p>
+          </div>
           <Link
             href="/for-partners"
             prefetch={false}

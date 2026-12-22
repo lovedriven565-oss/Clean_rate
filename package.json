@@ -18,7 +18,8 @@
     "db:generate": "drizzle-kit generate",
     "indexnow": "node scripts/indexnow.mjs",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
-    "verify:prod-seed": "tsx scripts/verify-prod-seed-sync.ts"
+    "verify:prod-seed": "tsx scripts/verify-prod-seed-sync.ts",
+    "search-console": "node scripts/search-console-report.mjs"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.21.2",

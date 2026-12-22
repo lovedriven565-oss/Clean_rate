@@ -43,9 +43,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const ratingMethodologyDate = new Date("2026-11-26T00:00:00.000Z");
   const partnersDate = new Date("2026-11-16T00:00:00.000Z");
   const brandsPartnersDate = new Date("2026-11-26T00:00:00.000Z");
-  const privacyDate = new Date("2026-12-15T00:00:00.000Z");
-  const termsDate = new Date("2026-12-21T00:00:00.000Z");
+  const privacyDate = new Date("2026-12-22T00:00:00.000Z");
+  const termsDate = new Date("2026-12-22T00:00:00.000Z");
   const advertisingDate = new Date("2026-12-21T00:00:00.000Z");
+  const pricesDate = new Date("2026-12-22T00:00:00.000Z");
+  const contactsDate = new Date("2026-12-22T00:00:00.000Z");
+  const clothingStainsDate = new Date("2026-12-22T00:00:00.000Z");
 
   // Для агрегаторов lastmod — реальный максимум updatedAt их сущностей,
   // а не зашитая дата: иначе краулер видит вечно «старые» /rating и /solutions.
@@ -89,11 +92,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/solutions/methodology"), lastModified: solutionsMethodologyDate, changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteUrl("/assistant"), lastModified: assistantDate, changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/rating"), lastModified: companiesUpdated, changeFrequency: "daily", priority: 0.9 },
+    { url: absoluteUrl("/ceny"), lastModified: pricesDate, changeFrequency: "weekly", priority: 0.85 },
+    { url: absoluteUrl("/pyatna-na-odezhde"), lastModified: clothingStainsDate, changeFrequency: "monthly", priority: 0.8 },
     { url: absoluteUrl("/rating/methodology"), lastModified: ratingMethodologyDate, changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/brands"), lastModified: brandsUpdated, changeFrequency: "weekly", priority: 0.7 },
     { url: absoluteUrl("/for-partners"), lastModified: partnersDate, changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/for-brands"), lastModified: brandsPartnersDate, changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/advertising"), lastModified: advertisingDate, changeFrequency: "monthly", priority: 0.45 },
+    { url: absoluteUrl("/contacts"), lastModified: contactsDate, changeFrequency: "monthly", priority: 0.4 },
     { url: absoluteUrl("/privacy"), lastModified: privacyDate, changeFrequency: "yearly", priority: 0.2 },
     { url: absoluteUrl("/terms"), lastModified: termsDate, changeFrequency: "yearly", priority: 0.2 },
   ];

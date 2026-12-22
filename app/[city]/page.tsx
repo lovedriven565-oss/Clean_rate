@@ -204,7 +204,7 @@ export default async function CityHubPage({ params }: { params: Promise<Params> 
               Выберите задачу
             </h2>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {serviceCards.map(({ category, count, estimate, indexable }) => {
               const href = indexable ? `/${cityInfo.slug}/${getCategorySlug(category.id)}` : `/rating?category=${category.id}`;
               return (
@@ -261,7 +261,7 @@ export default async function CityHubPage({ params }: { params: Promise<Params> 
               </div>
               <Link href="/solutions" className="text-sm font-semibold text-primary">Все решения</Link>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {relatedSolutions.map((solution) => (
                 <SolutionCard key={solution.id} solution={solution} />
               ))}
@@ -270,7 +270,7 @@ export default async function CityHubPage({ params }: { params: Promise<Params> 
         )}
 
         <section className="container pb-14 sm:pb-18">
-          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Частые вопросы</span>
               <h2 className="mt-3 font-display text-2xl font-bold tracking-[-0.03em] text-foreground sm:text-3xl">

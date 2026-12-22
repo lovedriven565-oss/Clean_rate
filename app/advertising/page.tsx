@@ -109,7 +109,7 @@ export default function AdvertisingPolicyPage() {
 
         <section className="bg-fresh relative overflow-hidden border-b border-border">
           <div aria-hidden className="absolute inset-0 opacity-60 [background-image:linear-gradient(to_right,hsl(var(--border)/0.35)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border)/0.35)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_70%_20%,black,transparent_65%)]" />
-          <div className="container relative grid gap-10 py-14 sm:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+          <div className="container relative grid grid-cols-1 gap-10 py-14 sm:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
             <div>
               <Breadcrumbs items={[{ label: "Главная", href: "/" }, { label: "Рекламная политика" }]} />
               <span className="mt-8 inline-flex items-center gap-2 rounded-full border border-teal/25 bg-teal/10 px-3.5 py-1.5 font-data text-[11px] font-bold uppercase tracking-[0.16em] text-teal">
@@ -145,7 +145,7 @@ export default function AdvertisingPolicyPage() {
               Четыре правила, которые нельзя обойти договором
             </h2>
           </div>
-          <div className="mt-9 grid gap-5 md:grid-cols-2">
+          <div className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-2">
             {principles.map((item) => (
               <article key={item.title} className="data-surface group rounded-panel border border-border p-6 transition-colors hover:border-teal/35">
                 <span className="flex h-11 w-11 items-center justify-center rounded-control bg-teal/10 text-teal transition-transform group-hover:-translate-y-0.5">
@@ -160,7 +160,7 @@ export default function AdvertisingPolicyPage() {
 
         <section className="border-y border-border bg-ink py-14 text-ink-foreground sm:py-20">
           <div className="container">
-            <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
               <div>
                 <p className="font-data text-[11px] font-bold uppercase tracking-[0.18em] text-lime">уровень измерения</p>
                 <h2 className="mt-4 font-display text-3xl font-bold tracking-[-0.035em] sm:text-4xl">
@@ -172,7 +172,7 @@ export default function AdvertisingPolicyPage() {
                   плейсмент, страну, путь страницы и машинные ярлыки кампании.
                 </p>
               </div>
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 {measurementSteps.map((step, index) => (
                   <article key={step.title} className="rounded-panel border border-ink-foreground/15 bg-ink-foreground/[0.04] p-5">
                     <div className="flex items-center justify-between gap-3">
@@ -197,7 +197,7 @@ export default function AdvertisingPolicyPage() {
         </section>
 
         <section className="container py-14 sm:py-20">
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <article className="data-surface rounded-panel border border-teal/25 p-6 sm:p-8">
               <span className="flex h-11 w-11 items-center justify-center rounded-control bg-teal/10 text-teal">
                 <FileCheck2 className="h-5 w-5" />
@@ -228,7 +228,7 @@ export default function AdvertisingPolicyPage() {
             </article>
           </div>
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr]">
             <section className="data-surface rounded-panel p-6 sm:p-8">
               <h2 className="font-display text-2xl font-bold text-foreground">Документы и запуск</h2>
               <p className="mt-4 text-sm leading-7 text-muted-foreground">

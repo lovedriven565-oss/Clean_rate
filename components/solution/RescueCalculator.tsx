@@ -201,7 +201,7 @@ export function RescueCalculator({
       </h3>
 
       {/* 3 кнопки состояния пятна */}
-      <div role="group" aria-label="Состояние загрязнения" className="mt-3.5 grid gap-2 sm:grid-cols-3">
+      <div role="group" aria-label="Состояние загрязнения" className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {RESCUE_SCENARIO_ORDER.map((id) => {
           const item = scenarios[id];
           const isActive = selected === id;
@@ -369,7 +369,7 @@ export function RescueCalculator({
           </span>
         </div>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {comparisonRows.map((row) => (
             <div
               key={row.id}

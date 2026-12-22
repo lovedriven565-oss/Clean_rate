@@ -82,7 +82,7 @@ export default function RatingMethodologyPage() {
         </section>
 
         <section className="container py-16 sm:py-24">
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             {factors.map((factor) => (
               <article key={factor.title} className="data-surface rounded-panel border border-border p-7">
                 <div className="flex items-center justify-between gap-4">
@@ -114,7 +114,7 @@ export default function RatingMethodologyPage() {
           </div>
 
 
-          <div className="mt-6 grid gap-5 lg:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
             <article className="data-surface rounded-panel border border-border p-6">
               <span className="flex h-10 w-10 items-center justify-center rounded-control bg-teal/10 text-teal">
                 <FileSearch className="h-5 w-5" />

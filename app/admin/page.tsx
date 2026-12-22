@@ -350,7 +350,7 @@ export default async function AdminPage() {
         <p className="mt-1 text-sm text-muted-foreground">
           Zero-PII атрибуция первого захода: только канал, hostname источника и безопасные UTM-ярлыки; полный referrer и query не сохраняются.
         </p>
-        <div className="mt-3 grid gap-4 lg:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="overflow-x-auto rounded-panel border border-border">
             <table className="w-full min-w-[480px] text-left text-sm">
               <thead className="bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
@@ -557,7 +557,7 @@ function DemandRadarSection({ radar }: { radar: DemandRadar }) {
         )}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="linear-beam data-surface rounded-panel p-4 lg:col-span-2">
           <h3 className="text-sm font-semibold">Топ тем и протоколов</h3>
           <div className="mt-3 overflow-x-auto">
