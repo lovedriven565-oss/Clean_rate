@@ -864,18 +864,31 @@ const ACID_AGENT_RE = /кислот|acid/iu;
 const AMMONIA_AGENT_RE = /аммиак|нашатыр|ammonia/iu;
 const PEROXIDE_AGENT_RE = /перекис|peroxide/iu;
 
+function extractExclusionScopes(normalized: string): string[] {
+  const markerRe = /(?:^|\s)(?:без|without|no|не\s+используя|не\s+применяя)\s+/giu;
+  const stopRe = /[,.;!?]|\s+(?:с|используя|применяя)\s+|\s+(?:using|with)\s+/iu;
+  const scopes: string[] = [];
+  let marker: RegExpExecArray | null;
+  while ((marker = markerRe.exec(normalized))) {
+    const start = marker.index + marker[0].length;
+    const rest = normalized.slice(start);
+    const stop = stopRe.exec(rest);
+    scopes.push((stop ? rest.slice(0, stop.index) : rest).trim());
+  }
+  return scopes;
+}
+
 function extractChemicalExclusions(normalized: string): ChemicalExclusions {
-  const segments = normalized.split(/[,.;!?]/u);
-  const excludedSegment = (agentRe: RegExp) =>
-    segments.some((segment) =>
-      /(?:^|\s)(?:без|without|no|не\s+используя|не\s+применяя)(?:\s|$)/iu.test(segment) && agentRe.test(segment)
-    );
+  // Средство должно входить именно в scope запрета. Иначе фраза
+  // «без абразива с лимонной кислотой» ошибочно исключала бы и кислоту.
+  const scopes = extractExclusionScopes(normalized);
+  const excludedScope = (agentRe: RegExp) => scopes.some((scope) => agentRe.test(scope));
   return {
-    chlorine: excludedSegment(CHLORINE_AGENT_RE),
-    vinegar: excludedSegment(VINEGAR_AGENT_RE),
-    acid: excludedSegment(ACID_AGENT_RE),
-    ammonia: excludedSegment(AMMONIA_AGENT_RE),
-    peroxide: excludedSegment(PEROXIDE_AGENT_RE),
+    chlorine: excludedScope(CHLORINE_AGENT_RE),
+    vinegar: excludedScope(VINEGAR_AGENT_RE),
+    acid: excludedScope(ACID_AGENT_RE),
+    ammonia: excludedScope(AMMONIA_AGENT_RE),
+    peroxide: excludedScope(PEROXIDE_AGENT_RE),
   };
 }
 

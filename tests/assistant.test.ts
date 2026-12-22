@@ -1663,6 +1663,18 @@ describe("assistant consultant", () => {
     }
   });
 
+  it("does not treat a requested descaler as excluded when only abrasives are forbidden", async () => {
+    const answer = await consult({
+      env: null,
+      query: "накипь в чайнике без абразива с лимонной кислотой",
+      solutions,
+      keywords,
+      safetyMap: emptySafety,
+    });
+    assert.equal(answer.solution?.slug, "nakip-v-chaynike");
+    assert.ok(answer.steps.some((step) => /лимонную кислоту/i.test(step.instruction)));
+  });
+
   it("does not reject a chlorine-free protocol merely because its steps forbid chlorine", async () => {
     const answer = await consult({
       env: null,
