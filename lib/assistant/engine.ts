@@ -858,8 +858,9 @@ function startsWithExcludedChemicalListItem(text: string): boolean {
 const NOMINATIVE_CHEMICAL_EXAMPLE_RE = /^\s*(?:и\s+)?(?:хлор|хлорка|белизна|отбеливатель|уксус|кислота|лимонная\s+кислота|аммиак|нашатырь|перекись|bleach|chlorine|vinegar|acid|ammonia|peroxide)(?=\s|$|[,.;!?])/iu;
 
 function startsWithChemicalExclusionExample(text: string): boolean {
-  if (startsWithExcludedChemicalListItem(text)) return true;
-  if (!NOMINATIVE_CHEMICAL_EXAMPLE_RE.test(text)) return false;
+  const unbulleted = text.replace(/^\s*(?:[-*•]|\d+[.)])\s+/u, "");
+  if (startsWithExcludedChemicalListItem(unbulleted)) return true;
+  if (!NOMINATIVE_CHEMICAL_EXAMPLE_RE.test(unbulleted)) return false;
   // После двоеточия/скобки nominative list обычно поясняет «без химии».
   // Но если дальше описано случайное смешивание, это exposure report и его
   // нельзя проглатывать exclusion scope.
@@ -869,9 +870,15 @@ function startsWithChemicalExclusionExample(text: string): boolean {
 function findExclusionScopeEnd(rest: string): number {
   const stopRe = /[,.;!?():]|\s+(?:с|используя|применяя|используй[\p{L}]*|применяй[\p{L}]*|смешал[аои]?|добавил[аои]?|использовал[аои]?|нужно|нужна|можно|use|apply|using|with|mixed|added|used)\s+/giu;
   let stop: RegExpExecArray | null;
+  let chemicalExampleDepth = 0;
   while ((stop = stopRe.exec(rest))) {
     const token = stop[0].trim().toLowerCase();
+    if (token === ")") {
+      if (chemicalExampleDepth > 0) return stop.index;
+      return stop.index;
+    }
     if (token === ",") {
+      if (chemicalExampleDepth > 0) continue;
       const after = rest.slice(stop.index + 1);
       // Запятая может быть элементом списка («без хлора, уксуса») или началом
       // противопоставления («без хлора, но с уксусом»). Противопоставление —
@@ -893,7 +900,10 @@ function findExclusionScopeEnd(rest: string): number {
       const after = rest.slice(stop.index + 1);
       // Скобки могут быть positive clarification («(используй кислоту)»),
       // но в форме «без химии (уксуса и кислоты)» это пояснение exclusion list.
-      if (startsWithChemicalExclusionExample(after)) continue;
+      if (startsWithChemicalExclusionExample(after)) {
+        chemicalExampleDepth += 1;
+        continue;
+      }
       return stop.index;
     }
     if (token === ":") {
