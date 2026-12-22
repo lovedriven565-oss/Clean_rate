@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-23 — Company expansion audit wave: 11 проверенных по официальным сайтам компаний BY/RU
+
+- **Что сделано:** проведён read-only online audit рынка Минска и Москвы и оформлена первая волна расширения базы: 6 компаний Минска (Антония, Аклини, Клиника Чистоты, ЭКСПЕРТ, CLEANS, 3 Енота) и 5 компаний Москвы (Москлининг, Аббикс, Сантэк Груп, Бизнес-Сервис, НОВА). Отбор основан на официальных сайтах, понятных услугах/контактах, прозрачных тарифах или проверяемой B2B/facility-модели; внешние рейтинги не копируются, все новые профили остаются `verified=false`, `promoted=false`, `ratingSource=unverified`.
+- **Почему именно они:** Минск усилен сильными специализированными B2B-операторами и двумя прозрачными consumer/office сервисами; Москва — прежде всего крупными B2B/facility-компаниями и прозрачным смешанным сервисом НОВА. Резерв второй волны и причины отсева зафиксированы в `docs/company-expansion-audit-2026-12-23.md`.
+- **Данные:** `seed-data.ts` расширен до 39 компаний (Минск 20, Москва 16); добавлен идемпотентный `db/manual-seeds/seed-stage22.sql` с UPSERT компаний, `INSERT OR IGNORE` для 54 category links и 1 pending brand-equipment link (3 Енота → Kärcher). SQL не запускается автоматически: только после merge/deploy и разрешения владельца, затем вручную регистрируется в `d1_migrations`.
+- **Ключевые файлы:** `db/seed-data.ts`, `db/manual-seeds/seed-stage22.sql`, `docs/company-expansion-audit-2026-12-23.md`, `tests/company-expansion.test.ts`.
+- **Проверки:** typecheck/lint чистые; tests 481/481; `next build` успешен (293 static/SSG routes, 39 company profiles и 39 OG profiles); `seed-stage22.sql` исполнен в изолированной SQLite-проверке схемы (11 companies, 54 category links, 1 brand link, ms timestamps); локальный production smoke `/companies/mosklining`, `/companies/3enota`, `/minsk/uborka-ofisov` — 200 с корректными title.
+- **Деплой:** на момент PR не выполнялся; production D1 не менялась.
+
+---
+
 ## 2026-12-22 — Product/SEO content wave 1: химия, pro-средства и техника с verified compatibility
 
 - **Что сделано:** добавлена первая волна из 14 статических editorial-страниц по плану `docs`/attachment от 2026-12-22: 6 ingredient/substitution-хабов (кислородный vs хлорный отбеливатель, замены «Белизны», перкарбонат, уксус, аммиак, лимонная кислота), 5 pro-product страниц только для compatibilityVerified продуктов (2 Prochem + 3 Kiehl после проверки официальных product information) и 3 appliance-class гайда без brand-title doorway (кофемашина, посудомойка, робот-пылесос). Каждая страница открывается прямым ответом, содержит таблицу применимости, запреты, контролируемые шаги, ошибки, FAQ, источники и двусторонние ссылки на протоколы.
