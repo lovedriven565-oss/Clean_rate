@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-23 — Company expansion audit wave: 12 компаний BY/RU после adversarial audit
+
+- **Что сделано:** проведён read-only online audit рынка Минска и Москвы, затем второй adversarial-проход по регистрационным данным, контактам, ценам и точной карте услуг. Итоговая первая волна: 7 компаний Минска (Антония, Аклини, Клиника Чистоты, ЭКСПЕРТ, CLEANS, 3 Енота, ВАБРА) и 5 компаний Москвы (Москлининг, Аббикс, Бизнес-Сервис 24, НОВА, Братья Чистовы). Внешние рейтинги не копируются, все новые профили остаются `verified=false`, `promoted=false`, `ratingSource=unverified`.
+- **Почему именно они:** Минск усилен сильными специализированными B2B/facility-операторами и прозрачными consumer/office сервисами; Москва — крупными B2B/facility-компаниями и двумя сильными смешанными сервисами. Сантэк Груп исключён после обнаружения расхождения «20+ лет» с регистрацией указанного юрлица в 2019; точные масштабные claims без независимого подтверждения убраны из публичных tags, а категории сужены до явно представленных услуг. Резерв и причины отсева — `docs/company-expansion-audit-2026-12-23.md`.
+- **Данные:** `seed-data.ts` расширен до 40 компаний (Минск 21, Москва 16); добавлен идемпотентный `db/manual-seeds/seed-stage22.sql` с UPSERT компаний, `INSERT OR IGNORE` для 58 category links и 1 pending brand-equipment link (3 Енота → Kärcher). SQL не запускается автоматически: только после merge/deploy и разрешения владельца, затем вручную регистрируется в `d1_migrations`.
+- **Ключевые файлы:** `db/seed-data.ts`, `db/manual-seeds/seed-stage22.sql`, `docs/company-expansion-audit-2026-12-23.md`, `tests/company-expansion.test.ts`, `tests/solutions-diagnostic.test.ts`.
+- **Проверки:** typecheck/lint чистые; tests 481/481 (invariant органического порядка уточнён: удаление спонсора может добрать один следующий organic-slot без изменения относительного порядка); `next build` успешен (295 static/SSG routes, 40 company profiles и 40 OG profiles); `seed-stage22.sql` дважды исполнен в изолированной SQLite-проверке схемы (12 companies, 58 category links, 1 brand link, ms timestamps, без дублей; Сантэк отсутствует); локальный production smoke `/companies/vabra`, `/companies/cleanbros`, `/companies/bservice24`, `/companies/mosklining`, `/minsk/uborka-ofisov`, `/moscow/uborka-ofisov`, `/rating` — 200 с корректными title.
+- **Деплой:** на момент PR не выполнялся; production D1 не менялась.
+
+---
+
 ## 2026-12-22 — Product/SEO content wave 1: химия, pro-средства и техника с verified compatibility
 
 - **Что сделано:** добавлена первая волна из 14 статических editorial-страниц по плану `docs`/attachment от 2026-12-22: 6 ingredient/substitution-хабов (кислородный vs хлорный отбеливатель, замены «Белизны», перкарбонат, уксус, аммиак, лимонная кислота), 5 pro-product страниц только для compatibilityVerified продуктов (2 Prochem + 3 Kiehl после проверки официальных product information) и 3 appliance-class гайда без brand-title doorway (кофемашина, посудомойка, робот-пылесос). Каждая страница открывается прямым ответом, содержит таблицу применимости, запреты, контролируемые шаги, ошибки, FAQ, источники и двусторонние ссылки на протоколы.
