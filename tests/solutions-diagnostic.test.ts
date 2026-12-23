@@ -282,7 +282,7 @@ describe("pro companies", () => {
     assert.ok(organic.every((c) => c.city === DIAGNOSTIC_CONTEXT.city));
   });
 
-  it("organic list is identical with and without a sponsor (minus the sponsor himself)", () => {
+  it("organic order is identical with and without a sponsor; removal only backfills the freed slot", () => {
     const without = buildProCompanies(
       withSponsor.map((c) => ({ ...c, promoted: false })),
       wine,
@@ -290,8 +290,10 @@ describe("pro companies", () => {
     );
     const sponsored = buildProCompanies(withSponsor, wine, { limit: 20 });
     assert.equal(without.sponsor, null);
-    const expected = without.organic.filter((c) => c.id !== sponsored.sponsor!.id).map((c) => c.id);
-    assert.deepEqual(sponsored.organic.map((c) => c.id), expected);
+    const expectedCore = without.organic.filter((c) => c.id !== sponsored.sponsor!.id).map((c) => c.id);
+    const actual = sponsored.organic.map((c) => c.id);
+    assert.deepEqual(actual.slice(0, expectedCore.length), expectedCore);
+    assert.ok(actual.length - expectedCore.length <= 1, "sponsor removal may backfill at most one organic slot");
   });
 
   it("sponsor must be relevant to the solution category, otherwise no slot", () => {

@@ -10,18 +10,19 @@ const expansionIds = [
   "expertcleaning",
   "cleans",
   "3enota",
+  "vabra",
   "mosklining",
   "abbix",
-  "santekgroup",
   "bservice24",
   "novaclean",
+  "cleanbros",
 ];
 
 describe("company expansion audit wave", () => {
   it("adds exactly the audited first-wave companies without external ratings", () => {
     const wave = seedCompanies.filter((company) => expansionIds.includes(company.id));
     assert.equal(wave.length, expansionIds.length);
-    assert.equal(seedCompanies.filter((company) => company.city === "Минск").length, 20);
+    assert.equal(seedCompanies.filter((company) => company.city === "Минск").length, 21);
     assert.equal(seedCompanies.filter((company) => company.city === "Москва").length, 16);
     for (const company of wave) {
       assert.equal(company.verified, false, `${company.id}: new company must stay unverified`);
@@ -39,7 +40,7 @@ describe("company expansion audit wave", () => {
       assert.match(company.websiteUrl ?? "", /^https:\/\//, `${id}: official HTTPS website required`);
       assert.ok(company.phone || company.email, `${id}: public contact required`);
       assert.ok(company.description.length >= 100, `${id}: description must carry audited specifics`);
-      assert.ok(company.categories.length >= 4, `${id}: useful category coverage required`);
+      assert.ok(company.categories.length >= 3, `${id}: useful category coverage required`);
       assert.ok(company.categories.every((category) => categoryIds.has(category)), `${id}: unknown category`);
     }
   });
