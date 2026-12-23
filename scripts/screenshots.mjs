@@ -4,10 +4,25 @@ import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
-const outDir = process.argv[2] ?? ".shots/run";
-const baseUrl = process.argv.includes("--url")
-  ? process.argv[process.argv.indexOf("--url") + 1]
-  : "http://localhost:3111";
+const args = process.argv.slice(2);
+let outDir = ".shots/run";
+let baseUrl = process.env.BASE_URL ?? "http://localhost:3111";
+for (let i = 0; i < args.length; i += 1) {
+  if (args[i] === "--url") {
+    baseUrl = args[i + 1];
+    i += 1;
+  } else if (!args[i].startsWith("--")) {
+    outDir = args[i];
+  }
+}
+
+try {
+  const probe = await fetch(baseUrl, { redirect: "manual" });
+  if (probe.status >= 400) throw new Error(`HTTP ${probe.status}`);
+} catch (error) {
+  console.error(`Сервер недоступен: ${baseUrl}. Сначала запустите next dev/start или передайте --url.`);
+  process.exit(1);
+}
 
 const pages = [
   { name: "home", path: "/" },

@@ -72,10 +72,10 @@ const SURFACE_COVERS: Partial<Record<Solution["surface"], string>> = {
   upholstery: "/covers/kofe-na-tekstile.jpg",
   mattress: "/covers/mocha-i-zapah-matras.jpg",
   window: "/covers/poslestroy-okna-skotch.jpg",
-  carpet: "/shelves/odors.jpg",
+  carpet: "/covers/vosk-zhvachka-na-kovre.jpg",
   floor: "/covers/poslestroy-zatirka-plitka.jpg",
-  wall: "/shelves/renovation.jpg",
-  other: "/shelves/stains.jpg",
+  wall: "/covers/mel-flomaster-na-oboyah.jpg",
+  other: "/covers/gryaz-na-belyh-krossovkah.jpg",
 };
 
 const TYPE_COVERS: Partial<Record<Solution["problemType"], string>> = {

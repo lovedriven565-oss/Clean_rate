@@ -2,6 +2,19 @@
 
 Хронологический лог по датам/этапам. Актуальное состояние проекта и правила —
 в `AGENTS.md`. Формат записи: что сделано → ключевые файлы → проверки → деплой.
+Ссылки на разовые audit-документы в старых записях — исторические: часть snapshot-документов удалена при repository cleanup 2026-12-23 и доступна в git history.
+
+---
+
+## 2026-12-23 — Repository cleanup: удаление prototype-веток, мёртвого кода и устаревших документов
+
+- **Что сделано:** после merge PR #19 проведён audit локальных/remote веток и файловой системы. Все merged Devin-ветки удалены, локально и на GitHub осталась только `main`. Из репозитория убраны явно устаревшие артефакты: `prototype/` (163 файла старых home-v2/home-v3 экспериментов и дублированных шрифтов/assets), неиспользуемые `components/arc`, `MarketBadge`, `ThemeToggle`, старые UI-эксперименты, `lib/solutions/shelves` с orphan-тестом, полки `public/shelves`, три неиспользуемых Lovable-изображения, генераторы уже применённых seed-stage15/16/19, устаревшие `.eslintrc.json`, `vitest.config.ts`, `components.json` и epic-steam skill.
+- **Docs curation:** удалены выполненные или устаревшие snapshot-документы первого SEO-плана, assistant/tech/cloudflare/product/growth audits. Актуальные правила перенесены/сохранены в `AGENTS.md`, `README.md`, `docs/art-brief.md`, текущем `docs/company-expansion-audit-2026-12-23.md` и новом компактном `docs/growth-strategy.md`; `.devin/rules/web-design-stack.md` исправлен под реально установленный стек.
+- **Code cleanup:** `components/ui/fx` сокращён до фактически используемого `SpotlightCard`; неиспользуемые fx-классы/keyframes удалены из `globals.css`. Fallback cover mapping переведён с удалённых shelf-images на существующие предметные обложки. `scripts/screenshots.mjs` подключён как `npm run test:visual`, получил корректный разбор `--url` и понятную preflight-ошибку без сервера.
+- **Infra cleanup:** удалён мёртвый `lib/opennext/cache-api-incremental-cache.ts` — фактический `open-next.config.ts` уже использует `static-assets-incremental-cache`. Неиспользуемый `CF_VERSION_METADATA` binding убран из `wrangler.jsonc`, `cloudflare-env.d.ts` регенерирован; `wrangler deploy --dry-run` подтвердил валидность конфигурации и итоговый список bindings.
+- **Что сознательно сохранено:** `migrations/` и `db/manual-seeds/` как операционная история схемы/seed-миграций, активные `public/covers` и видео-постеры, production scripts (`indexnow`, Search Console, prod-seed verifier), актуальная company-expansion документация и тёмная тема для пользователей с уже сохранённым `ch_theme=dark`.
+- **Проверки:** typecheck/lint чистые; tests 473/473; `next build` успешен (295 static/SSG routes); `opennextjs-cloudflare build` успешен; `wrangler deploy --dry-run` успешен, Total Upload 14 444.76 KiB / gzip 2 965.75 KiB. Единственные предупреждения dry-run — уже известные duplicate keys `diySteps`/`warnings` в bundled `.open-next` handler; они не введены cleanup и требуют отдельного анализа.
+- **Деплой:** не выполнялся; production worker, prod-D1 и пользовательские данные не изменялись.
 
 ---
 

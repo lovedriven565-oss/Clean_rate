@@ -9,9 +9,6 @@
     "binding": "ASSETS",
     "run_worker_first": false
   },
-  // ID версии воркера для namespace incremental-кеша OpenNext: каждый деплой
-  // получает пустой кеш и не может отдать HTML прошлой версии.
-  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "d1_databases": [
     {
       "binding": "DB",
@@ -85,7 +82,6 @@
       { "name": "PHOTO_LIMITER", "namespace_id": "3105", "simple": { "limit": 10, "period": 60 } }
     ],
     "ai": { "binding": "AI" },
-    "version_metadata": { "binding": "CF_VERSION_METADATA" },
     "observability": {
       "enabled": true,
       "head_sampling_rate": 1
