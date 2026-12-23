@@ -12,9 +12,9 @@ trigger: model_decision
 ## 1. Аудит: что уже есть vs чего не хватает в текущем стеке
 
 ### Уже установлено в проекте (`ChistoLab`)
-- **Ядро:** Next.js 16.3 (`App Router`), React 19, Tailwind CSS v4 (`@theme inline`), TypeScript 5.9.
-- **Примитивы и утилиты:** `@base-ui/react` (headless a11y), `class-variance-authority`, `clsx`, `tailwind-merge`, `geist` (`Sans` + `Mono`), `lucide-react`.
-- **Движение и шейдеры:** `motion` v13 (`motion/react`), `@paper-design/shaders-react` (`MeshGradient`), кастомные `SpotlightCard`, `Tilt`, `GlowLink`, `RevealText`, `PillTabs` в `components/ui/fx`.
+- **Ядро:** Next.js 16.5 (`App Router`), React 19, Tailwind CSS v4 (`@theme inline`), TypeScript 5.9.
+- **Примитивы и утилиты:** `class-variance-authority`, `clsx`, `tailwind-merge`, `geist` (`Sans` + `Mono`), `lucide-react`.
+- **Движение и fx:** `motion` v13 (`motion/react`), кастомный `SpotlightCard` в `components/ui/fx`, лёгкие `PillTabs` в `components/ui/PillTabs.tsx`. `@base-ui/react` и WebGL/shader-пакеты сейчас не установлены — подключать только под конкретную задачу.
 
 ### Чего НЕ ХВАТАЕТ (полный стек для сайтов будущего — подключать по задаче)
 

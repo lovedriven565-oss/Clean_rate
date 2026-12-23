@@ -12,6 +12,7 @@
 
 ## Команды
 - `npm run typecheck` / `lint` / `test` / `build` — стандартные проверки (`node --import tsx --test tests/**`)
+- `npm run test:visual` — ручной visual baseline; нужен уже запущенный сервер на `:3111` или `--url`
 - `npm run verify:prod-seed` — read-only сверка ключевого контента prod-D1 с `seed-data.ts`; несовпадение лечить до контентного деплоя
 - `npx --yes @lhci/cli@0.15.x autorun` — строгий локальный Lighthouse CI по `lighthouserc.json` (включая `/solutions`, `/assistant`, `/for-partners`, `/advertising`)
 - `npm run deploy` — OpenNext build + deploy на прод
@@ -26,6 +27,8 @@
 - `/assistant` + hero-ИИ — `AssistantPanel`/`HeroAssistant`: триаж timing/material, вердикт-светофор, чек-лист, средства, смета, мастера. Retrieval: Vectorize при наличии binding → токен-ранкер+синонимы → LLM `@cf/meta/llama-4-scout-17b-16e-instruct`; сейчас VECTORIZE не подключён
 - `/api/assistant/photo` — фото-триаж бета (**выключен**, см. флаги); ответ только из проверенной базы, модель отдаёт токен категории
 - `/solutions/[slug]` — 58 протоколов «Два пути», SSG, answer-engine блок с прямым ответом, JSON-LD HowTo+FAQ+Breadcrumb, E-E-A-T блок (reviewed_by/sources)
+- `/sredstva`, `/tekhnika` — editorial-хабы и 14 verified product/ingredient/appliance гайдов первой SEO-волны; обратная перелинковка встроена в протоколы и поиск
+- `/ceny`, `/contacts`, `/pyatna-na-odezhde`, `/zima`, `/pered-novym-godom`, `/novyj-god` — ценовой, контактный, evergreen и сезонные разделы
 - `/[city]`, `/[city]/[category]` — посадочные minsk/moscow; порог индексации ≥2 компаний (`LANDING_INDEX_MIN_COMPANIES`)
 - `/rating` — `CompanyTable` (единственный список), спонсорская полка над органикой, `noindex` при фильтрах
 - `/brands`, `/brands/[slug]` — «Индекс доверия профи» (`lib/brand-score.ts`)
@@ -56,13 +59,14 @@
 - **CSS-слои:** глобальные правила — в `@layer base/components`; `.container`/`.glass` вне слоёв → `!`-утилиты
 - **`dynamicParams` НЕ отключать** на `[city]`/`[city]/[category]` — NoFallbackError даёт закешированный 404 в воркере
 - **OG-шрифты** (`ogFonts`): fs → `env.ASSETS` → fetch `SITE_URL/fonts/*` (fs нет в воркере)
-- **Incremental cache** ключуется `CF_VERSION_METADATA.id` (fallback `OPEN_NEXT_BUILD_ID`); `set()` пропускает status≥400. Без `version_metadata` воркер может отдавать HTML прошлого деплоя
+- **Incremental cache** — `static-assets-incremental-cache`: prerendered entries упаковываются в Workers static assets при билде, ISR-ревалидация не используется, контент обновляется новым деплоем; `enableCacheInterception` снижает CPU на хите
 - **cf:typegen** запускается с `--strict-vars=false`; env-переменные всё равно читать как `string | undefined`
 - **Worker Previews:** `wrangler preview` требует top-level `previews` в `wrangler.jsonc`; preview-D1 `cleaning-rating-preview` — schema-only изолированная база, контент идёт из seed-fallback (`STRICT_DB=0`), боевую D1 в preview не подключать. Внешние счётчики в preview-vars держать пустыми; `MEDIA` допустимо смотрит в боевой bucket только потому, что `app/media` исключительно читает объекты
 - **`motion.create` в рендере запрещён** (линт static-components) — только модульные карты
 - **Browser bundle:** client components не импортируют `db/seed-data` runtime-импортом; статичная таксономия живёт в `lib/categories.ts`, а интерактивные островки получают compact DTO вместо полных протоколов/компаний. Тяжёлая панель поиска загружается только после открытия, desktop inline search не выполняется в mobile viewport. Регрессия покрыта `tests/performance-architecture.test.ts`
 - **Рекламная политика:** ≤1 блока/экран, не в hero/таблицах/поп-апах, «Реклама» обязательно, erid для RU, promoted не влияет на органический порядок
 - **Совместимость товаров** (`solution.sponsored_product`) закрыта до подтверждённых данных (material+surface+источник)
+- **Editorial/SEO capture:** нельзя массово генерировать шаблонные страницы под бренды/модели, целиться в «отзывы»-запросы или выносить чужой бренд в title как основу страницы; model long-tail — только после первых impressions и проверки реальных мануалов/источников. Любые химические советы — только из подтверждённых фактов
 - **ИИ-ответы** маркируются предварительными; промпты не должны генерировать рецепты — только проверенная база
 - **Рейтинги:** только с `ratingSource` + реальный источник; без источника → `unverified`, объект `rating` не показываем. Если есть `ratingSourceUrl`, источник должен быть кликабельным; primary source для BY/RU детерминированно yandex→google
 - **Даты протоколов:** не использовать `Date.now()`/единую фиктивную дату. `datePublished` — только документированная контентная партия date-only, `dateModified` — только фактическая редакционная правка; если правки не было, поле честно опускается
@@ -70,12 +74,13 @@
 - **Market fallback:** `getMarket()` — только для пользовательского региона: выключенный KZ откатывается на BY. Для сохранённых данных компании/сметы использовать `MARKETS[countryCode]` или currency строки, иначе Алматы ошибочно станет BYN
 
 ## TODO владельца (вне кода)
-- Доступы Google Search Console + Яндекс.Вебмастер (sitemap вручную); IndexNow — `npm run indexnow` после деплоев
+- Яндекс.Вебмастер: проверить/добавить sitemap вручную; Google Search Console уже доступен сервисному аккаунту через `npm run search-console`. IndexNow — `npm run indexnow` после контентных деплоев
 - `NEXT_PUBLIC_YM_ID` / `NEXT_PUBLIC_CF_BEACON_TOKEN` — реальные токены
 - Включение фото-беты после живого теста на реальных фото
 - Реальные `rating_sources` для BY-компаний; подтверждения совместимости товаров для ad-слота
 - Цены в `lib/ads/media-kit.ts` и тарифы — плейсхолдеры до утверждения
 - Внешние рейтинги/упоминания брендов для «Индекса доверия»
+- Проверить/настроить production lead/admin secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `PII_HASH_PEPPER`; `wrangler secret list --name clean-rate` на 2026-12-23 пуст
 
 <!-- BEGIN:nextjs-agent-rules -->
 

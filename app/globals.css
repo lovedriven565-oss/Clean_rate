@@ -356,28 +356,7 @@ svg.lucide {
   }
 }
 
-/* Fx: бегущая рамка GlowLink, дрейф Aurora, зерно, маска края SpotlightCard. */
-.fx-spin {
-  animation: fx-spin 4.5s linear infinite;
-}
-
-.fx-drift {
-  animation: fx-drift 18s ease-in-out infinite;
-}
-
-.fx-drift2 {
-  animation: fx-drift 24s ease-in-out infinite reverse;
-}
-
-.fx-fade-in {
-  animation: fx-fade-in 1.2s ease-out both;
-}
-
-.fx-mask-x {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-
+/* Fx: маска светящейся кромки SpotlightCard. */
 .fx-edge {
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
@@ -385,51 +364,9 @@ svg.lucide {
   mask-composite: exclude;
 }
 
-.fx-grain::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.05;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.dark .fx-grain::after {
-  mix-blend-mode: screen;
-  opacity: 0.04;
-}
-
-@keyframes fx-spin {
-  from {
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
-@keyframes fx-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes fx-drift {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(5%, 4%, 0) scale(1.1);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  .fx-spin, .fx-drift, .fx-drift2 {
-    animation: none;
   }
 
   *, *::before, *::after {
